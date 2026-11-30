@@ -90,6 +90,29 @@ strumenti, accessibilità, sicurezza, dati personali); questo mostra fin dove si
 Il repository resta privato finché la prima versione non è pronta; per il portfolio poi diventa pubblico, con una
 licenza.
 
+## 4. README di dorso-demo: perché è fatto così
+
+Chiesto il 30 novembre. Un'unica decisione, non quattro: tema chiaro, solo italiano, Material 3 e animazioni hanno la
+stessa ragione, cioè **sembrare uno scaffale vero a chi non è pratico di computer**. Va in inglese, dopo "Choices and
+their price". Bozza, con le ragioni da confermare:
+
+> ### One look, on purpose
+>
+> Light, Italian, Material 3, and slow enough to follow: one decision, for one audience. Dorso is for a village library,
+> whose readers and staff are often not at ease with computers.
+>
+> - **Light only.** A shelf is a lit object: shadows, wood and cloth are calibrated for one light. One theme also means
+>   one set of contrasts to verify. _Price:_ no dark mode at night.
+> - **Italian only.** Its readers are Italian: every sentence is written, not translated. _Price:_ the demo needs this
+>   README to speak to everyone else.
+> - **Material 3.** Google's open design system is what people already know from their phones: nothing new to learn, and
+>   the same look in site, back office and app. _Price:_ less of its own character, which the books provide.
+> - **Motion that explains.** Every movement answers "where did it go?": the book leaves its place and returns to it, the
+>   neighbour leans into the gap, the rows of the list become books. _Price:_ slower than a cut.
+
+Da controllare prima di scriverlo: che cosa succede davvero con "riduci movimento" attivo. Material 3 è di Google ma
+Dorso no: il testo non deve far pensare il contrario.
+
 ## Su un altro computer
 
 Questi file non sono nel repository, di proposito: `android/local.properties`, `public/.env.local`, le cartelle
