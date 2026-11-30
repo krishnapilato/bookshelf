@@ -1,0 +1,12 @@
+[
+	{
+		"name": "JavaScript del client (brotli): tutte le pagine (libri, lettori, accesso), più tempo reale e import caricati solo quando servono",
+		"path": ".svelte-kit/output/client/_app/immutable/**/*.js",
+		"limit": "145 kB"
+	},
+	{
+		"name": "CSS del client (brotli)",
+		"path": ".svelte-kit/output/client/_app/immutable/**/*.css",
+		"limit": "10 kB"
+	}
+]

@@ -1,0 +1,59 @@
+# Severo come il resto di Dorso: ogni segnalazione blocca, niente eccezioni sparse nel codice.
+version: "2"
+
+linters:
+  default: standard # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - bodyclose # ogni risposta HTTP viene chiusa
+    - contextcheck # il contesto della richiesta arriva fino in fondo
+    - copyloopvar
+    - durationcheck
+    - errname
+    - errorlint # errori confrontati con errors.Is/As, mai con ==
+    - exhaustive # ogni switch su un tipo enumerato copre tutti i casi
+    - gocritic
+    - gosec # sicurezza: niente crittografia debole, niente letture senza limiti
+    - intrange
+    - nilerr
+    - noctx # ogni richiesta HTTP ha un contesto, quindi un timeout
+    - nolintlint # niente //nolint senza motivo
+    - perfsprint
+    - prealloc
+    - revive
+    - unconvert
+    - unparam
+    - usestdlibvars
+    - wastedassign
+  settings:
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment # leggibilità prima di qualche byte
+    gocritic:
+      enabled-tags: [diagnostic, style, performance]
+      disabled-checks:
+        - hugeParam # le richieste sono poche: il valore conta più del puntatore
+        - rangeValCopy # copiare un libro in un ciclo costa nulla, i puntatori costano leggibilità
+        - unnamedResult # i nomi dei risultati li danno già i commenti
+        - paramTypeCombine # questione di gusto
+    gosec:
+      excludes:
+        - G704 # falso positivo: gli indirizzi chiamati vengono dalla configurazione, mai dai telefoni
+    revive:
+      rules:
+        - name: exported
+        - name: error-return
+        - name: error-naming
+        - name: if-return
+        - name: indent-error-flow
+        - name: unused-parameter
+        - name: var-naming
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

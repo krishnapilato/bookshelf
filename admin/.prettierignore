@@ -1,0 +1,9 @@
+.svelte-kit/
+build/
+node_modules/
+playwright-report/
+test-results/
+package-lock.json
+src/lib/styles/modernist.css
+.vercel/
+src/lib/server/mock/*.json

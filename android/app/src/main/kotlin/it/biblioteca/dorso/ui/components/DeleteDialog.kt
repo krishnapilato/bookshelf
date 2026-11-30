@@ -1,0 +1,30 @@
+package it.biblioteca.dorso.ui.components
+
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import it.biblioteca.dorso.R
+import it.biblioteca.dorso.ui.theme.LocalStatusColors
+
+/** Deleting cannot be undone: from the list or from the book's page, it always asks first. */
+@Composable
+fun DeleteDialog(title: String, onDelete: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
+        title = { Text(stringResource(R.string.delete_title, title)) },
+        text = { Text(stringResource(R.string.delete_body)) },
+        confirmButton = {
+            TextButton(onClick = onDelete) {
+                Text(stringResource(R.string.action_delete), color = LocalStatusColors.current.danger)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_keep)) }
+        },
+    )
+}

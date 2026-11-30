@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="it">
+    <string name="app_name">Dorso</string>
+
+    <!-- Common -->
+    <string name="action_close">Chiudi</string>
+    <string name="action_retry">Riprova</string>
+    <string name="action_clear_search">Cancella la ricerca</string>
+    <string name="status_completing">Sto completando i dati…</string>
+
+    <!-- Library -->
+    <string name="search_hint">Cerca nella biblioteca</string>
+    <string name="action_scan_book">Scansiona libro</string>
+    <plurals name="library_count">
+        <item quantity="one">%s libro in biblioteca</item>
+        <item quantity="many">%s libri in biblioteca</item>
+        <item quantity="other">%s libri in biblioteca</item>
+    </plurals>
+    <plurals name="search_count">
+        <item quantity="one">%1$s libro trovato per «%2$s»</item>
+        <item quantity="many">%1$s libri trovati per «%2$s»</item>
+        <item quantity="other">%1$s libri trovati per «%2$s»</item>
+    </plurals>
+    <string name="grouping_none">Tutti</string>
+    <string name="grouping_genre">Genere</string>
+    <string name="grouping_author">Autore</string>
+    <string name="grouping_decade">Decennio</string>
+    <string name="group_decade">Anni %1$d</string>
+    <string name="group_no_genre">Senza genere</string>
+    <string name="group_no_author">Senza autore</string>
+    <string name="group_no_year">Anno non indicato</string>
+    <plurals name="group_count">
+        <item quantity="one">%s libro</item>
+        <item quantity="many">%s libri</item>
+        <item quantity="other">%s libri</item>
+    </plurals>
+    <string name="section_open">Sezione aperta</string>
+    <string name="section_closed">Sezione chiusa</string>
+    <string name="action_expand">Apri la sezione</string>
+    <string name="action_collapse">Chiudi la sezione</string>
+    <string name="alphabet_jump">Vai alla lettera %1$s</string>
+    <string name="action_back_to_top">Torna su</string>
+    <string name="action_back_to_section">Torna a «%1$s»</string>
+    <string name="library_empty_title">La biblioteca è ancora vuota</string>
+    <string name="library_empty_body">Registriamo il primo libro: tocca «Scansiona libro» qui sotto e inquadra il codice a barre sul retro.</string>
+    <string name="search_empty_title">Nessun libro trovato</string>
+    <string name="search_empty_body">Controlla come è scritto, oppure cerca solo una parola del titolo o il cognome dell’autore.</string>
+    <string name="library_error_title">Non riesco a caricare i libri</string>
+    <string name="library_error_body">Controlla che il telefono sia collegato a internet.</string>
+    <string name="action_delete">Elimina</string>
+    <string name="delete_title">Eliminare «%1$s»?</string>
+    <string name="delete_body">Il libro sparisce dal catalogo, dal gestionale e dal sito.
+Non si può annullare.</string>
+    <string name="action_keep">Non eliminare</string>
+    <string name="quick_deleted">«%1$s» eliminato</string>
+    <string name="quick_failed">Non sono riuscito a modificare «%1$s». Controlla la connessione e riprova.</string>
+
+    <!-- Book -->
+    <string name="book_publisher">Editore</string>
+    <string name="book_year">Anno</string>
+    <string name="book_pages">Pagine</string>
+    <string name="book_isbn">ISBN</string>
+    <string name="book_no_isbn">Senza codice</string>
+    <string name="book_copies">Copie</string>
+    <plurals name="copies">
+        <item quantity="one">%d copia</item>
+        <item quantity="many">%d copie</item>
+        <item quantity="other">%d copie</item>
+    </plurals>
+    <string name="book_added_on">Registrato</string>
+    <string name="book_unknown">N.D.</string>
+    <string name="book_unknown_spoken">non disponibile</string>
+    <string name="book_gone_title">Questo libro non è più in biblioteca</string>
+    <string name="book_gone_body">La registrazione è stata annullata.</string>
+
+    <!-- Scan -->
+    <string name="scan_barcode_title">Inquadra il codice a barre</string>
+    <string name="scan_barcode_body">Di solito è sul retro del libro.</string>
+    <string name="action_no_barcode">Il libro non ha il codice</string>
+    <string name="scan_title_page_title">Inquadra la copertina</string>
+    <string name="scan_title_page_body">Titolo e autore bastano.</string>
+    <string name="action_take_photo">Fotografa</string>
+    <string name="action_back_to_barcode">Torna al codice a barre</string>
+    <string name="scan_reading_text">Leggo titolo e autore…</string>
+    <string name="scan_searching">Cerco il libro…</string>
+    <string name="scan_isbn">Codice %1$s</string>
+    <plurals name="scan_already_in_library">
+        <item quantity="one">Già in biblioteca: %d copia. Registrandolo aggiungi una copia.</item>
+        <item quantity="many">Già in biblioteca: %d copie. Registrandolo aggiungi una copia.</item>
+        <item quantity="other">Già in biblioteca: %d copie. Registrandolo aggiungi una copia.</item>
+    </plurals>
+    <string name="action_register">Registra libro</string>
+    <string name="action_add_copy">Aggiungi una copia</string>
+    <string name="action_not_this">Non è questo libro</string>
+    <string name="scan_choose_title">Quale di questi è il tuo libro?</string>
+    <string name="scan_choose_body">Tocca quello giusto per registrarlo.</string>
+    <string name="action_none_of_these">Nessuno di questi</string>
+    <string name="scan_not_found_title">Non ho trovato questo libro</string>
+    <string name="scan_not_found_body">Prova a fotografare la copertina: cerco il libro dal titolo e dall’autore.</string>
+    <string name="scan_text_not_found_body">Prova a fotografare di nuovo, più da vicino, oppure chiedi al bibliotecario.</string>
+    <string name="action_photo_title_page">Fotografa la copertina</string>
+    <string name="scan_no_text_title">Non riesco a leggere il testo</string>
+    <string name="scan_no_text_body">Avvicinati, tieni fermo il telefono e cerca più luce.</string>
+    <string name="scan_failed_title">La ricerca non è riuscita</string>
+    <string name="scan_failed_body">Controlla che il telefono sia collegato a internet e riprova.</string>
+    <string name="scan_saving">Salvo il libro…</string>
+    <string name="scan_saved">Libro registrato</string>
+    <string name="scan_copy_saved">Copia aggiunta</string>
+    <string name="action_scan_next">Scansiona un altro libro</string>
+    <string name="action_undo">Annulla</string>
+    <string name="scan_undone">Registrazione annullata</string>
+    <string name="action_demo_reading">Simula lettura</string>
+
+    <!-- Camera permission -->
+    <string name="camera_title">Serve la fotocamera</string>
+    <string name="camera_body">Serve per leggere i codici. Le immagini restano sul telefono: non vengono salvate né inviate.</string>
+    <string name="action_allow_camera">Consenti la fotocamera</string>
+    <string name="action_open_settings">Apri le impostazioni</string>
+    <string name="camera_settings_body">La fotocamera è stata negata. Apri le impostazioni, tocca «Autorizzazioni» e consenti la fotocamera.</string>
+
+    <!-- Pairing with the back office -->
+    <string name="pair_title">Associa questo telefono</string>
+    <string name="pair_body">Si fa una volta sola, con il gestionale aperto sul computer. Non c’è niente da scrivere qui.</string>
+    <string name="pair_step_profile">Nel gestionale tocca il tuo profilo, in alto a destra, e poi «Telefoni».</string>
+    <string name="pair_step_add">Dai un nome al telefono e tocca «Associa un telefono».</string>
+    <string name="pair_step_scan">Inquadra con questo telefono il codice QR che compare.</string>
+    <string name="pair_start">Inquadra il codice QR</string>
+    <string name="pair_aim_title">Inquadra il codice del gestionale</string>
+    <string name="pair_aim_body">Tieni il telefono fermo davanti allo schermo.</string>
+    <string name="pair_connecting">Associo il telefono…</string>
+    <string name="pair_not_dorso_title">Non è il codice giusto</string>
+    <string name="pair_not_dorso">Questo non è un codice del gestionale Dorso.</string>
+    <string name="pair_expired_title">Il codice non vale più</string>
+    <string name="pair_expired">È scaduto o già usato: creane uno nuovo nel gestionale e inquadralo.</string>
+    <string name="pair_offline_title">Non riesco a collegarmi</string>
+    <string name="pair_offline">Controlla che internet funzioni sul telefono, poi riprova.</string>
+</resources>

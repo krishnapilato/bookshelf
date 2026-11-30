@@ -1,0 +1,17 @@
+.svelte-kit
+build
+node_modules
+playwright-report
+test-results
+.env
+.env.*
+!.env.example
+.vercel
+
+.vercel
+
+.vercel
+.env*
+
+# Copiati da demo/vite.config.ts
+demo/static

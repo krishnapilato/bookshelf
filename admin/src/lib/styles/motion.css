@@ -1,0 +1,86 @@
+/*
+ * Entrata a cascata, come nell'app: dal basso e in dissolvenza, un elemento dopo l'altro (--i è la posizione).
+ * È un'animazione CSS, quindi parte già al primo caricamento, prima ancora che JavaScript sia pronto.
+ */
+.enter {
+	animation: md-enter var(--md-duration-spatial) var(--md-spring-spatial) backwards;
+	animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+@keyframes md-enter {
+	from {
+		opacity: 0;
+		transform: translateY(32px);
+	}
+}
+
+/* Durante la trasformazione da pulsante a banner il contenuto compare solo alla fine (vedi motion.ts). */
+.banner > * {
+	opacity: var(--morph-content, 1);
+}
+
+/*
+ * L'indicatore lineare indeterminato di Material, come nell'accesso di Google: una striscia sottile in cima a ciò
+ * che sta lavorando. Con "riduci movimento" resta una striscia ferma.
+ */
+.linear-progress {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 1;
+	height: 4px;
+	overflow: hidden;
+	background: color-mix(in srgb, var(--md-primary) 24%, transparent);
+}
+
+.linear-progress::before,
+.linear-progress::after {
+	position: absolute;
+	inset: 0 auto 0 0;
+	content: '';
+	background: var(--md-primary);
+}
+
+.linear-progress::before {
+	animation: progress-long 2.1s cubic-bezier(0.65, 0.815, 0.735, 0.395) infinite;
+}
+
+.linear-progress::after {
+	animation: progress-short 2.1s cubic-bezier(0.165, 0.84, 0.44, 1) 1.15s infinite;
+}
+
+@keyframes progress-long {
+	0% {
+		right: 100%;
+		left: -35%;
+	}
+
+	60%,
+	100% {
+		right: -90%;
+		left: 100%;
+	}
+}
+
+@keyframes progress-short {
+	0% {
+		right: 100%;
+		left: -200%;
+	}
+
+	60%,
+	100% {
+		right: -8%;
+		left: 107%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.linear-progress::before {
+		right: 0;
+		animation: none;
+	}
+
+	.linear-progress::after {
+		display: none;
+	}
+}

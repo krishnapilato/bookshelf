@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The Dorso mark drawing itself at launch, in one second: the spine rises from the shelf line, the shelf runs out
+    to the right, and the terracotta bookmark drops into place. Same drawing as ic_launcher_foreground; 288dp with
+    everything inside the 192dp circle the system shows on the splash screen.
+-->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="288dp"
+            android:height="288dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+            <group
+                android:scaleX="0.47"
+                android:scaleY="0.47"
+                android:translateX="31.44"
+                android:translateY="31.44">
+                <group
+                    android:name="spine"
+                    android:pivotX="9"
+                    android:pivotY="96"
+                    android:scaleY="0">
+                    <path
+                        android:fillColor="@color/dorso_ink"
+                        android:pathData="M0,0 L18,0 L18,96 L0,96 Z" />
+                </group>
+                <group
+                    android:name="shelf"
+                    android:pivotX="28"
+                    android:pivotY="87"
+                    android:scaleX="0">
+                    <path
+                        android:fillColor="@color/dorso_ink"
+                        android:pathData="M28,78 L96,78 L96,96 L28,96 Z" />
+                </group>
+                <group
+                    android:name="bookmark"
+                    android:translateY="-40">
+                    <path
+                        android:name="bookmarkFill"
+                        android:fillAlpha="0"
+                        android:fillColor="@color/dorso_accent"
+                        android:pathData="M28,60 L36,60 L36,68 L28,68 Z" />
+                </group>
+            </group>
+        </vector>
+    </aapt:attr>
+
+    <!-- 0–450 ms: the spine rises. -->
+    <target android:name="spine">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="450"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="scaleY"
+                android:valueFrom="0"
+                android:valueTo="1" />
+        </aapt:attr>
+    </target>
+
+    <!-- 300–700 ms: the shelf runs out to the right. -->
+    <target android:name="shelf">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="400"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="scaleX"
+                android:startOffset="300"
+                android:valueFrom="0"
+                android:valueTo="1" />
+        </aapt:attr>
+    </target>
+
+    <!-- 650–950 ms: the bookmark drops into place. -->
+    <target android:name="bookmark">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="300"
+                android:interpolator="@android:interpolator/decelerate_cubic"
+                android:propertyName="translateY"
+                android:startOffset="650"
+                android:valueFrom="-40"
+                android:valueTo="0" />
+        </aapt:attr>
+    </target>
+    <target android:name="bookmarkFill">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="150"
+                android:propertyName="fillAlpha"
+                android:startOffset="650"
+                android:valueFrom="0"
+                android:valueTo="1" />
+        </aapt:attr>
+    </target>
+</animated-vector>

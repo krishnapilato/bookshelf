@@ -1,0 +1,165 @@
+/* Finestra di dialogo grande, al centro: la scheda di un libro, con titolo come nella pagina dell'app. */
+.sheet {
+	position: fixed;
+	inset: 0;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	width: min(1000px, calc(100% - 48px));
+	height: fit-content;
+	max-height: calc(100dvh - 48px);
+	margin: auto;
+	overflow: auto;
+	border-radius: var(--md-shape-l);
+	background: var(--md-surface-container-lowest);
+	box-shadow: var(--md-elevation-3);
+}
+
+.sheet-head {
+	display: flex;
+	gap: 20px;
+	align-items: flex-start;
+	padding: 24px 16px 16px 24px;
+}
+
+.sheet-heading {
+	flex: 1;
+	min-width: 0;
+}
+
+.sheet-heading h2 {
+	margin: 0;
+	font-size: 24px;
+	font-weight: 500;
+	line-height: 32px;
+	overflow-wrap: anywhere;
+}
+
+.sheet-heading p {
+	margin: 2px 0 0;
+	font-size: 14px;
+	color: var(--md-on-surface-variant);
+	font-variant-numeric: tabular-nums;
+}
+
+.sheet-body {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 24px;
+	padding: 8px 24px 24px;
+}
+
+/* Accanto ai dati del libro: i prestiti. */
+.sheet-side {
+	display: flex;
+	flex: 1 1 0;
+	flex-direction: column;
+	gap: 16px;
+	min-width: min(100%, 280px);
+}
+
+/* I riquadri accanto al libro: a chi darlo, chi lo ha in prestito. */
+.panel {
+	box-sizing: border-box;
+	display: flex;
+	flex: 1 1 0;
+	flex-direction: column;
+	gap: 12px;
+	min-width: min(100%, 260px);
+	padding: 20px;
+	border-radius: var(--md-shape-l);
+	background: var(--md-surface-container);
+}
+
+.panel h3 {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 600;
+	color: var(--md-primary);
+}
+
+.panel-item {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.panel-item + .panel-item {
+	padding-top: 16px;
+	border-top: 1px solid var(--md-outline-variant);
+}
+
+.panel-item .btn {
+	width: 100%;
+}
+
+.panel .person {
+	display: flex;
+	flex-direction: column;
+	color: var(--md-on-surface-variant);
+	font-variant-numeric: tabular-nums;
+}
+
+.panel .person strong {
+	font-size: 20px;
+	font-weight: 500;
+	line-height: 28px;
+	color: var(--md-on-surface);
+}
+
+.panel .when,
+.panel .meta {
+	margin: 0;
+}
+
+.panel .when::first-letter {
+	text-transform: uppercase;
+}
+
+.panel .when.urgent {
+	font-weight: 600;
+	color: var(--md-error);
+}
+
+.panel .meta {
+	font-size: 14px;
+	color: var(--md-on-surface-variant);
+}
+
+/* Solo il libro, senza nulla accanto. */
+.sheet.single {
+	width: min(640px, calc(100% - 48px));
+}
+
+.contents {
+	display: contents;
+}
+
+/* Solo il prestito: una scheda stretta, con quello che serve e nient'altro. */
+.sheet.compact {
+	width: min(520px, calc(100% - 48px));
+}
+
+/* Banner Material: dice in che modalità si è e come uscirne. */
+.banner {
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	margin: 12px 0 0;
+	padding: 8px 8px 8px 20px;
+	border-radius: var(--md-shape-l);
+	color: var(--md-on-primary-container);
+	background: var(--md-primary-container);
+}
+
+.banner svg {
+	flex: none;
+	width: 24px;
+	height: 24px;
+}
+
+.banner p {
+	flex: 1;
+	margin: 0;
+}

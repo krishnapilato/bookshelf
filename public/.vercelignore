@@ -1,0 +1,13 @@
+node_modules
+.svelte-kit
+.vercel
+build
+playwright-report
+test-results
+.claude
+.env
+.env.*
+docs
+e2e
+scripts
+blender

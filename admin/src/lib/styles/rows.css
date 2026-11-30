@@ -1,0 +1,112 @@
+/* Elenchi dentro le finestre: telefoni, passkey. */
+.items {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 4px 16px;
+	border-radius: var(--md-shape-m);
+	list-style: none;
+	background: var(--md-surface-container);
+}
+
+.items li {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	min-height: 64px;
+}
+
+.items li + li {
+	border-top: 1px solid var(--md-outline-variant);
+}
+
+.items svg {
+	flex: none;
+	width: 24px;
+	height: 24px;
+	color: var(--md-on-surface-variant);
+}
+
+.items .item {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+	font-size: 14px;
+	color: var(--md-on-surface-variant);
+}
+
+.items .item strong {
+	font-size: 16px;
+	font-weight: 600;
+	color: var(--md-on-surface);
+}
+
+/* Scheda bianca molto arrotondata sullo sfondo azzurrino: la riga di un libro, come nell'app. */
+.card {
+	border-radius: var(--md-shape-l);
+	background: var(--md-surface-container-lowest);
+}
+
+/* Il pallino delle scorciatoie del banco. */
+.dot {
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+}
+
+.dot.loan {
+	background: var(--md-secondary);
+}
+
+.dot.late {
+	background: var(--md-error);
+}
+
+/* Pillola dello stato con il pallino, come "Da controllare" nell'app. */
+.status-pill {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	min-height: 28px;
+	padding: 0 12px 0 10px;
+	border-radius: var(--md-shape-full);
+	font-size: 13px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.status-pill::before {
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	content: '';
+	background: currentcolor;
+}
+
+.status-pill.available {
+	color: var(--md-on-success-container);
+	background: var(--md-success-container);
+}
+
+.status-pill.available::before {
+	background: var(--md-success);
+}
+
+.status-pill.loan {
+	color: var(--md-on-secondary-container);
+	background: var(--md-secondary-container);
+}
+
+.status-pill.loan::before {
+	background: var(--md-secondary);
+}
+
+.status-pill.late {
+	color: var(--md-on-error-container);
+	background: var(--md-error-container);
+}
+
+.status-pill.late::before {
+	background: var(--md-error);
+}

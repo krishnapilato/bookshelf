@@ -1,0 +1,25 @@
+/* Il design system, un argomento per file. L'ordine conta: ogni file può usare quelli sopra. */
+
+/* I colori, le forme, le molle: tutto il resto li usa. */
+@import url('./tokens.css');
+
+/* La pagina: testo, barre di scorrimento, aiuti per chi ascolta. */
+@import url('./base.css');
+
+/* Pulsanti, chip, campi, menu. */
+@import url('./controls.css');
+
+/* Righe, schede e pillole di stato. */
+@import url('./rows.css');
+
+/* Attese: indicatore, segnaposto. */
+@import url('./loading.css');
+
+/* Righe in arrivo, messaggi, azione principale, velo. */
+@import url('./common.css');
+
+/* La scheda di un libro e i suoi riquadri. */
+@import url('./sheet.css');
+
+/* Entrate e avanzamento. */
+@import url('./motion.css');

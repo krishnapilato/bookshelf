@@ -1,0 +1,70 @@
+/*
+ * Material 3 Expressive, come l'app Android (android/app/src/main/.../ui/theme/Theme.kt): stessi colori dal
+ * seme #0B57D0, stesse forme molto arrotondate, stesso movimento a molla. Le misure sono quelle da computer.
+ */
+:root {
+	/* Colori: uguali al tema Android, senza colori dinamici. */
+	--md-primary: #0b57d0;
+	--md-on-primary: #fff;
+	--md-primary-container: #d3e3fd;
+	--md-on-primary-container: #041e49;
+	--md-secondary: #00639b;
+	--md-secondary-container: #c2e7ff;
+	--md-on-secondary-container: #001d35;
+	--md-surface: #f8fafd;
+	--md-on-surface: #1f1f1f;
+	--md-on-surface-variant: #444746;
+	--md-surface-container-lowest: #fff;
+	--md-surface-container-low: #f3f6fc;
+	--md-surface-container: #f0f4f9;
+	--md-surface-container-high: #e9eef6;
+	--md-surface-container-highest: #dde3ea;
+	--md-outline: #747775;
+	--md-outline-variant: #c4c7c5;
+	--md-danger: #d93025;
+	--md-error: #b3261e;
+	--md-error-container: #f9dedc;
+	--md-on-error-container: #410e0b;
+	--md-success: #146c2e;
+	--md-success-container: #c4eed0;
+	--md-on-success-container: #072711;
+
+	/* Forme: come le Shapes del tema Android. */
+	--md-shape-xs: 8px;
+	--md-shape-s: 12px;
+	--md-shape-m: 20px;
+	--md-shape-l: 28px;
+	--md-shape-xl: 36px;
+	--md-shape-full: 999px;
+
+	/* Ombre tenui: in Material la profondità la danno soprattutto le superfici di tono diverso. */
+	--md-elevation-1: 0 1px 2px rgb(0 0 0 / 30%), 0 1px 3px 1px rgb(0 0 0 / 15%);
+	--md-elevation-2: 0 1px 2px rgb(0 0 0 / 30%), 0 2px 6px 2px rgb(0 0 0 / 15%);
+	--md-elevation-3: 0 4px 8px 3px rgb(0 0 0 / 15%), 0 1px 3px rgb(0 0 0 / 30%);
+
+	/*
+	 * Movimento: le molle di Motion.kt tradotte in curve CSS. "spatial" (posizione e dimensione) ha appena
+	 * un accenno di rimbalzo; "effects" (opacità e colore) nessuno.
+	 */
+	--md-spring-spatial: linear(0, 0.2 6%, 0.55 14%, 0.8 23%, 0.93 32%, 1 42%, 1.012 52%, 1.006 68%, 1);
+	--md-ease-effects: cubic-bezier(0.2, 0, 0, 1);
+
+	/* Calme come nell'app: si vede da dove arrivano le cose. Solo il velo sotto il mouse è immediato. */
+	--md-duration-spatial: 700ms;
+	--md-duration-effects: 500ms;
+	--md-duration-state: 150ms;
+	--md-font: 'Roboto Flex Variable', system-ui, sans-serif;
+
+	color-scheme: light;
+}
+
+body {
+	margin: 0;
+	font-family: var(--md-font);
+	font-size: 14px;
+	line-height: 20px;
+	color: var(--md-on-surface);
+	background: var(--md-surface);
+	-webkit-font-smoothing: antialiased;
+	user-select: none;
+}

@@ -1,0 +1,137 @@
+/*
+ * Gli elementi comuni dell'app Android (ui/components): riga che si sta caricando, messaggio quando non c'è
+ * nulla, pulsante principale che respira, velo sotto una scheda aperta.
+ */
+.skeleton-row {
+	display: flex;
+	flex: none;
+	gap: 20px;
+	align-items: center;
+	padding: 10px 12px;
+}
+
+.spine-placeholder {
+	width: 16px;
+	height: 52px;
+	border-radius: var(--md-shape-s);
+	background: var(--md-surface-container-high);
+}
+
+.skeleton-lines {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.empty-state {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	align-items: center;
+	padding: 48px 16px;
+	text-align: center;
+	color: var(--md-on-surface-variant);
+}
+
+.empty-state p {
+	margin: 0;
+}
+
+.empty-icon {
+	display: grid;
+	place-items: center;
+	width: 96px;
+	height: 96px;
+	margin-bottom: 8px;
+	border-radius: 50%;
+	color: var(--md-on-primary-container);
+	background: var(--md-primary-container);
+}
+
+.empty-icon svg {
+	width: 48px;
+	height: 48px;
+}
+
+.empty-title {
+	font-size: 22px;
+	line-height: 28px;
+	color: var(--md-on-surface);
+}
+
+/*
+ * L'azione principale, dentro la barra di ricerca in fondo a destra: blu, con la scritta, e un alone che respira
+ * piano. Il pulsante resta fermo, così chi ha la mano incerta non insegue un bersaglio che si muove.
+ */
+.btn.hero {
+	flex: none;
+	min-height: 44px;
+	padding: 0 22px 0 18px;
+	border-radius: var(--md-shape-full);
+
+	/* Tre respiri all'apertura per farsi notare, poi calma: un movimento continuo stancherebbe chi lavora. */
+	animation: breathe 2.8s var(--md-ease-effects) 3;
+}
+
+.btn.hero:hover,
+.btn.hero[aria-current='true'] {
+	animation: none;
+}
+
+/* Al passaggio la pillola si squadra un poco, con la molla dell'app: il gesto di Material 3 Expressive. */
+.btn.hero:hover {
+	border-radius: 16px;
+}
+
+/* Il segnalibro passa da contorno a pieno, come se venisse messo davvero. */
+.hero-icon {
+	position: relative;
+	display: grid;
+	flex: none;
+	width: 20px;
+	height: 20px;
+}
+
+.hero-icon svg {
+	grid-area: 1 / 1;
+	transition:
+		opacity var(--md-duration-state) var(--md-ease-effects),
+		transform var(--md-duration-spatial) var(--md-spring-spatial);
+}
+
+.hero-icon .full {
+	opacity: 0;
+	transform: scale(0.4);
+}
+
+.btn.hero:hover .hero-icon .full {
+	opacity: 1;
+	transform: none;
+}
+
+.btn.hero:hover .hero-icon .outline {
+	opacity: 0;
+}
+
+.veil {
+	position: fixed;
+	inset: 0;
+	z-index: 5;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background: color-mix(in srgb, var(--md-surface) 70%, transparent);
+	backdrop-filter: blur(8px) saturate(0.8);
+	cursor: default;
+}
+
+@keyframes breathe {
+	from {
+		box-shadow: 0 0 0 0 color-mix(in srgb, var(--md-primary) 35%, transparent);
+	}
+
+	to {
+		box-shadow: 0 0 0 12px color-mix(in srgb, var(--md-primary) 0%, transparent);
+	}
+}
