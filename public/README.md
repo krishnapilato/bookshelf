@@ -30,15 +30,19 @@ nessun modulo, nessun cookie, nessun dato personale.
 
 ## In breve
 
-| Cosa                  | Come                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------ |
-| **Ricerca e filtri**  | Testo, genere, lettera dell'autore, anno; solo libri disponibili adesso                    |
-| **Scaffale 3D**       | Modelli Blender in Three.js, sopra veri bottoni HTML; senza WebGL resta lo scaffale in CSS |
-| **Libro in mano**     | Si sporge e arriva di tre quarti; poi si ruota trascinando o con le frecce                 |
-| **Scaffale ↔ elenco** | Ogni libro vola al suo posto, con il suo peso                                              |
-| **Fisica**            | Massa, aria, inerzia e attrito in Rust; nel browser arriva solo una tabella                |
-| **Telefono**          | Prima il telefono: bersagli da 48 px, anche in orizzontale e con le tacche                 |
-| **Volume**            | Provato con 10.000 libri: 50 all'apertura, poi pagine da 48 scorrendo                      |
+| Cosa                       | Come                                                                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ricerca e filtri**       | Testo, genere, lettera dell'autore, anno; solo libri disponibili adesso                                                                   |
+| **Scaffale 3D**            | Modelli Blender in Three.js, sopra veri bottoni HTML; senza WebGL resta lo scaffale in CSS                                                |
+| **Libro in mano**          | Si sporge e arriva di tre quarti; si gira trascinandolo, si avvicina con due dita o la rotella, si lancia in basso per rimetterlo a posto |
+| **Si apre**                | Un tocco, o il bordo della copertina: guardie stampate, pagine che si curvano, frontespizio e scheda della biblioteca                     |
+| **Scaffale vivo**          | I vicini si appoggiano nel vuoto, i libri ondeggiano scorrendo, una ricerca li sposta invece di sostituirli                               |
+| **Un libro, un indirizzo** | Si condivide; il tasto indietro lo richiude, un colpo di lato passa a quello accanto                                                      |
+| **Si sente**               | Carta e legno, suoni calcolati e sempre piano; un colpo leggero dove il telefono vibra                                                    |
+| **Scaffale ↔ elenco**      | Ogni libro vola al suo posto, con il suo peso                                                                                             |
+| **Fisica**                 | Massa, aria, inerzia e attrito in Rust; nel browser arriva solo una tabella                                                               |
+| **Telefono**               | Prima il telefono: bersagli da 48 px, anche in orizzontale e con le tacche                                                                |
+| **Volume**                 | Provato con 10.000 libri: 50 all'apertura, poi pagine da 48 scorrendo                                                                     |
 
 ## Architettura
 
@@ -70,12 +74,16 @@ flowchart LR
     end
     subgraph run [Nel browser]
         buttons["Bottoni HTML"] --> scene["scene.ts<br/>scaffale"]
-        buttons -- "clic" --> flight["flight.ts<br/>libro in mano"]
-        morph["morph.ts<br/>scaffale ↔ elenco"]
+        buttons -- "clic" --> flight["flight.ts · reading.ts<br/>libro in mano"]
+        switch["view-switch.ts<br/>scaffale ↔ elenco"]
+        scene & flight & switch --> engine["engine.ts<br/>un contesto WebGL"]
     end
-    glb --> scene & flight & morph
-    table --> flight & morph
+    glb --> engine
+    table --> flight & switch
 ```
+
+**Un solo contesto WebGL.** Disegna fuori schermo e copia su tre superfici (scaffale, volo, libro in mano): modelli, programmi
+e dorsi si condividono, quindi passare da una vista all'altra parte in 55 ms la prima volta e in meno di 10 poi.
 
 I libri hanno due modelli: leggero per lo scaffale, dettagliato per quello in mano. Un test confronta le misure usate da
 TypeScript, Blender e Rust.

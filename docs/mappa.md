@@ -17,39 +17,44 @@ componente; se no, è in `lib/server/` o nel database.
 
 ## Sito: ho un problema con…
 
-| Sintomo                                               | Guarda                                                                                                                                                 |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Un libro manca, o non dovrebbe esserci                | [`catalog.ts`](../public/src/lib/server/catalog.ts): legge e filtra; il catalogo si rilegge ogni minuto                                                |
-| Ricerca o filtri danno risultati sbagliati            | [`filters.ts`](../public/src/lib/catalog/filters.ts), [`criteria.ts`](../public/src/lib/catalog/criteria.ts)                                           |
-| Il menu dei filtri si vede male                       | [`FilterMenu.svelte`](../public/src/lib/components/FilterMenu.svelte), [`FilterOption.svelte`](../public/src/lib/components/FilterOption.svelte)       |
-| Manca un genere                                       | [`genres.ts`](../public/src/lib/catalog/genres.ts), uguale a quello del gestionale (un test li confronta)                                              |
-| Un titolo o un autore sul dorso si legge male         | [`spine-label.ts`](../public/src/lib/shelf3d/spine-label.ts) (disegno), [`spine-author.ts`](../public/src/lib/catalog/spine-author.ts) (autore intero) |
-| Colore, spessore o aspetto di un dorso                | [`spine.ts`](../public/src/lib/catalog/spine.ts); usura ed età in [`wear.ts`](../public/src/lib/shelf3d/wear.ts)                                       |
-| Lo scaffale 3D non appare                             | La console: [`report.ts`](../public/src/lib/report.ts) dice dove e perché; poi [`Shelf3D.svelte`](../public/src/lib/components/Shelf3D.svelte)         |
-| I libri 3D non sono sopra i bottoni, o non si piegano | [`scene.ts`](../public/src/lib/shelf3d/scene.ts): copia i bottoni a ogni fotogramma                                                                    |
-| Luci, ombre, materiali, il modello del libro          | [`book-model.ts`](../public/src/lib/shelf3d/book-model.ts), [`book.py`](../public/blender/book.py)                                                     |
-| Il ripiano di legno                                   | [`wood.py`](../public/blender/wood.py), stile in [`Shelf.svelte`](../public/src/lib/components/Shelf.svelte)                                           |
-| Il libro che esce, vola e rientra                     | [`flight.ts`](../public/src/lib/shelf3d/flight.ts); la scheda è [`BookModal.svelte`](../public/src/lib/components/BookModal.svelte)                    |
-| Girare il libro trascinandolo                         | [`spin.ts`](../public/src/lib/shelf3d/spin.ts)                                                                                                         |
-| Tempi del gesto quando si apre un libro               | [`gesture.ts`](../public/src/lib/shelf3d/gesture.ts) e le costanti `_MS` in [`flight.ts`](../public/src/lib/shelf3d/flight.ts)                         |
-| Peso, oscillazione, posa dei libri                    | [`lib.rs`](../public/physics/src/lib.rs) calcola, [`motion.ts`](../public/src/lib/shelf3d/motion.ts) legge la tabella                                  |
-| Il passaggio scaffale ↔ elenco                        | [`view-switch.ts`](../public/src/lib/motion/view-switch.ts) è la regia; i pezzi sono elencati qui sotto                                                |
-| Una misura non torna tra codice, Blender e Rust       | [`measures.ts`](../public/src/lib/shelf3d/measures.ts)                                                                                                 |
-| Su un telefono qualcosa è tagliato                    | Le `@media` di [`Shelf.svelte`](../public/src/lib/components/Shelf.svelte) e [`SearchBar.svelte`](../public/src/lib/components/SearchBar.svelte)       |
-| Una risorsa è bloccata, o una richiesta è rifiutata   | [`vite.config.ts`](../public/vite.config.ts) (CSP), [`hooks.server.ts`](../public/src/hooks.server.ts) (metodi, intestazioni)                          |
+| Sintomo                                                | Guarda                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Un libro manca, o non dovrebbe esserci                 | [`catalog.ts`](../public/src/lib/server/catalog.ts): legge e filtra; il catalogo si rilegge ogni minuto                                                                                                                                                     |
+| Ricerca o filtri danno risultati sbagliati             | [`filters.ts`](../public/src/lib/catalog/filters.ts), [`criteria.ts`](../public/src/lib/catalog/criteria.ts)                                                                                                                                                |
+| Il menu dei filtri si vede male                        | [`FilterMenu.svelte`](../public/src/lib/components/FilterMenu.svelte), [`FilterOption.svelte`](../public/src/lib/components/FilterOption.svelte)                                                                                                            |
+| Manca un genere                                        | [`genres.ts`](../public/src/lib/catalog/genres.ts), uguale a quello del gestionale (un test li confronta)                                                                                                                                                   |
+| Un titolo o un autore sul dorso si legge male          | [`spine-label.ts`](../public/src/lib/shelf3d/spine-label.ts) (disegno), [`spine-author.ts`](../public/src/lib/catalog/spine-author.ts) (autore intero)                                                                                                      |
+| Colore, spessore o aspetto di un dorso                 | [`spine.ts`](../public/src/lib/catalog/spine.ts); usura ed età in [`wear.ts`](../public/src/lib/shelf3d/wear.ts)                                                                                                                                            |
+| Lo scaffale 3D non appare                              | La console: [`report.ts`](../public/src/lib/report.ts) dice dove e perché; poi [`Shelf3D.svelte`](../public/src/lib/components/Shelf3D.svelte)                                                                                                              |
+| I libri 3D non sono sopra i bottoni, o non si piegano  | [`scene.ts`](../public/src/lib/shelf3d/scene.ts): copia i bottoni a ogni fotogramma                                                                                                                                                                         |
+| Luci, ombre, materiali, il modello del libro           | [`book-model.ts`](../public/src/lib/shelf3d/book-model.ts), [`book.py`](../public/blender/book.py)                                                                                                                                                          |
+| Il ripiano di legno                                    | [`wood.py`](../public/blender/wood.py), stile in [`Shelf.svelte`](../public/src/lib/components/Shelf.svelte)                                                                                                                                                |
+| Il libro che esce, vola e rientra                      | [`flight.ts`](../public/src/lib/shelf3d/flight.ts); la scheda è [`BookModal.svelte`](../public/src/lib/components/BookModal.svelte)                                                                                                                         |
+| Gesti sul libro: girare, toccare, lanciare, avvicinare | [`book-hand.svelte.ts`](../public/src/lib/motion/book-hand.svelte.ts); il giro e l'inerzia in [`spin.ts`](../public/src/lib/shelf3d/spin.ts)                                                                                                                |
+| Il libro che si apre, le pagine che si voltano         | [`reading.ts`](../public/src/lib/shelf3d/reading.ts) (conti), [`open-book.ts`](../public/src/lib/shelf3d/open-book.ts) e [`leaf.ts`](../public/src/lib/shelf3d/leaf.ts) (3D), [`page-print.ts`](../public/src/lib/shelf3d/page-print.ts) (cosa c'è scritto) |
+| I vicini che si inclinano, i libri che ondeggiano      | [`shelf-physics.ts`](../public/src/lib/shelf3d/shelf-physics.ts) (conti), [`scene.ts`](../public/src/lib/shelf3d/scene.ts)                                                                                                                                  |
+| Una ricerca che sposta i libri                         | `rearrange` in [`Shelf.svelte`](../public/src/lib/components/Shelf.svelte), `slidAway` in [`shelf-physics.ts`](../public/src/lib/shelf3d/shelf-physics.ts)                                                                                                  |
+| Il libro nell'indirizzo, il tasto indietro             | `openBook` in [`+page.svelte`](../public/src/routes/+page.svelte), [`criteria.ts`](../public/src/lib/catalog/criteria.ts)                                                                                                                                   |
+| Suono e vibrazione                                     | [`feel.ts`](../public/src/lib/motion/feel.ts)                                                                                                                                                                                                               |
+| Tempi del gesto quando si apre un libro                | [`gesture.ts`](../public/src/lib/shelf3d/gesture.ts) e le costanti `_MS` in [`flight.ts`](../public/src/lib/shelf3d/flight.ts)                                                                                                                              |
+| Peso, oscillazione, posa dei libri                     | [`lib.rs`](../public/physics/src/lib.rs) calcola, [`motion.ts`](../public/src/lib/shelf3d/motion.ts) legge la tabella                                                                                                                                       |
+| Il passaggio scaffale ↔ elenco                         | [`view-switch.ts`](../public/src/lib/motion/view-switch.ts) è la regia; i pezzi sono elencati qui sotto                                                                                                                                                     |
+| Una misura non torna tra codice, Blender e Rust        | [`measures.ts`](../public/src/lib/shelf3d/measures.ts)                                                                                                                                                                                                      |
+| Su un telefono qualcosa è tagliato                     | Le `@media` di [`Shelf.svelte`](../public/src/lib/components/Shelf.svelte) e [`SearchBar.svelte`](../public/src/lib/components/SearchBar.svelte)                                                                                                            |
+| Una risorsa è bloccata, o una richiesta è rifiutata    | [`vite.config.ts`](../public/vite.config.ts) (CSP), [`hooks.server.ts`](../public/src/hooks.server.ts) (metodi, intestazioni)                                                                                                                               |
 
 Il passaggio tra le due viste, pezzo per pezzo:
 
-| File                                                        | Fa una cosa sola                                               |
-| ----------------------------------------------------------- | -------------------------------------------------------------- |
-| [`+page.svelte`](../public/src/routes/+page.svelte)         | chiama, in ordine: `lift`, cambio di pagina, `land`, `release` |
-| [`view-switch.ts`](../public/src/lib/motion/view-switch.ts) | la regia: chi parte quando, cosa è nascosto, quando è finito   |
-| [`travellers.ts`](../public/src/lib/motion/travellers.ts)   | quali libri volano e da dove                                   |
-| [`reach.ts`](../public/src/lib/motion/reach.ts)             | quanti libri servono per riempire lo schermo                   |
-| [`flight-path.ts`](../public/src/lib/motion/flight-path.ts) | la strada: solo conti, con i suoi test                         |
-| [`list-rows.ts`](../public/src/lib/motion/list-rows.ts)     | le righe che si aprono e si chiudono                           |
-| [`shelf-dom.ts`](../public/src/lib/motion/shelf-dom.ts)     | dove sono le parti nella pagina (attributi `data-part`)        |
-| [`morph.ts`](../public/src/lib/shelf3d/morph.ts)            | disegna tanti libri in 3D su tutta la finestra                 |
+| File                                                        | Fa una cosa sola                                                      |
+| ----------------------------------------------------------- | --------------------------------------------------------------------- |
+| [`+page.svelte`](../public/src/routes/+page.svelte)         | chiama, in ordine: `lift`, cambio di pagina, `land`, `release`        |
+| [`view-switch.ts`](../public/src/lib/motion/view-switch.ts) | la regia: chi parte quando, cosa è nascosto, quando è finito          |
+| [`travellers.ts`](../public/src/lib/motion/travellers.ts)   | quali libri volano e da dove                                          |
+| [`reach.ts`](../public/src/lib/motion/reach.ts)             | quanti libri servono per riempire lo schermo                          |
+| [`flight-path.ts`](../public/src/lib/motion/flight-path.ts) | la strada: solo conti, con i suoi test                                |
+| [`list-rows.ts`](../public/src/lib/motion/list-rows.ts)     | le righe che si aprono e si chiudono                                  |
+| [`shelf-dom.ts`](../public/src/lib/motion/shelf-dom.ts)     | dove sono le parti nella pagina (attributi `data-part`)               |
+| [`engine.ts`](../public/src/lib/shelf3d/engine.ts)          | il motore 3D, uno solo: disegna i libri e copia l'immagine dove serve |
 
 ## Gestionale: ho un problema con…
 
