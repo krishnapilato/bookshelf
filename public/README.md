@@ -20,7 +20,7 @@ nessun modulo, nessun cookie, nessun dato personale.
 <table>
   <tr>
     <td width="50%"><img src="docs/scaffale.png" alt="Lo scaffale di rovere con i dorsi in 3D, la ricerca e i filtri"></td>
-    <td width="50%"><img src="docs/scheda.png" alt="Un libro in mano, di tre quarti: dorso, copertina e taglio delle pagine"></td>
+    <td width="50%"><img src="docs/scheda.png" alt="Un libro aperto: il frontespizio, un angolo che si arriccia, il nastro"></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/elenco.png" alt="Gli stessi libri come elenco: titolo, autore e anno"></td>
