@@ -12,7 +12,7 @@ Il catalogo digitale di una **biblioteca comunale**: uno scaffale 3D per i letto
 Android per registrare i libri con la fotocamera.
 
 <p align="center">
-  <a href="https://dorso-catalogo.vercel.app"><img src="public/docs/scaffale.gif" alt="Un libro si sporge dallo scaffale e arriva in mano, di tre quarti; poi lo scaffale diventa un elenco" width="100%"></a>
+  <a href="https://dorso-catalogo.vercel.app"><img src="public/docs/scaffale.gif" alt="Un libro esce dallo scaffale, si apre e torna al suo posto; poi una ricerca sfila alcuni libri e ne fa cadere altri" width="100%"></a>
 </p>
 
 ## In breve
