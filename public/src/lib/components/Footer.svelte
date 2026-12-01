@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { version } from '../../../package.json';
-	import { LIBRARY } from '#lib/catalog/format.ts';
+	import { PHONE } from '#lib/text.ts';
 </script>
 
 <footer>
@@ -13,10 +12,9 @@
 			>
 				Khova Krishna Pilato
 			</a>
-			· v{version}
 		</span>
-		{#if LIBRARY.phone}
-			<a class="phone" href="tel:{LIBRARY.phone.e164}">{LIBRARY.phone.label}</a>
+		{#if PHONE}
+			<a class="phone" href="tel:{PHONE.e164}">{PHONE.label}</a>
 		{/if}
 	</span>
 </footer>

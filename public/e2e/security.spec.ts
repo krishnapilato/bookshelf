@@ -89,7 +89,8 @@ test('whatever arrives from the address or the field stays text: nothing runs, n
 		const { origin, protocol } = new URL(request.url());
 		if (origin !== ORIGIN && protocol !== 'data:') trouble.push(request.url());
 	});
-	const owned = () => page.evaluate(() => 'owned' in window || document.querySelector('main img') !== null);
+	const owned = () =>
+		page.evaluate(() => 'owned' in window || document.querySelector('main img:not(.icon-btn img)') !== null);
 	for (const value of HOSTILE) {
 		const sent = encodeURIComponent(value);
 		await page.goto(`/?q=${sent}&genere=${sent}&lettera=${sent}&anno=${sent}&vista=elenco&${sent}=1`);

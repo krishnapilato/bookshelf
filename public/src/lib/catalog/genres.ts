@@ -1,3 +1,5 @@
+import { TEXT } from '#lib/text.ts';
+
 /** Tutti i generi della biblioteca, per famiglia: gli stessi del gestionale (admin/src/lib/library/types.ts). */
 const GENRE_FAMILIES = [
 	{
@@ -37,5 +39,5 @@ export function genreFamilies(inUse: readonly string[]): GenreFamily[] {
 	const known = new Set<string>(GENRE_FAMILIES.flatMap(({ genres }) => [...genres]));
 	const others = inUse.filter((genre) => !known.has(genre));
 	const families = GENRE_FAMILIES.map(({ name, genres }) => ({ name, genres: [...genres] as string[] }));
-	return others.length > 0 ? [...families, { name: 'Altri', genres: others }] : families;
+	return others.length > 0 ? [...families, { name: TEXT.filters.otherGenres, genres: others }] : families;
 }

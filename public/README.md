@@ -19,7 +19,7 @@ nessun modulo, nessun cookie, nessun dato personale.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/scaffale.png" alt="Lo scaffale di legno chiaro con i dorsi in 3D, la ricerca e i filtri"></td>
+    <td width="50%"><img src="docs/scaffale.png" alt="Lo scaffale di rovere con i dorsi in 3D, la ricerca e i filtri"></td>
     <td width="50%"><img src="docs/scheda.png" alt="Un libro in mano, di tre quarti: dorso, copertina e taglio delle pagine"></td>
   </tr>
   <tr>
@@ -30,19 +30,19 @@ nessun modulo, nessun cookie, nessun dato personale.
 
 ## In breve
 
-| Cosa                       | Come                                                                                                                                      |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ricerca e filtri**       | Testo, genere, lettera dell'autore, anno; solo libri disponibili adesso                                                                   |
-| **Scaffale 3D**            | Modelli Blender in Three.js, sopra veri bottoni HTML; senza WebGL resta lo scaffale in CSS                                                |
-| **Libro in mano**          | Si sporge e arriva di tre quarti; si gira trascinandolo, si avvicina con due dita o la rotella, si lancia in basso per rimetterlo a posto |
-| **Si apre**                | Un tocco, o il bordo della copertina: guardie stampate, pagine che si curvano, frontespizio e scheda della biblioteca                     |
-| **Scaffale vivo**          | I vicini si appoggiano nel vuoto, i libri ondeggiano scorrendo, una ricerca li sposta invece di sostituirli                               |
-| **Un libro, un indirizzo** | Si condivide; il tasto indietro lo richiude, un colpo di lato passa a quello accanto                                                      |
-| **Si sente**               | Carta e legno, suoni calcolati e sempre piano; un colpo leggero dove il telefono vibra                                                    |
-| **Scaffale ↔ elenco**      | Ogni libro vola al suo posto, con il suo peso                                                                                             |
-| **Fisica**                 | Massa, aria, inerzia e attrito in Rust; nel browser arriva solo una tabella                                                               |
-| **Telefono**               | Prima il telefono: bersagli da 48 px, anche in orizzontale e con le tacche                                                                |
-| **Volume**                 | Provato con 10.000 libri: 50 all'apertura, poi pagine da 48 scorrendo                                                                     |
+| Cosa                       | Come                                                                                                                                            |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ricerca e filtri**       | Testo, genere, lettera dell'autore, anno; solo libri disponibili adesso                                                                         |
+| **Scaffale 3D**            | Modelli Blender in Three.js, sopra veri bottoni HTML; senza WebGL resta lo scaffale in CSS                                                      |
+| **Libro in mano**          | Si sporge e arriva di tre quarti; si gira trascinandolo, si avvicina con due dita o la rotella, si lancia in basso per rimetterlo a posto       |
+| **Si apre**                | Un tocco, o il bordo della copertina: guardie stampate, pagine che si curvano, frontespizio e scheda della biblioteca                           |
+| **Scaffale vivo**          | I libri cadono sul rovere con il loro peso, si appoggiano nel vuoto, restano indietro scorrendo; una ricerca ne sfila alcuni e sposta gli altri |
+| **Un libro, un indirizzo** | Si condivide; il tasto indietro lo richiude, un colpo di lato lo scambia in volo con quello accanto                                             |
+| **Si sente**               | Carta, tela e legno, suoni calcolati e messi nello spazio; gli angoli si arricciano, il nastro dondola, e scosso si socchiude                   |
+| **Scaffale ↔ elenco**      | Ogni libro vola al suo posto, con il suo peso                                                                                                   |
+| **Fisica**                 | Massa, aria, inerzia e attrito in Rust; nel browser arriva solo una tabella                                                                     |
+| **Telefono**               | Prima il telefono: bersagli da 48 px, anche in orizzontale e con le tacche                                                                      |
+| **Volume**                 | Provato con 10.000 libri: 50 all'apertura, poi pagine da 48 scorrendo                                                                           |
 
 ## Architettura
 
@@ -81,6 +81,9 @@ flowchart LR
     glb --> engine
     table --> flight & switch
 ```
+
+**Fluido per costruzione.** Piatti e pagine di tutti i libri dello scaffale sono un disegno solo per parte; il libro in mano è un
+telaio che cambia veste; i dorsi si stampano pochi millisecondi per fotogramma, i suoni fuori dalla pagina.
 
 **Un solo contesto WebGL.** Disegna fuori schermo e copia su tre superfici (scaffale, volo, libro in mano): modelli, programmi
 e dorsi si condividono, quindi passare da una vista all'altra parte in 55 ms la prima volta e in meno di 10 poi.

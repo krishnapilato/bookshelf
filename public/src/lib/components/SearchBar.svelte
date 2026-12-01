@@ -1,6 +1,8 @@
 <!-- La barra di ricerca a pillola di Google, con il filtro dentro a destra e il conteggio dei risultati sotto. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { innerWidth } from 'svelte/reactivity/window';
+	import { TEXT } from '#lib/text.ts';
 	import Search from '~icons/material-symbols/search-rounded';
 
 	interface Props {
@@ -12,8 +14,13 @@
 
 	let { value = $bindable(), resultText, filter }: Props = $props();
 
-	/** Il testo fisso del campo: è anche l'etichetta che leggono gli screen reader. */
-	const LABEL = 'Cerca per titolo o autore';
+	/** Su uno schermo stretto l'invito non ci sta: resta l'etichetta, che è anche ciò che leggono gli screen reader. */
+	const ROOM_FOR_INVITATION = 760;
+	const placeholder = $derived(
+		(innerWidth.current ?? ROOM_FOR_INVITATION) < ROOM_FOR_INVITATION
+			? TEXT.search.label
+			: TEXT.search.invitation
+	);
 
 	let sideWidth = $state(0);
 </script>
@@ -28,8 +35,8 @@
 			type="search"
 			name="q"
 			bind:value
-			aria-label={LABEL}
-			placeholder={LABEL}
+			aria-label={TEXT.search.label}
+			{placeholder}
 			autocomplete="off"
 			spellcheck="false"
 			maxlength="80"
@@ -68,6 +75,7 @@
 		position: absolute;
 		top: 50%;
 		left: 24px;
+		z-index: 1;
 		display: flex;
 		color: var(--md-on-surface-variant);
 		transform: translateY(-50%);
@@ -79,7 +87,7 @@
 		height: 24px;
 	}
 
-	/* Grigio azzurrino a riposo; al focus diventa bianca e si solleva, come in Drive. */
+	/* Il contenitore tonale di Material, appena trasparente; al focus diventa bianco e si solleva, come in Google. */
 	input {
 		box-sizing: border-box;
 		width: 100%;
@@ -90,7 +98,8 @@
 		font-size: calc(18px * var(--ui-scale));
 		font-weight: 400;
 		color: var(--md-on-surface);
-		background: var(--md-surface-container-high);
+		background: color-mix(in srgb, var(--md-surface-container-high) 78%, transparent);
+		backdrop-filter: blur(14px) saturate(1.4);
 		outline: none;
 		transition:
 			background-color var(--md-duration-effects) var(--md-ease-effects),
@@ -98,11 +107,11 @@
 	}
 
 	input:hover {
-		background: var(--md-surface-container-highest);
+		background: color-mix(in srgb, var(--md-surface-container-highest) 82%, transparent);
 	}
 
 	input:focus {
-		background: var(--md-surface-container-lowest);
+		background: color-mix(in srgb, var(--md-surface-container-lowest) 92%, transparent);
 		box-shadow: var(--md-elevation-2);
 	}
 

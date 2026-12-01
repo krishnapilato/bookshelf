@@ -104,12 +104,12 @@ Motivi, alternative scartate e contesto: [le dieci decisioni](docs/decisioni.md)
 
 ### Test
 
-| Progetto   | Unitari       | End-to-end                                          |
-| ---------- | ------------- | --------------------------------------------------- |
-| `public/`  | 86 + 9 (Rust) | 86 — Playwright, computer e telefono                |
-| `admin/`   | 50            | 99 — Playwright, Chrome, Firefox, Safari, zoom 200% |
-| `android/` | 24            | 23 — Compose e Roborazzi                            |
-| `proxy/`   | 8             | Prova dal vivo dopo ogni pubblicazione              |
+| Progetto   | Unitari        | End-to-end                                          |
+| ---------- | -------------- | --------------------------------------------------- |
+| `public/`  | 101 + 9 (Rust) | 87 — Playwright, computer e telefono                |
+| `admin/`   | 50             | 99 — Playwright, Chrome, Firefox, Safari, zoom 200% |
+| `android/` | 24             | 23 — Compose e Roborazzi                            |
+| `proxy/`   | 8              | Prova dal vivo dopo ogni pubblicazione              |
 
 `npm run ci` esegue tutto, build e budget compresi. `npm run dev` **non parte** se un controllo fallisce.
 
