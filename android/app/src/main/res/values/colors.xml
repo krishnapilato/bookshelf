@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="background">#FFF8FAFD</color>
-    <!-- The Dorso mark's colors, the same as the site and the back office (public/static/favicon.svg). -->
-    <color name="dorso_paper">#FFF3F2F2</color>
-    <color name="dorso_ink">#FF201E1D</color>
-    <color name="dorso_accent">#FFA85334</color>
+    <!-- The Bookshelf mark's colors, the same as the site and the back office (public/static/favicon.svg). -->
+    <color name="bookshelf_paper">#FFF3F2F2</color>
+    <color name="bookshelf_ink">#FF201E1D</color>
+    <color name="bookshelf_accent">#FFA85334</color>
 </resources>

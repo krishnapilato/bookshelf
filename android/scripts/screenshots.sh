@@ -6,7 +6,7 @@ set -u
 export MSYS_NO_PATHCONV=1
 ADB="${ANDROID_HOME:-$LOCALAPPDATA/Android/Sdk}/platform-tools/adb"
 OUT="${1:-docs/screenshots}"
-PKG=it.biblioteca.dorso.mock
+PKG=it.biblioteca.bookshelf.mock
 mkdir -p "$OUT"
 
 shot() { "$ADB" exec-out screencap -p > "$OUT/$1.png"; }
@@ -38,7 +38,7 @@ demo notifications -e visible false
 "$ADB" shell pm grant $PKG android.permission.CAMERA
 
 "$ADB" shell am force-stop $PKG; sleep 1
-"$ADB" shell am start -W -n $PKG/it.biblioteca.dorso.MainActivity >/dev/null; sleep 3
+"$ADB" shell am start -W -n $PKG/it.biblioteca.bookshelf.MainActivity >/dev/null; sleep 3
 shot 01-lista
 
 # The A–Z bar appears under a finger resting on the right edge.

@@ -58,7 +58,7 @@
 		{#if busy}<span class="linear-progress" role="progressbar" aria-label="Accesso in corso"></span>{/if}
 		<div class="mark"><Mark size={32} /></div>
 		<h1>Gestionale</h1>
-		<p class="subtitle">Dorso · il catalogo della biblioteca</p>
+		<p class="subtitle">Bookshelf · il catalogo della biblioteca</p>
 
 		<form
 			method="POST"

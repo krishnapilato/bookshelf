@@ -18,7 +18,7 @@ val uploadKey: Properties? = rootProject.file("keystore.properties").takeIf { it
 val bundling = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
 
 android {
-    namespace = "it.biblioteca.dorso"
+    namespace = "it.biblioteca.bookshelf"
     // 37.2: Compose 1.13 needs at least Android 37.1 APIs to compile against.
     compileSdk {
         version = release(37) {
@@ -27,7 +27,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "it.biblioteca.dorso"
+        applicationId = "it.biblioteca.bookshelf"
         // Android 12 and later; built and tested for Android 17.
         minSdk = 31
         targetSdk = 37
@@ -36,7 +36,7 @@ android {
     }
 
     // "mock": fake catalog and fake proxy, already paired with a test phone. "live": Supabase and the Go proxy.
-    // Screens only see the interfaces in it.biblioteca.dorso.data, so the two never touch UI code.
+    // Screens only see the interfaces in it.biblioteca.bookshelf.data, so the two never touch UI code.
     flavorDimensions += "backend"
     productFlavors {
         create("mock") {

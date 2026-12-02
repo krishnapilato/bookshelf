@@ -1,4 +1,4 @@
-module github.com/krishnapilato/dorso/proxy
+module github.com/krishnapilato/bookshelf/proxy
 
 go 1.27.0
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The Dorso mark drawing itself at launch, in one second: the spine rises from the shelf line, the shelf runs out
+    The Bookshelf mark drawing itself at launch, in one second: the spine rises from the shelf line, the shelf runs out
     to the right, and the terracotta bookmark drops into place. Same drawing as ic_launcher_foreground; 288dp with
     everything inside the 192dp circle the system shows on the splash screen.
 -->
@@ -23,7 +23,7 @@
                     android:pivotY="96"
                     android:scaleY="0">
                     <path
-                        android:fillColor="@color/dorso_ink"
+                        android:fillColor="@color/bookshelf_ink"
                         android:pathData="M0,0 L18,0 L18,96 L0,96 Z" />
                 </group>
                 <group
@@ -32,7 +32,7 @@
                     android:pivotY="87"
                     android:scaleX="0">
                     <path
-                        android:fillColor="@color/dorso_ink"
+                        android:fillColor="@color/bookshelf_ink"
                         android:pathData="M28,78 L96,78 L96,96 L28,96 Z" />
                 </group>
                 <group
@@ -41,7 +41,7 @@
                     <path
                         android:name="bookmarkFill"
                         android:fillAlpha="0"
-                        android:fillColor="@color/dorso_accent"
+                        android:fillColor="@color/bookshelf_accent"
                         android:pathData="M28,60 L36,60 L36,68 L28,68 Z" />
                 </group>
             </group>

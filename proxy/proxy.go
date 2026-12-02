@@ -41,7 +41,7 @@ func (s *server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	// Chi apre l'indirizzo nel browser vede che il servizio è vivo; nessun dato, nessuna versione.
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
-		reply(w, http.StatusOK, map[string]string{"service": "Dorso", "status": "ok"})
+		reply(w, http.StatusOK, map[string]string{"service": "Bookshelf", "status": "ok"})
 	})
 	mux.HandleFunc("POST /v1/pair", s.pair)
 	mux.HandleFunc("GET /v1/isbn/{isbn}", s.device(s.byISBN))

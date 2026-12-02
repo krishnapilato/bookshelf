@@ -1,4 +1,4 @@
-# Severo come il resto di Dorso: ogni segnalazione blocca, niente eccezioni sparse nel codice.
+# Severo come il resto di Bookshelf: ogni segnalazione blocca, niente eccezioni sparse nel codice.
 version: "2"
 
 linters:

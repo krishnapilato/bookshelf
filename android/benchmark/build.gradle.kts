@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "it.biblioteca.dorso.benchmark"
+    namespace = "it.biblioteca.bookshelf.benchmark"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2

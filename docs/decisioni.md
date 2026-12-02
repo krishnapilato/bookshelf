@@ -1,6 +1,6 @@
 # Dieci decisioni
 
-Le scelte che reggono Dorso, ciascuna con il problema da cui nasce, la decisione, le alternative scartate e
+Le scelte che reggono Bookshelf, ciascuna con il problema da cui nasce, la decisione, le alternative scartate e
 quanto costa. Sono scritte per chi deve mantenere il progetto o capire perché è fatto così.
 
 - [1. Quattro progetti separati in un solo repository](#1-quattro-progetti-separati-in-un-solo-repository)

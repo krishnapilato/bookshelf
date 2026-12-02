@@ -24,7 +24,7 @@ Quanto conservare nome e telefono dopo la restituzione: oggi restano.
 
 ## 3. Scaffale 3D fisico: un progetto a parte
 
-Il 30 novembre è cambiata una parte: volo, rientro, usura e modello nuovo stanno in Dorso, con Rust
+Il 30 novembre è cambiata una parte: volo, rientro, usura e modello nuovo stanno in Bookshelf, con Rust
 eseguito in sviluppo (niente WebAssembly, CSP intatta). Resta a parte quello che segue e non è ancora fatto: vicini che
 si inclinano, urti, ricerca dal vivo. Da decidere: se tenerlo a parte, e il nome.
 
@@ -34,7 +34,7 @@ si inclinano, urti, ricerca dal vivo. Da decidere: se tenerlo a parte, e il nome
 - **Ricerca dal vivo.** Chi visita scrive un titolo, un autore o un ISBN; un proxy nuovo in Go lo cerca insieme su più
   fonti, unisce le risposte e manda i metadati man mano che arrivano (flusso SSE): il primo libro compare subito e si
   completa sotto gli occhi. Si riparte da `proxy/sources.go` (Open Library e Google Books, 4 secondi al massimo per
-  fonte), senza telefoni, scritture né database di Dorso.
+  fonte), senza telefoni, scritture né database di Bookshelf.
 - **Metadati per la fisica.** Pagine, formato, misure e peso quando la fonte li ha; altrimenti stimati, sempre uguali
   per quel libro, e segnati come stimati. Da verificare fonte per fonte: quali campi, condizioni d'uso, limiti di
   richieste, e se le copertine si possono mostrare (altrimenti solo i colori).
@@ -46,7 +46,7 @@ si inclinano, urti, ricerca dal vivo. Da decidere: se tenerlo a parte, e il nome
 - **Fisica.** Un nostro crate in Rust sopra `rapier3d`, compilato in WebAssembly: così anche l'aria si calcola in Rust,
   senza passare da JavaScript a ogni fotogramma. Le ombre le disegna la scheda grafica con Three.js r187.
 - **Modello.** Blender 5.3, con una libreria Python per massa e inerzia; si riparte da `public/blender/book.py`.
-- **Pagina.** SvelteKit e TypeScript, con lo scaffale di Dorso come punto di partenza. Se WebAssembly non parte, si
+- **Pagina.** SvelteKit e TypeScript, con lo scaffale di Bookshelf come punto di partenza. Se WebAssembly non parte, si
   vede comunque.
 - **Nessun budget.** Né peso del JavaScript, né del WebAssembly, né triangoli, né texture: prima viene il realismo.
   Si misura solo la fluidità, così se uno scatto c'è si sa da dove viene.
@@ -59,7 +59,7 @@ Servono sul computer: Go, Rust (rustup, con `wasm32-unknown-unknown`), Blender 5
 
 ### Nel portfolio
 
-Il secondo pezzo, accanto a Dorso e non al suo posto: Dorso mostra un problema reale risolto (una biblioteca vera, tre
+Il secondo pezzo, accanto a Bookshelf e non al suo posto: Bookshelf mostra un problema reale risolto (una biblioteca vera, tre
 strumenti, accessibilità, sicurezza, dati personali); questo mostra fin dove si arriva tecnicamente.
 
 **Cosa lo rende interessante**

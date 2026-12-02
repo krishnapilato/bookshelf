@@ -2,7 +2,7 @@
 	"version": "0.0.1",
 	"configurations": [
 		{
-			"name": "dorso-public",
+			"name": "bookshelf-public",
 			"runtimeExecutable": "cmd",
 			"runtimeArgs": [
 				"/c",
@@ -11,7 +11,7 @@
 			"port": 5173
 		},
 		{
-			"name": "dorso-admin",
+			"name": "bookshelf-admin",
 			"runtimeExecutable": "cmd",
 			"runtimeArgs": [
 				"/c",
@@ -20,7 +20,7 @@
 			"port": 5175
 		},
 		{
-			"name": "dorso-admin-mock",
+			"name": "bookshelf-admin-mock",
 			"runtimeExecutable": "cmd",
 			"runtimeArgs": [
 				"/c",
@@ -29,7 +29,7 @@
 			"port": 5176
 		},
 		{
-			"name": "dorso-demo",
+			"name": "bookshelf-demo",
 			"runtimeExecutable": "cmd",
 			"runtimeArgs": [
 				"/c",

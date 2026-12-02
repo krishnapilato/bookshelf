@@ -1,4 +1,4 @@
-# Dorso · proxy
+# Bookshelf · proxy
 
 La funzione in Go che sta tra l'app Android e il resto del mondo. Il telefono non conosce né chiavi né
 password: parla solo con questa funzione, che cerca i libri nelle fonti, li ripulisce e li scrive nel catalogo
@@ -39,7 +39,7 @@ Tutte tranne `/v1/pair` vogliono `Authorization: Bearer <gettone>`. Un telefono 
 
 ## Qualità
 
-Severo come il resto di Dorso: ogni segnalazione blocca.
+Severo come il resto di Bookshelf: ogni segnalazione blocca.
 
 | Controllo       | Cosa verifica                                                                                                                                                     |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |

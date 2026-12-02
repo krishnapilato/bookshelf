@@ -1,5 +1,5 @@
 <!--
-  I telefoni con l'app Dorso. "Associa un telefono" mostra un QR monouso: il telefono lo inquadra e da lì
+  I telefoni con l'app Bookshelf. "Associa un telefono" mostra un QR monouso: il telefono lo inquadra e da lì
   registra libri senza password né chiavi. Un telefono perso si revoca qui.
 -->
 <script lang="ts">
@@ -63,7 +63,7 @@
 	);
 </script>
 
-<Dialog title="Telefoni" hint="Registrano i libri con l’app Dorso, senza password." {onclose}>
+<Dialog title="Telefoni" hint="Registrano i libri con l’app Bookshelf, senza password." {onclose}>
 	{#snippet children(close: () => void)}
 		{#if pairing && paired}
 			<div class="pairing" role="status">
@@ -78,7 +78,7 @@
 			<!-- Con il QR a schermo si fa una cosa sola: inquadrarlo. -->
 			<div class="pairing">
 				<QrCode text={payload} label="Codice per associare {pairing.name}" />
-				<p>Apri l’app Dorso su <strong>{pairing.name}</strong> e inquadra questo codice.</p>
+				<p>Apri l’app Bookshelf su <strong>{pairing.name}</strong> e inquadra questo codice.</p>
 				<p class="hint">Vale 10 minuti e una volta sola.</p>
 				{#if !PROXY_URL}
 					<p class="error">

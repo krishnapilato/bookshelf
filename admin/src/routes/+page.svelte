@@ -192,7 +192,7 @@
 {/snippet}
 
 <svelte:head>
-	<title>Gestionale — Dorso</title>
+	<title>Gestionale — Bookshelf</title>
 </svelte:head>
 
 <svelte:window onkeydown={onKeydown} />

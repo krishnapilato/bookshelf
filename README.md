@@ -1,7 +1,7 @@
-# Dorso
+# Bookshelf
 
-[![Sito pubblico](https://img.shields.io/badge/sito-online-1E8E3E?style=flat-square)](https://dorso-catalogo.vercel.app)
-[![Gestionale](https://img.shields.io/badge/gestionale-online_con_accesso-1E8E3E?style=flat-square)](https://dorso-gestionale.vercel.app)
+[![Sito pubblico](https://img.shields.io/badge/sito-online-1E8E3E?style=flat-square)](https://bookshelf-catalogo.vercel.app)
+[![Gestionale](https://img.shields.io/badge/gestionale-online_con_accesso-1E8E3E?style=flat-square)](https://bookshelf-gestionale.vercel.app)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square)](public/)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?style=flat-square)](android/)
 [![Go](https://img.shields.io/badge/Go-Cloud_Run-00ADD8?style=flat-square)](proxy/)
@@ -12,7 +12,7 @@ Il catalogo digitale di una **biblioteca comunale**: uno scaffale 3D per i letto
 Android per registrare i libri con la fotocamera.
 
 <p align="center">
-  <a href="https://dorso-catalogo.vercel.app"><img src="public/docs/scaffale.gif" alt="Un libro esce dallo scaffale, si apre e torna al suo posto; poi una ricerca sfila alcuni libri e ne fa cadere altri" width="100%"></a>
+  <a href="https://bookshelf-catalogo.vercel.app"><img src="public/docs/scaffale.gif" alt="Un libro esce dallo scaffale, si apre e torna al suo posto; poi una ricerca sfila alcuni libri e ne fa cadere altri" width="100%"></a>
 </p>
 
 ## In breve

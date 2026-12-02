@@ -1,14 +1,14 @@
 # Scheda del Play Store
 
-Nome del pacchetto: `it.biblioteca.dorso` (non si cambia più dopo il primo caricamento)
+Nome del pacchetto: `it.biblioteca.bookshelf` (non si cambia più dopo il primo caricamento)
 
-**Nome dell'app** (30): Dorso
+**Nome dell'app** (30): Bookshelf
 
 **Descrizione breve** (80): Il catalogo della biblioteca: inquadra un libro e la scheda è già compilata.
 
 **Descrizione completa**:
 
-Dorso è l'app per il personale della biblioteca: serve a registrare i libri nel catalogo, uno alla volta e senza
+Bookshelf è l'app per il personale della biblioteca: serve a registrare i libri nel catalogo, uno alla volta e senza
 fatica.
 
 Inquadra il codice a barre: titolo, autore, editore e anno arrivano da soli. Il libro è vecchio e non ha il codice?

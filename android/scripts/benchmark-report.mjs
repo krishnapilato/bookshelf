@@ -39,7 +39,7 @@ const frames = Object.entries(JOURNEYS).flatMap(([test, label]) => [
 	...both(`${label}: fotogramma P99`, test, percentile('frameDurationCpuMs', 'P99')),
 	...both(`${label}: ritardo P99 sulla scadenza`, test, percentile('frameOverrunMs', 'P99'))
 ]);
-const traceKey = (m) => Object.entries(m).find(([k]) => k.startsWith('Dorso.select'))?.[1]?.median;
+const traceKey = (m) => Object.entries(m).find(([k]) => k.startsWith('Bookshelf.select'))?.[1]?.median;
 const memoryKey = (m) => Object.entries(m).find(([k]) => /memory(Rss|Heap).*Max/i.test(k) && /Anon/i.test(k))?.[1]?.median;
 
 const emulator = /emu|sdk_gphone|generic/i.test(`${context.build.model} ${context.build.device} ${context.build.fingerprint ?? ''}`);

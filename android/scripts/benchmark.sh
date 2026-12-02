@@ -6,7 +6,7 @@ set -eu
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1
 ARG=-Pandroid.testInstrumentationRunnerArguments
-PKG=it.biblioteca.dorso.benchmark
+PKG=it.biblioteca.bookshelf.benchmark
 OUT=benchmark/build/outputs/connected_android_test_additional_output
 STEP="${1:-all}"
 
@@ -28,7 +28,7 @@ if [ "$STEP" = all ] || [ "$STEP" = measure ]; then
   # Leaves the device as it was.
   ADB="${ANDROID_HOME:-$LOCALAPPDATA/Android/Sdk}/platform-tools/adb"
   "$ADB" shell settings put global animator_duration_scale 1
-  "$ADB" shell setprop log.tag.Dorso100k INFO
+  "$ADB" shell setprop log.tag.Bookshelf100k INFO
 fi
 
 if [ "$STEP" = all ] || [ "$STEP" = report ]; then

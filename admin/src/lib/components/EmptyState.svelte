@@ -13,7 +13,7 @@
 			<!-- Lo scaffale si riempie da solo mentre l'app registra i libri. -->
 			<span class="empty-icon"><Shelves aria-hidden="true" /></span>
 			<p class="empty-title">Lo scaffale è vuoto</p>
-			<p>Inquadra il codice di un libro con l’app Dorso: comparirà qui da solo, in pochi secondi.</p>
+			<p>Inquadra il codice di un libro con l’app Bookshelf: comparirà qui da solo, in pochi secondi.</p>
 		{:else}
 			<span class="empty-icon"><SearchOff aria-hidden="true" /></span>
 			<p class="empty-title">Nessun libro con questi criteri</p>

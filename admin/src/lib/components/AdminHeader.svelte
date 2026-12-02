@@ -51,7 +51,7 @@
 <header>
 	<div class="brand">
 		<Mark size={26} />
-		<span class="name"><span class="sr-only">Dorso, </span>Gestionale</span>
+		<span class="name"><span class="sr-only">Bookshelf, </span>Gestionale</span>
 	</div>
 
 	<div class="profile" bind:this={box}>

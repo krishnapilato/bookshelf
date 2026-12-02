@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="it">
-    <string name="app_name">Dorso</string>
+    <string name="app_name">Bookshelf</string>
 
     <!-- Common -->
     <string name="action_close">Chiudi</string>
@@ -128,8 +128,8 @@ Non si può annullare.</string>
     <string name="pair_aim_title">Inquadra il codice del gestionale</string>
     <string name="pair_aim_body">Tieni il telefono fermo davanti allo schermo.</string>
     <string name="pair_connecting">Associo il telefono…</string>
-    <string name="pair_not_dorso_title">Non è il codice giusto</string>
-    <string name="pair_not_dorso">Questo non è un codice del gestionale Dorso.</string>
+    <string name="pair_not_bookshelf_title">Non è il codice giusto</string>
+    <string name="pair_not_bookshelf">Questo non è un codice del gestionale Bookshelf.</string>
     <string name="pair_expired_title">Il codice non vale più</string>
     <string name="pair_expired">È scaduto o già usato: creane uno nuovo nel gestionale e inquadralo.</string>
     <string name="pair_offline_title">Non riesco a collegarmi</string>

@@ -1,4 +1,4 @@
-# Dorso — app Android
+# Bookshelf — app Android
 
 [![Stato](https://img.shields.io/badge/stato-anteprima_con_dati_finti-F9AB00?style=flat-square)](#stato)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
@@ -125,7 +125,7 @@ volutamente dal terracotta del sito e del gestionale; in comune con loro ha il m
   | Titoli dei libri, pulsanti | 600                      |                                |
   | Testo da leggere           | 400, 18 sp               | Un gradino sopra Material      |
 
-- **Il marchio Dorso**, lo stesso del sito e del gestionale: il dorso sullo scaffale con il segnalibro
+- **Il marchio Bookshelf**, lo stesso del sito e del gestionale: il dorso sullo scaffale con il segnalibro
   terracotta, nell'icona e all'avvio, dove si disegna da solo in un secondo e poi sfuma piano sulla lista.
 - **Angoli molto arrotondati**, barra di ricerca a pillola, pulsante principale esteso con etichetta e un alone
   azzurro che si allarga piano intorno, per trovarlo sempre con lo sguardo.
@@ -250,7 +250,7 @@ Gli screenshot di questa pagina si rifanno con `scripts/screenshots.sh` su un em
 
 ```
 app/src/
-├── main/kotlin/it/biblioteca/dorso/
+├── main/kotlin/it/biblioteca/bookshelf/
 │   ├── data/        Modelli, interfacce Catalog e Proxy, ISBN, chiavi di ricerca e ordinamento
 │   ├── scan/        Lettura di codici e frontespizio con ML Kit
 │   └── ui/

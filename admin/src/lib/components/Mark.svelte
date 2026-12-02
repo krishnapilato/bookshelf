@@ -1,4 +1,4 @@
-<!-- Il marchio Dorso, lo stesso della favicon, del sito e dell'app: il dorso sullo scaffale, con il segnalibro. -->
+<!-- Il marchio Bookshelf, lo stesso della favicon, del sito e dell'app: il dorso sullo scaffale, con il segnalibro. -->
 <script lang="ts">
 	let { size }: { size: number } = $props();
 </script>

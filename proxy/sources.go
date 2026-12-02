@@ -209,7 +209,7 @@ func getJSON(ctx context.Context, client *http.Client, address string, into any)
 		return err
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "Dorso/1.0 (catalogo di una biblioteca comunale)")
+	req.Header.Set("User-Agent", "Bookshelf/1.0 (catalogo di una biblioteca comunale)")
 	res, err := client.Do(req)
 	if err != nil {
 		return err
