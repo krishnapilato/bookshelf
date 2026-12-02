@@ -12,7 +12,7 @@
 [![Valibot](https://img.shields.io/badge/Valibot-1.5.0-1E293B?style=flat-square)](https://valibot.dev)
 [![Blender](https://img.shields.io/badge/Blender-5.3-E87D0D?style=flat-square&logo=blender&logoColor=white)](https://www.blender.org)
 [![WCAG](https://img.shields.io/badge/WCAG-2.1_AA-005A9C?style=flat-square)](https://www.w3.org/TR/WCAG21/)
-[![Vercel](https://img.shields.io/badge/Vercel-fra1-000000?style=flat-square&logo=vercel&logoColor=white)](https://bookshelf-catalogo.vercel.app)
+[![Vercel](https://img.shields.io/badge/Vercel-fra1-000000?style=flat-square&logo=vercel&logoColor=white)](https://bookshelf-catalog.vercel.app)
 
 Il catalogo per i lettori: uno scaffale 3D da sfogliare, o un elenco, con ricerca e filtri su tutto. **Sola lettura**:
 nessun modulo, nessun cookie, nessun dato personale.

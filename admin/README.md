@@ -10,7 +10,7 @@
 [![Playwright](https://img.shields.io/badge/Playwright-1.65.1-2EAD33?style=flat-square&logo=playwright&logoColor=white)](https://playwright.dev)
 [![Valibot](https://img.shields.io/badge/Valibot-1.5.0-1E293B?style=flat-square)](https://valibot.dev)
 [![WCAG](https://img.shields.io/badge/WCAG-2.1_AA-005A9C?style=flat-square)](https://www.w3.org/TR/WCAG21/)
-[![Vercel](https://img.shields.io/badge/Vercel-fra1-000000?style=flat-square&logo=vercel&logoColor=white)](https://bookshelf-gestionale.vercel.app)
+[![Vercel](https://img.shields.io/badge/Vercel-fra1-000000?style=flat-square&logo=vercel&logoColor=white)](https://bookshelf-backoffice.vercel.app)
 
 Lo strumento del banco: trovare un libro in pochi secondi, segnare **a chi lo si dà**, seguire i rientri. Solo per il
 personale, su schermi da 13 pollici in su.
@@ -117,4 +117,4 @@ codice.
 npx vercel@66.6.0 --prod
 ```
 
-Da questa cartella; progetto `bookshelf-gestionale`, Node 26, `fra1`. Le migrazioni nuove vanno applicate **prima**.
+Da questa cartella; progetto `bookshelf-admin`, Node 26, `fra1`. Le migrazioni nuove vanno applicate **prima**.
