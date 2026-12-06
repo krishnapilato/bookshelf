@@ -77,7 +77,7 @@ test('grouping by genre opens one group at a time, each with its own pages', asy
 	await expect(page).not.toHaveURL(/pagina=/);
 });
 
-test('in the local trial the profile menu is two entries and does not pretend to log out', async ({
+test('in the local trial the profile panel offers phones only and does not pretend to log out', async ({
 	page
 }) => {
 	await page.goto('/');
@@ -89,9 +89,19 @@ test('in the local trial the profile menu is two entries and does not pretend to
 		await expect(avatar).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
 	}).toPass();
 	const menu = page.locator('#profilo');
-	await expect(menu.getByRole('button')).toHaveCount(2);
+	await expect(menu.getByRole('button')).toHaveCount(3);
+	await expect(menu.getByText('Ciao, Prova!')).toBeVisible();
+	await expect(menu.getByRole('button', { name: 'Gestisci le passkey' })).toHaveCount(0);
 	await expect(menu.getByRole('button', { name: 'Telefoni' })).toBeEnabled();
-	await expect(menu.getByRole('button', { name: 'Esci' })).toBeDisabled();
+	// "Esci" chiede conferma sul pannello; nella prova locale l'uscita vera resta spenta.
+	await menu.getByRole('button', { name: 'Esci' }).click();
+	const question = menu.getByRole('group', { name: 'Vuoi uscire dal gestionale?' });
+	await expect(question.getByRole('button', { name: 'Annulla' })).toBeFocused();
+	await expect(question.getByRole('button', { name: 'Esci' })).toBeDisabled();
+	// Esc prima annulla la domanda, poi chiude il pannello.
+	await page.keyboard.press('Escape');
+	await expect(question).toHaveCount(0);
+	await expect(menu.getByRole('button', { name: 'Telefoni' })).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(menu).toHaveCount(0);
 	await expect(avatar).toHaveAttribute('aria-expanded', 'false');

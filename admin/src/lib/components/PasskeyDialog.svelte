@@ -65,6 +65,7 @@
 </script>
 
 <Dialog title="Passkey" hint="Entra con impronta, volto o PIN di questo computer, senza password." {onclose}>
+	{#snippet icon()}<Fingerprint />{/snippet}
 	{#if passkeys === null}
 		<span class="loading-indicator small" role="progressbar" aria-label="Carico le passkey"></span>
 	{:else if passkeys.length > 0}
@@ -120,6 +121,10 @@
 
 	.empty {
 		color: var(--md-on-surface-variant);
+		padding: 16px;
+		border-radius: var(--md-shape-m);
+		text-align: center;
+		background: var(--md-surface-container-lowest);
 	}
 
 	.error {
@@ -130,7 +135,9 @@
 		color: var(--md-success);
 	}
 
+	/* Rosso tenue, come l'elimina dell'app: una conferma, non un allarme. */
 	.remove {
-		background: var(--md-danger);
+		color: var(--md-on-error-container);
+		background: var(--md-error-container);
 	}
 </style>

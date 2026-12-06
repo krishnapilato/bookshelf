@@ -8,15 +8,16 @@ const signInForm = v.object({
 		v.string(),
 		v.trim(),
 		v.toLowerCase(),
-		v.email('Scrivi un indirizzo email valido.'),
+		v.email('Manca qualcosa nell’indirizzo: di solito è come nome@biblioteca.it.'),
 		v.maxLength(254)
 	),
-	password: v.pipe(v.string(), v.minLength(1, 'Scrivi la password.'), v.maxLength(200))
+	password: v.pipe(v.string(), v.minLength(1, 'Scrivi la password per continuare.'), v.maxLength(200))
 });
 
 export const load: PageServerLoad = ({ locals }) => {
-	// Senza Supabase non c'è nulla da cui entrare: la prova locale è già aperta.
-	if (!locals.supabase) redirect(303, '/');
+	// Senza Supabase non c'è nulla da cui entrare: la prova locale è già aperta. In sviluppo però la pagina
+	// si vede lo stesso, per provarla; "Avanti" apre il catalogo finto.
+	if (!locals.supabase && !import.meta.env.DEV) redirect(303, '/');
 	return {};
 };
 
@@ -35,7 +36,9 @@ export const actions: Actions = {
 			return fail(busy ? 429 : 400, {
 				email: result.output.email,
 				errors: {
-					form: busy ? 'Troppi tentativi: riprova tra qualche minuto.' : 'Email o password non corrette.'
+					form: busy
+						? 'Tanti tentativi di fila: aspetta qualche minuto e riprova.'
+						: 'Email e password non corrispondono. Riprova, oppure entra con la passkey.'
 				}
 			});
 		}

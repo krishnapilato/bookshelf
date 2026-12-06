@@ -55,7 +55,8 @@ const session: Handle = async ({ event, resolve }) => {
 		if (!atLogin) redirect(303, LOGIN);
 	} else {
 		if (atLogin && event.request.method === 'GET') redirect(303, '/');
-		event.locals.staff = staffMember(member.output.name);
+		const email = data?.claims.email;
+		event.locals.staff = staffMember(member.output.name, typeof email === 'string' ? email : null);
 	}
 	event.locals.supabase = supabase;
 	event.locals.store = supabaseStore(supabase);

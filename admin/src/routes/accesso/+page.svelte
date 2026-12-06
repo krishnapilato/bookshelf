@@ -1,45 +1,100 @@
-<!-- L'accesso del personale: email e password, oppure la passkey registrata su questo computer. -->
+<!--
+  L'accesso del personale, come quello di Google: un foglio bianco su due colonne, prima l'email e poi la password,
+  con "Avanti" in basso a destra. La passkey resta a un clic, accanto. Gli errori sono note sotto il campo, mai
+  allarmi: dicono cosa fare.
+-->
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
+	import { fly } from 'svelte/transition';
 	import { applyAction, enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import Fingerprint from '~icons/material-symbols/fingerprint-rounded';
-	import Login from '~icons/material-symbols/login-rounded';
+	import Account from '~icons/material-symbols/account-circle-outline';
+	import Expand from '~icons/material-symbols/expand-more-rounded';
+	import Info from '~icons/material-symbols/info-outline-rounded';
+	import Shown from '~icons/material-symbols/visibility-outline-rounded';
+	import Hidden from '~icons/material-symbols/visibility-off-outline-rounded';
 	import Mark from '#lib/components/Mark.svelte';
+	import { spatial } from '#lib/motion.ts';
 	import { isCancelled, passkeyMessage } from '#lib/library/passkey.ts';
 	import { browserClient } from '#lib/supabase.ts';
 	import type { PageProps } from './$types';
 
 	let { form }: PageProps = $props();
 
+	const LEAVE_MS = 350;
+	const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+	const errors = $derived<Partial<Record<string, string>>>(form?.errors ?? {});
+	/** Dopo un rifiuto del server si torna al passo giusto: l'email se non andava, altrimenti la password. */
+	const initial = untrack(() => form);
+	const initialErrors: Partial<Record<string, string>> = initial?.errors ?? {};
+	let step = $state<'email' | 'password'>(initial?.email && !initialErrors['email'] ? 'password' : 'email');
+	let email = $state(initial?.email ?? '');
+	let password = $state('');
+	let revealed = $state(false);
+	let emailNote = $state('');
 	let busy = $state(false);
 	/** Accesso riuscito: il contenuto scivola via prima di aprire il gestionale, come nell'accesso di Google. */
 	let leaving = $state(false);
-	const LEAVE_MS = 350;
+	let passkeyNote = $state('');
+	let emailField: HTMLInputElement | undefined = $state();
+	let passwordField: HTMLInputElement | undefined = $state();
+
+	const emailError = $derived(emailNote || errors['email']);
+	const passwordError = $derived(errors['password'] ?? errors['form']);
 
 	function leave(): Promise<void> {
 		leaving = true;
 		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		return new Promise((done) => setTimeout(done, reduced ? 0 : LEAVE_MS));
 	}
-	let passkeyError = $state('');
-	const errors = $derived<Partial<Record<string, string>>>(form?.errors ?? {});
 
 	// Il client già pronto: Safari e Firefox vogliono la richiesta della passkey subito dopo il clic.
-	onMount(() => void browserClient());
+	onMount(() => {
+		void browserClient();
+		(step === 'email' ? emailField : passwordField)?.focus();
+	});
+
+	/** Primo passo: un'email che sembri tale, poi la password. Il server controlla comunque tutto. */
+	async function next(): Promise<void> {
+		email = email.trim();
+		if (email === '') {
+			emailNote = 'Scrivi l’email con cui entri nel gestionale.';
+		} else if (!EMAIL.test(email)) {
+			emailNote = 'Manca qualcosa nell’indirizzo: di solito è come nome@biblioteca.it.';
+		} else {
+			emailNote = '';
+			step = 'password';
+			await tick();
+			passwordField?.focus();
+			return;
+		}
+		emailField?.focus();
+	}
+
+	async function back(): Promise<void> {
+		step = 'email';
+		password = '';
+		revealed = false;
+		await tick();
+		emailField?.focus();
+	}
 
 	async function signInWithPasskey(): Promise<void> {
 		const supabase = await browserClient();
-		if (!supabase) return;
+		if (!supabase) {
+			passkeyNote = 'Nella prova locale non c’è un accesso vero: la passkey funziona online.';
+			return;
+		}
 		busy = true;
-		passkeyError = '';
+		passkeyNote = '';
 		const { error } = await supabase.auth.signInWithPasskey().catch((cause: unknown) => ({
 			error: cause instanceof Error ? cause : new Error('errore')
 		}));
 		if (error) {
 			busy = false;
-			passkeyError = isCancelled(error)
+			passkeyNote = isCancelled(error)
 				? 'Nessuna passkey usata. Se non l’hai ancora, entra con la password e aggiungila dal tuo profilo.'
 				: passkeyMessage(error);
 			return;
@@ -53,18 +108,29 @@
 	<title>Accesso — Gestionale</title>
 </svelte:head>
 
+{#snippet note(id: string, text: string | undefined)}
+	{#if text}
+		<p class="note" {id} role="status">
+			<Info aria-hidden="true" />
+			{text}
+		</p>
+	{/if}
+{/snippet}
+
 <main>
-	<div class="card login enter" class:busy class:leaving style:--i={0} aria-busy={busy}>
+	<div class="signin" class:busy class:leaving aria-busy={busy}>
 		{#if busy}<span class="linear-progress" role="progressbar" aria-label="Accesso in corso"></span>{/if}
-		<div class="mark"><Mark size={32} /></div>
-		<h1>Gestionale</h1>
-		<p class="subtitle">Bookshelf · il catalogo della biblioteca</p>
 
 		<form
 			method="POST"
 			action="?/entra"
 			novalidate
-			use:enhance={() => {
+			use:enhance={({ cancel }) => {
+				if (step === 'email') {
+					cancel();
+					void next();
+					return;
+				}
 				busy = true;
 				return async ({ result, update }) => {
 					if (result.type === 'redirect') {
@@ -74,134 +140,370 @@
 					}
 					await update({ reset: false });
 					busy = false;
+					password = '';
+					if (errors['email']) step = 'email';
+					if (step === 'email') await tick().then(() => emailField?.focus());
+					else passwordField?.focus();
 				};
 			}}
 		>
-			<label class="field">
-				Email
-				<input
-					type="email"
-					name="email"
-					autocomplete="username webauthn"
-					value={form?.email ?? ''}
-					required
-					aria-invalid={errors['email'] ? 'true' : undefined}
-					aria-describedby={errors['email'] ? 'email-error' : undefined}
-				/>
-				{#if errors['email']}<span class="error" id="email-error">{errors['email']}</span>{/if}
-			</label>
-			<label class="field">
-				Password
-				<input
-					type="password"
-					name="password"
-					autocomplete="current-password"
-					required
-					aria-invalid={errors['password'] ? 'true' : undefined}
-					aria-describedby={errors['password'] ? 'password-error' : undefined}
-				/>
-				{#if errors['password']}<span class="error" id="password-error">{errors['password']}</span>{/if}
-			</label>
-			{#if errors['form']}<p class="error" role="alert">{errors['form']}</p>{/if}
-			<button type="submit" class="btn filled" disabled={busy}>
-				<Login aria-hidden="true" />
-				Entra
-			</button>
+			{#key step}
+				<div class="columns" in:fly={{ x: 40, duration: 450, easing: spatial }}>
+					<div class="intro">
+						<Mark size={40} />
+						{#if step === 'email'}
+							<h1>Accedi</h1>
+							<p>Usa l’account del gestionale di Bookshelf</p>
+						{:else}
+							<h1>Ciao!</h1>
+							<button
+								type="button"
+								class="chip"
+								aria-label="Cambia email: {email}"
+								onclick={() => void back()}
+							>
+								<Account aria-hidden="true" />
+								<span>{email}</span>
+								<Expand aria-hidden="true" />
+							</button>
+						{/if}
+					</div>
+
+					<div class="fields">
+						{#if step === 'email'}
+							<div class="outlined" class:filled={email !== ''} class:noted={Boolean(emailError)}>
+								<input
+									bind:this={emailField}
+									bind:value={email}
+									id="email"
+									type="email"
+									name="email"
+									autocomplete="username webauthn"
+									placeholder="nome@biblioteca.it"
+									maxlength="254"
+									required
+									oninput={() => (emailNote = '')}
+									aria-invalid={emailError ? 'true' : undefined}
+									aria-describedby={emailError ? 'email-note' : undefined}
+								/>
+								<label for="email">Email</label>
+							</div>
+							{@render note('email-note', emailError)}
+						{:else}
+							<!-- L'email resta nel modulo, per il server e per i gestori di password. -->
+							<input
+								class="sr-only"
+								type="email"
+								name="email"
+								value={email}
+								autocomplete="username"
+								tabindex="-1"
+								aria-hidden="true"
+							/>
+							<div class="outlined" class:filled={password !== ''} class:noted={Boolean(passwordError)}>
+								<input
+									bind:this={passwordField}
+									bind:value={password}
+									id="password"
+									type={revealed ? 'text' : 'password'}
+									name="password"
+									autocomplete="current-password"
+									placeholder="La tua password"
+									maxlength="200"
+									required
+									aria-invalid={passwordError ? 'true' : undefined}
+									aria-describedby={passwordError ? 'password-note' : undefined}
+								/>
+								<label for="password">Password</label>
+								<button
+									type="button"
+									class="icon-btn reveal"
+									aria-label={revealed ? 'Nascondi la password' : 'Mostra la password'}
+									aria-pressed={revealed}
+									aria-controls="password"
+									onclick={() => {
+										revealed = !revealed;
+										passwordField?.focus();
+									}}
+								>
+									{#if revealed}<Hidden aria-hidden="true" />{:else}<Shown aria-hidden="true" />{/if}
+								</button>
+							</div>
+							{@render note('password-note', passwordError)}
+						{/if}
+						{@render note('passkey-note', passkeyNote)}
+
+						<div class="actions">
+							<button type="button" class="btn text" disabled={busy} onclick={() => void signInWithPasskey()}>
+								Usa una passkey
+							</button>
+							<button type="submit" class="btn filled" disabled={busy}>Avanti</button>
+						</div>
+					</div>
+				</div>
+			{/key}
 		</form>
-
-		<div class="or" aria-hidden="true"><span>oppure</span></div>
-
-		<button type="button" class="btn outlined" disabled={busy} onclick={() => void signInWithPasskey()}>
-			<Fingerprint aria-hidden="true" />
-			Entra con la passkey
-		</button>
-		{#if passkeyError}<p class="error" role="alert">{passkeyError}</p>{/if}
 	</div>
 </main>
 
 <style>
 	main {
-		display: grid;
-		place-items: center;
-		min-height: 100dvh;
-		padding: 24px;
-		box-sizing: border-box;
-	}
-
-	.login {
-		position: relative;
-		overflow: hidden;
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
-		width: min(400px, 100%);
-		padding: 40px 36px 32px;
+		align-items: center;
+		justify-content: center;
 		box-sizing: border-box;
-		border-radius: var(--md-shape-xl);
+		min-height: 100dvh;
+		padding: 24px;
+		background: var(--md-surface-container);
+	}
+
+	.signin {
+		position: relative;
+		box-sizing: border-box;
+		width: min(1040px, 100%);
+		padding: 36px;
+		overflow: hidden;
+		border-radius: var(--md-shape-l);
+		background: var(--md-surface-container-lowest);
+	}
+
+	.linear-progress {
+		position: absolute;
+		inset: 0 0 auto;
 	}
 
 	/* Mentre si entra il modulo resta visibile ma spento, sotto la striscia che corre. */
-	.login > :not(.linear-progress) {
+	form {
 		transition:
 			opacity var(--md-duration-effects) var(--md-ease-effects),
 			transform var(--md-duration-spatial) var(--md-spring-spatial);
 	}
 
-	.login.busy > :not(.linear-progress) {
+	.busy form {
 		opacity: 0.5;
 		pointer-events: none;
 	}
 
-	.login.leaving > :not(.linear-progress) {
+	.leaving form {
 		opacity: 0;
 		transform: translateX(-32px);
 	}
 
-	.mark {
-		margin: 0 auto;
+	.columns {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 24px 48px;
+		min-height: 260px;
 	}
 
-	h1 {
-		margin: 0;
-		font-size: 28px;
-		font-weight: 500;
-		text-align: center;
-	}
-
-	.subtitle {
-		margin: -8px 0 8px;
-		color: var(--md-on-surface-variant);
-		text-align: center;
-	}
-
-	form {
+	.intro {
 		display: flex;
 		flex-direction: column;
+		align-items: flex-start;
 		gap: 16px;
 	}
 
-	.btn {
-		justify-content: center;
-		width: 100%;
+	h1 {
+		margin: 8px 0 0;
+		font-size: 36px;
+		font-weight: 400;
+		line-height: 44px;
 	}
 
-	.or {
-		display: flex;
-		gap: 12px;
+	.intro p {
+		margin: 0;
+		font-size: 16px;
+		color: var(--md-on-surface);
+	}
+
+	/* L'email scelta, come la pillola di Google: un clic per tornare a cambiarla. */
+	.chip {
+		position: relative;
+		display: inline-flex;
+		gap: 8px;
 		align-items: center;
+		max-width: 100%;
+		min-height: 34px;
+		padding: 0 8px 0 6px;
+		overflow: hidden;
+		border: 1px solid var(--md-outline);
+		border-radius: var(--md-shape-full);
+		font-size: 14px;
+		font-weight: 500;
+		color: var(--md-on-surface);
+		background: transparent;
+		cursor: pointer;
+	}
+
+	.chip span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.chip::before {
+		position: absolute;
+		inset: 0;
+		content: '';
+		background: currentcolor;
+		opacity: 0;
+		transition: opacity var(--md-duration-state) var(--md-ease-effects);
+	}
+
+	.chip:hover::before {
+		opacity: 0.08;
+	}
+
+	.chip :global(svg) {
+		flex: none;
+		width: 20px;
+		height: 20px;
+	}
+
+	.fields {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		padding-top: 24px;
+	}
+
+	/* Il campo con l'etichetta dentro, che sale sul bordo quando si scrive. */
+	.outlined {
+		position: relative;
+	}
+
+	.outlined input {
+		box-sizing: border-box;
+		width: 100%;
+		height: 56px;
+		padding: 0 15px;
+		border: 1px solid var(--md-outline);
+		border-radius: 4px;
+		font: inherit;
+		font-size: 16px;
+		color: var(--md-on-surface);
+		background: transparent;
+		outline: none;
+	}
+
+	.outlined:has(.reveal) input {
+		padding-right: 56px;
+	}
+
+	.outlined input:hover {
+		border-color: var(--md-on-surface);
+	}
+
+	.outlined input:focus {
+		padding: 0 14px;
+		border: 2px solid var(--md-primary);
+	}
+
+	.outlined:has(.reveal) input:focus {
+		padding-right: 55px;
+	}
+
+	/* Il placeholder è un esempio: compare solo quando l'etichetta è salita. */
+	.outlined input::placeholder {
+		color: var(--md-on-surface-variant);
+		opacity: 0;
+		transition: opacity var(--md-duration-state) var(--md-ease-effects);
+	}
+
+	.outlined input:focus::placeholder {
+		opacity: 0.7;
+	}
+
+	.outlined label {
+		position: absolute;
+		top: 28px;
+		left: 11px;
+		padding: 0 4px;
+		font-size: 16px;
+		line-height: 1;
+		color: var(--md-on-surface-variant);
+		background: var(--md-surface-container-lowest);
+		transform: translateY(-50%);
+		transition:
+			top var(--md-duration-state) var(--md-ease-effects),
+			font-size var(--md-duration-state) var(--md-ease-effects);
+		pointer-events: none;
+	}
+
+	.outlined:focus-within label,
+	.outlined.filled label {
+		top: 0;
+		font-size: 12px;
+	}
+
+	.outlined:focus-within label {
+		color: var(--md-primary);
+	}
+
+	/* Una nota, non un allarme: il bordo si scalda appena, il testo resta sobrio. */
+	.outlined.noted input:not(:focus) {
+		border-color: var(--md-secondary);
+	}
+
+	.reveal {
+		position: absolute;
+		top: 8px;
+		right: 8px;
+	}
+
+	.reveal:focus-visible {
+		outline: 2px solid var(--md-primary);
+		outline-offset: -2px;
+	}
+
+	.note {
+		display: flex;
+		gap: 8px;
+		align-items: flex-start;
+		margin: 0;
 		font-size: 13px;
+		line-height: 18px;
 		color: var(--md-on-surface-variant);
 	}
 
-	.or::before,
-	.or::after {
-		flex: 1;
-		height: 1px;
-		content: '';
-		background: var(--md-outline-variant);
+	.note :global(svg) {
+		flex: none;
+		width: 18px;
+		height: 18px;
+		color: var(--md-secondary);
 	}
 
-	.error {
-		margin: 0;
+	.actions {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+		justify-content: flex-end;
+		margin-top: auto;
+		padding-top: 32px;
+	}
+
+	.actions .filled {
+		min-width: 88px;
+	}
+
+	/* Finestra stretta (o zoom al 200%): una colonna sola, senza foglio, come l'accesso di Google sul telefono. */
+	@media (width <= 840px) {
+		main {
+			justify-content: flex-start;
+			background: var(--md-surface-container-lowest);
+		}
+
+		.signin {
+			padding: 24px 0;
+		}
+
+		.columns {
+			grid-template-columns: 1fr;
+		}
+
+		.fields {
+			padding-top: 0;
+		}
 	}
 </style>

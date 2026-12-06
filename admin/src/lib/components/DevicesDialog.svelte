@@ -64,6 +64,7 @@
 </script>
 
 <Dialog title="Telefoni" hint="Registrano i libri con l’app Bookshelf, senza password." {onclose}>
+	{#snippet icon()}<Phone />{/snippet}
 	{#snippet children(close: () => void)}
 		{#if pairing && paired}
 			<div class="pairing" role="status">
@@ -173,6 +174,9 @@
 	.pairing {
 		align-items: center;
 		text-align: center;
+		padding: 20px 16px;
+		border-radius: var(--md-shape-m);
+		background: var(--md-surface-container-lowest);
 	}
 
 	.check {
@@ -194,7 +198,9 @@
 		color: var(--md-on-surface-variant);
 	}
 
+	/* Rosso tenue, come l'elimina dell'app: una conferma, non un allarme. */
 	.remove {
-		background: var(--md-danger);
+		color: var(--md-on-error-container);
+		background: var(--md-error-container);
 	}
 </style>

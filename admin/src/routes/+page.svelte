@@ -31,7 +31,6 @@
 	import BookDetails from '#lib/components/BookDetails.svelte';
 	import Pagination from '#lib/components/Pagination.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
-	import Footer from '#lib/components/Footer.svelte';
 	import LiveUpdates from '#lib/components/LiveUpdates.svelte';
 	import type { PageProps } from './$types';
 
@@ -352,8 +351,6 @@
 			{/if}
 		</main>
 	{/if}
-
-	<div inert={anyOpen}><Footer /></div>
 
 	{#if opened}
 		<button
