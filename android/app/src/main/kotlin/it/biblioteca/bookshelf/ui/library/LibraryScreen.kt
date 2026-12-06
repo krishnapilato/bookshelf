@@ -24,7 +24,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -177,7 +176,6 @@ private const val BACK_TO_TOP_HIDE_AFTER_MS = 3_000L
  * Books, newest first, with the search pill and the grouping chips on top and the big scan button at the bottom.
  * Grouped, the list shows one section per genre, author or decade; one section opens at a time.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LibraryScreen(
     onScan: () -> Unit,

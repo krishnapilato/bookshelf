@@ -11,12 +11,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -162,12 +162,7 @@ private const val SHEET_MAX_HEIGHT = 0.8f
 
 /** [book] is the book, null when it is gone, anything else while it loads. */
 @Composable
-internal fun BookCard(
-    book: Any?,
-    onDelete: (Book) -> Unit,
-    modifier: Modifier = Modifier,
-    busy: Boolean = false,
-) {
+internal fun BookCard(book: Any?, onDelete: (Book) -> Unit, modifier: Modifier = Modifier, busy: Boolean = false) {
     // Right below the drag handle: no buttons up here, the card starts with the book.
     Column(modifier.fillMaxWidth().padding(top = 16.dp)) {
         when (book) {
