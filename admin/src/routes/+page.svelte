@@ -392,6 +392,7 @@
 			<BookDetails
 				entry={opened}
 				{lending}
+				genreList={data.genreList}
 				today={data.today}
 				{errorsFor}
 				onclose={() => void close()}

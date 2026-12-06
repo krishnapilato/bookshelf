@@ -34,6 +34,11 @@ const bookRow = v.object({
 	status: v.string()
 });
 
+const genreRow = v.object({ name: v.string(), family: v.string() });
+
+/** Il codice di Postgres per una riga doppia: qui, un genere che c'è già (l'indice ignora le maiuscole). */
+const UNIQUE_VIOLATION = '23505';
+
 const deviceRow = v.object({
 	id: v.number(),
 	name: v.string(),
@@ -132,6 +137,28 @@ export function supabaseStore(db: SupabaseClient): Store {
 				readers: loans.map((loan) => toReader(loan.readers)),
 				loans: loans.map(toLoan)
 			};
+		},
+
+		async genres() {
+			const rows = check(await db.from('genres').select('name, family').order('id'));
+			return v.parse(v.array(genreRow), rows);
+		},
+
+		async addGenre({ family, name }) {
+			const { error } = await db.from('genres').insert({ family, name });
+			if (error?.code === UNIQUE_VIOLATION) return 'exists';
+			if (error) throw new Error(`Supabase: ${error.message}`);
+			return 'ok';
+		},
+
+		async renameGenre({ old, name }) {
+			const result: unknown = check(await db.rpc('rename_genre', { p_old: old, p_new: name }));
+			return v.parse(v.picklist(['ok', 'exists', 'missing']), result);
+		},
+
+		async removeGenre(name) {
+			const cleared = v.parse(v.number(), check(await db.rpc('delete_genre', { p_name: name })));
+			return cleared < 0 ? null : cleared;
 		},
 
 		async returnLoan(loanId) {

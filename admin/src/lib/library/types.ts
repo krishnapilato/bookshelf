@@ -1,8 +1,9 @@
 import * as v from 'valibot';
 
 /**
- * Tutti i generi tra cui scegliere, sempre in italiano e per famiglia: gli stessi che il database ricava dalle
- * fonti (vedi genres_from_subjects), e altri.
+ * I generi di partenza, sempre in italiano e per famiglia: gli stessi che il database ricava dalle fonti (vedi
+ * genres_from_subjects), e altri. L'elenco vero sta nella tabella `genres`, che parte da questi e il personale
+ * allunga dal menu del genere; qui servono al catalogo finto, e le famiglie restano queste.
  */
 export const GENRE_FAMILIES = [
 	{
@@ -32,8 +33,34 @@ export const GENRE_FAMILIES = [
 	{ name: 'Arte e tempo libero', genres: ['Arte', 'Musica', 'Cucina', 'Sport', 'Viaggi'] }
 ] as const;
 
-export type Genre = (typeof GENRE_FAMILIES)[number]['genres'][number];
-export const GENRES: readonly Genre[] = GENRE_FAMILIES.flatMap(({ genres }) => [...genres]);
+/** Le famiglie, nell'ordine del menu: i generi nuovi entrano sempre in una di queste. */
+export const FAMILY_NAMES = GENRE_FAMILIES.map(({ name }) => name);
+
+/** Un genere dell'elenco, con la sua famiglia: una riga della tabella `genres`. */
+export interface GenreEntry {
+	name: string;
+	family: string;
+}
+
+/** I generi di una famiglia, nell'ordine in cui sono entrati nell'elenco. */
+export interface GenreFamily {
+	name: string;
+	genres: string[];
+}
+
+/** Cosa serve al menu del genere: l'elenco per famiglia e, per il cestino, quanti libri ha ogni genere. */
+export interface GenreList {
+	families: GenreFamily[];
+	use: Record<string, number>;
+}
+
+/** Il menu del genere: le famiglie nel loro ordine, ognuna con i suoi generi. */
+export function groupGenres(entries: readonly GenreEntry[]): GenreFamily[] {
+	return FAMILY_NAMES.map((name) => ({
+		name,
+		genres: entries.filter((entry) => entry.family === name).map((entry) => entry.name)
+	}));
+}
 
 /** Un nome di genere: parole, spazi e poco altro, mai codice o caratteri di controllo. */
 export const genreName = v.pipe(

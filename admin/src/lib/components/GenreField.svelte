@@ -1,21 +1,30 @@
 <!--
   Il genere del libro, in due passi come il menu Filtri: prima la famiglia, poi il genere. Si apre già sulla
   famiglia del genere scelto. Il menu sta nel "top layer" (popover), così la scheda che scorre non lo taglia.
+  L'elenco si cambia da qui, senza finestre: "+ Nuovo genere" in fondo a ogni famiglia; al passaggio su un genere,
+  la matita lo rinomina e il cestino lo toglie, sempre sulla sua riga.
 -->
 <script lang="ts">
 	import { tick } from 'svelte';
+	import Add from '~icons/material-symbols/add-rounded';
 	import ArrowDown from '~icons/material-symbols/arrow-drop-down-rounded';
 	import Back from '~icons/material-symbols/arrow-back-rounded';
 	import Check from '~icons/material-symbols/check-rounded';
 	import Next from '~icons/material-symbols/chevron-right-rounded';
-	import { GENRE_FAMILIES, type Genre } from '#lib/library/types.ts';
+	import Delete from '~icons/material-symbols/delete-outline-rounded';
+	import Edit from '~icons/material-symbols/edit-outline-rounded';
+	import { sendGenre } from '#lib/library/genre-requests.ts';
+	import type { GenreList } from '#lib/library/types.ts';
+	import GenreNameInput from './GenreNameInput.svelte';
+	import GenreRemoval from './GenreRemoval.svelte';
 
 	interface Props {
 		value: string;
+		list: GenreList;
 		error: string | undefined;
 	}
 
-	let { value = $bindable(), error }: Props = $props();
+	let { value = $bindable(), list, error }: Props = $props();
 
 	const GAP = 4;
 	const MAX_HEIGHT = 360;
@@ -26,20 +35,37 @@
 	let family: string | null = $state(null);
 	let place = $state({ left: 0, top: 'auto', bottom: 'auto', width: 0, height: 0 });
 
-	const current = $derived(
-		GENRE_FAMILIES.find(({ genres }) => (genres as readonly string[]).includes(value))?.name ?? null
-	);
-	const shown = $derived(GENRE_FAMILIES.find(({ name }) => name === family) ?? null);
+	/** Cosa si sta cambiando, uno alla volta: un genere nuovo, uno da rinominare o da togliere. */
+	let adding = $state(false);
+	let editing: string | null = $state(null);
+	let removing: string | null = $state(null);
+	let problem: string | undefined = $state();
+	let busy = $state(false);
 
+	const current = $derived(list.families.find(({ genres }) => genres.includes(value))?.name ?? null);
+	const shown = $derived(list.families.find(({ name }) => name === family) ?? null);
+
+	/** Le righe su cui si va con le frecce: le voci, il campo del nome, i pulsanti della conferma. */
 	function items(): HTMLElement[] {
-		return [...(menu?.querySelectorAll<HTMLElement>('button') ?? [])];
+		return [...(menu?.querySelectorAll<HTMLElement>('[data-item]') ?? [])];
+	}
+
+	async function focusOn(find: (item: HTMLElement) => boolean): Promise<void> {
+		await tick();
+		const all = items();
+		(all.find(find) ?? all[0])?.focus();
 	}
 
 	/** Dopo il disegno: il focus va sulla voce scelta, o sulla prima. */
-	async function focusFirst(): Promise<void> {
-		await tick();
-		const all = items();
-		(all.find((item) => item.dataset['current'] !== undefined) ?? all[0])?.focus();
+	function focusFirst(): Promise<void> {
+		return focusOn((item) => item.dataset['current'] !== undefined);
+	}
+
+	function reset(): void {
+		adding = false;
+		editing = null;
+		removing = null;
+		problem = undefined;
 	}
 
 	function show(): void {
@@ -56,25 +82,112 @@
 			width: rect.width,
 			height: Math.min(MAX_HEIGHT, up ? above : below)
 		};
+		reset();
 		family = current;
 		menu?.showPopover();
 		void focusFirst();
 	}
 
 	function enter(name: string | null): void {
+		reset();
 		family = name;
 		void focusFirst();
 	}
 
-	function choose(genre: Genre | ''): void {
+	function choose(genre: string): void {
 		value = genre;
 		menu?.hidePopover();
 		button?.focus();
 	}
 
+	function start(what: { adding?: boolean; editing?: string; removing?: string }): void {
+		reset();
+		adding = what.adding ?? false;
+		editing = what.editing ?? null;
+		removing = what.removing ?? null;
+	}
+
+	/** Si lascia stare: il focus torna sulla riga da cui si era partiti. */
+	function cancel(): void {
+		const back = editing ?? removing;
+		reset();
+		void focusOn((item) =>
+			back === null ? item.dataset['add'] !== undefined : item.dataset['genre'] === back
+		);
+	}
+
+	/** Invio nel campo: il genere nuovo entra e diventa quello del libro; quello rinominato resta dov'era. */
+	async function save(text: string): Promise<void> {
+		const name = text.trim();
+		if (busy || shown === null) return;
+		if (name === '') {
+			problem = 'Scrivi il nome del genere.';
+			return;
+		}
+		const old = editing;
+		if (old === name) {
+			cancel();
+			return;
+		}
+		busy = true;
+		const outcome = await (old === null
+			? sendGenre('genere', { family: shown.name, name })
+			: sendGenre('rinomina-genere', { old, name }));
+		busy = false;
+		if (!outcome.done) {
+			problem = outcome.problem;
+			return;
+		}
+		reset();
+		if (old === null) {
+			choose(outcome.name);
+			return;
+		}
+		if (value === old) value = outcome.name;
+		void focusOn((item) => item.dataset['genre'] === outcome.name);
+	}
+
+	async function remove(): Promise<void> {
+		const name = removing;
+		if (busy || name === null) return;
+		busy = true;
+		const outcome = await sendGenre('togli-genere', { name });
+		busy = false;
+		if (!outcome.done) {
+			problem = outcome.problem;
+			return;
+		}
+		reset();
+		if (value === name) value = '';
+		void focusFirst();
+	}
+
+	/** Le frecce sulla riga di un genere: a destra la matita e poi il cestino, a sinistra di nuovo la voce. */
+	function moveAlongRow(event: KeyboardEvent, target: HTMLElement): boolean {
+		const row = target.closest('.row');
+		if (!row || (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft')) return false;
+		const stops = [...row.querySelectorAll<HTMLElement>('[data-item], .tools button')];
+		const at = stops.indexOf(target);
+		if (event.key === 'ArrowLeft' && at === 0) return false;
+		event.preventDefault();
+		stops[Math.max(0, Math.min(stops.length - 1, at + (event.key === 'ArrowRight' ? 1 : -1)))]?.focus();
+		return true;
+	}
+
+	/** La voce della riga in cui sta il focus, anche se il focus è sulla matita o sul cestino. */
+	function rowItem(target: HTMLElement): HTMLElement {
+		return target.closest('.row')?.querySelector<HTMLElement>('[data-item]') ?? target;
+	}
+
 	function onkeydown(event: KeyboardEvent): void {
+		const target = event.target as HTMLElement;
+		if (event.key === 'Tab') {
+			menu?.hidePopover();
+			return;
+		}
+		if (moveAlongRow(event, target)) return;
 		const all = items();
-		const at = all.indexOf(document.activeElement as HTMLElement);
+		const at = all.indexOf(rowItem(target));
 		const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
 		if (step) {
 			event.preventDefault();
@@ -88,8 +201,6 @@
 			event.stopPropagation();
 			menu?.hidePopover();
 			button?.focus();
-		} else if (event.key === 'Tab') {
-			menu?.hidePopover();
 		}
 	}
 </script>
@@ -128,7 +239,10 @@
 	style:bottom={place.bottom}
 	style:width="{place.width}px"
 	style:max-height="{place.height}px"
-	ontoggle={(event) => (open = event.newState === 'open')}
+	ontoggle={(event) => {
+		open = event.newState === 'open';
+		if (!open) reset();
+	}}
 	{onkeydown}
 >
 	{#if shown}
@@ -136,6 +250,7 @@
 			type="button"
 			class="menu-item head"
 			role="menuitem"
+			data-item
 			onclick={() => {
 				enter(null);
 			}}
@@ -144,28 +259,105 @@
 			{shown.name}
 		</button>
 		{#each shown.genres as genre (genre)}
+			{#if editing === genre}
+				<GenreNameInput
+					label="Nuovo nome per {genre}"
+					initial={genre}
+					{busy}
+					{problem}
+					onconfirm={(name: string) => void save(name)}
+					oncancel={cancel}
+				/>
+			{:else if removing === genre}
+				<GenreRemoval
+					{genre}
+					books={list.use[genre] ?? 0}
+					{busy}
+					{problem}
+					onconfirm={() => void remove()}
+					oncancel={cancel}
+				/>
+			{:else}
+				<div class="row" role="none">
+					<button
+						type="button"
+						class="menu-item"
+						role="menuitemradio"
+						aria-checked={genre === value}
+						data-item
+						data-genre={genre}
+						data-current={genre === value ? '' : undefined}
+						onclick={() => {
+							choose(genre);
+						}}
+					>
+						<span class="tick">
+							{#if genre === value}<Check aria-hidden="true" />{/if}
+						</span>
+						{genre}
+					</button>
+					<span class="tools" role="none">
+						<button
+							type="button"
+							class="icon-btn"
+							role="menuitem"
+							tabindex="-1"
+							aria-label="Rinomina {genre}"
+							title="Rinomina"
+							onclick={() => {
+								start({ editing: genre });
+							}}
+						>
+							<Edit aria-hidden="true" />
+						</button>
+						<button
+							type="button"
+							class="icon-btn danger"
+							role="menuitem"
+							tabindex="-1"
+							aria-label="Togli {genre}"
+							title="Togli"
+							onclick={() => {
+								start({ removing: genre });
+							}}
+						>
+							<Delete aria-hidden="true" />
+						</button>
+					</span>
+				</div>
+			{/if}
+		{/each}
+		{#if adding}
+			<GenreNameInput
+				label="Nuovo genere in {shown.name}"
+				initial=""
+				{busy}
+				{problem}
+				onconfirm={(name: string) => void save(name)}
+				oncancel={cancel}
+			/>
+		{:else}
 			<button
 				type="button"
-				class="menu-item"
-				role="menuitemradio"
-				aria-checked={genre === value}
-				data-current={genre === value ? '' : undefined}
+				class="menu-item add"
+				role="menuitem"
+				data-item
+				data-add
 				onclick={() => {
-					choose(genre);
+					start({ adding: true });
 				}}
 			>
-				<span class="tick">
-					{#if genre === value}<Check aria-hidden="true" />{/if}
-				</span>
-				{genre}
+				<Add aria-hidden="true" />
+				Nuovo genere
 			</button>
-		{/each}
+		{/if}
 	{:else}
 		<button
 			type="button"
 			class="menu-item"
 			role="menuitemradio"
 			aria-checked={value === ''}
+			data-item
 			data-current={value === '' ? '' : undefined}
 			onclick={() => {
 				choose('');
@@ -176,12 +368,13 @@
 			</span>
 			Nessuno
 		</button>
-		{#each GENRE_FAMILIES as { name } (name)}
+		{#each list.families as { name } (name)}
 			<button
 				type="button"
 				class="menu-item"
 				role="menuitem"
 				aria-haspopup="menu"
+				data-item
 				data-current={name === current ? '' : undefined}
 				onclick={() => {
 					enter(name);
@@ -258,7 +451,8 @@
 		color: var(--md-on-surface);
 	}
 
-	.menu-item:focus-visible {
+	.menu-item:focus-visible,
+	.icon-btn:focus-visible {
 		outline: 2px solid var(--md-primary);
 		outline-offset: -2px;
 	}
@@ -289,5 +483,48 @@
 		place-items: center;
 		width: 20px;
 		height: 20px;
+	}
+
+	/* Un genere: la voce occupa la riga, matita e cestino compaiono a destra al passaggio. */
+	.row {
+		position: relative;
+	}
+
+	.row .menu-item {
+		padding-right: 96px;
+	}
+
+	.row:hover .menu-item::before {
+		opacity: 0.08;
+	}
+
+	.tools {
+		position: absolute;
+		top: 4px;
+		right: 8px;
+		display: flex;
+		opacity: 0;
+		transition: opacity var(--md-duration-state) var(--md-ease-effects);
+	}
+
+	.row:hover .tools,
+	.row:focus-within .tools {
+		opacity: 1;
+	}
+
+	/* Senza mouse (touch) non c'è passaggio: si vedono sempre. */
+	@media (hover: none) {
+		.tools {
+			opacity: 1;
+		}
+	}
+
+	.tools .danger {
+		color: var(--md-error);
+	}
+
+	.add,
+	.add :global(svg) {
+		color: var(--md-primary);
 	}
 </style>

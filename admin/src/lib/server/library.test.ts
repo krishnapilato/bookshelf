@@ -152,3 +152,30 @@ describe('circulation', () => {
 		expect(snapshot.loans.some((loan) => loan.bookId === book.id)).toBe(false);
 	});
 });
+
+describe('genre list', () => {
+	it('adds, renames and removes genres, carrying the change to the books that have them', async () => {
+		const own = memoryStore();
+		const used = (await own.snapshot()).books.find((book) => book.genres.length > 0);
+		if (!used) throw new Error('nessun libro con un genere nel catalogo finto');
+		const [genre = ''] = used.genres;
+		const holders = async (name: string) =>
+			(await own.snapshot()).books.filter((book) => book.genres[0] === name).length;
+		const before = await holders(genre);
+
+		expect(await own.addGenre({ family: 'Ragazzi e fumetti', name: 'Manga' })).toBe('ok');
+		expect(await own.addGenre({ family: 'Ragazzi e fumetti', name: 'manga' })).toBe('exists');
+		expect((await own.genres()).at(-1)).toEqual({ name: 'Manga', family: 'Ragazzi e fumetti' });
+
+		expect(await own.renameGenre({ old: genre, name: 'Manga' })).toBe('exists');
+		expect(await own.renameGenre({ old: 'Nessuno così', name: 'Altro' })).toBe('missing');
+		expect(await own.renameGenre({ old: genre, name: 'Rinominato' })).toBe('ok');
+		expect(await holders('Rinominato')).toBe(before);
+		expect(await holders(genre)).toBe(0);
+
+		expect(await own.removeGenre('Rinominato')).toBe(before);
+		expect(await own.removeGenre('Rinominato')).toBeNull();
+		expect(await holders('Rinominato')).toBe(0);
+		expect((await own.genres()).some((entry) => entry.name === 'Rinominato')).toBe(false);
+	});
+});

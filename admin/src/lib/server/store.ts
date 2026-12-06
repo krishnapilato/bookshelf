@@ -3,8 +3,8 @@
  * (sviluppo e test) e Supabase (la biblioteca vera, con l'accesso del personale). Pagine e ricerca non sanno
  * quale stanno usando.
  */
-import type { BookForm } from '#lib/library/forms.ts';
-import type { Book, Loan, Reader } from '#lib/library/types.ts';
+import type { BookForm, GenreForm, RenameGenreForm } from '#lib/library/forms.ts';
+import type { Book, GenreEntry, Loan, Reader } from '#lib/library/types.ts';
 
 /** Il catalogo intero in un istante: la ricerca, i gruppi e i conteggi lavorano su questo. */
 export interface Snapshot {
@@ -16,6 +16,12 @@ export interface Snapshot {
 
 /** 'taken': tutte le copie sono fuori. 'missing': il libro non c'è, o non c'è più. */
 export type LendOutcome = 'ok' | 'taken' | 'missing';
+
+/** 'exists': c'è già un genere con quel nome, maiuscole a parte. */
+type AddGenreOutcome = 'ok' | 'exists';
+
+/** Come per l'aggiunta; 'missing': il genere da rinominare non c'è (più). */
+type RenameGenreOutcome = 'ok' | 'exists' | 'missing';
 
 /** Come è andato un rinnovo: se no, perché. */
 export type RenewOutcome = 'ok' | 'too_many_renewals' | 'not_found';
@@ -30,6 +36,14 @@ export interface Device {
 
 export interface Store {
 	snapshot(): Promise<Snapshot>;
+	/** L'elenco dei generi, nell'ordine in cui sono entrati. */
+	genres(): Promise<GenreEntry[]>;
+	/** Un genere nuovo in fondo alla sua famiglia. */
+	addGenre(form: GenreForm): Promise<AddGenreOutcome>;
+	/** Cambia nome al genere e ai libri che lo hanno, insieme. */
+	renameGenre(form: RenameGenreForm): Promise<RenameGenreOutcome>;
+	/** Toglie il genere dall'elenco e dai libri: quanti libri ne restano senza, o null se non c'era. */
+	removeGenre(name: string): Promise<number | null>;
 	updateBook(form: BookForm): Promise<boolean>;
 	/** Dà una copia libera a una persona per trenta giorni: bastano nome e telefono. */
 	lend(bookId: string, name: string, phone: string, today: string): Promise<LendOutcome>;

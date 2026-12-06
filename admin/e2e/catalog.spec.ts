@@ -239,6 +239,54 @@ test('the genre is chosen in two steps, with the mouse or the keyboard', async (
 	await expect(rows(page).filter({ hasText: title }).first()).toBeVisible();
 });
 
+test('genres are added, renamed and removed from the menu itself, without leaving the book', async ({
+	page
+}, testInfo) => {
+	// Ogni browser il suo genere: girano in parallelo sullo stesso elenco.
+	const name = `Prova ${'ABCD'.charAt(slot(testInfo))}`;
+	await page.goto(`/?pagina=${String(40 + slot(testInfo))}`);
+	await openFirstRow(page);
+	const genre = openPanel(page).getByRole('button', { name: /^Genere/ });
+	const menu = page.getByRole('menu', { name: /^Genere/ });
+
+	// "+ Nuovo genere" in fondo alla famiglia: il nome si scrive sulla riga, Invio lo aggiunge e lo sceglie.
+	await genre.click();
+	await page.keyboard.press('ArrowLeft');
+	await menu.getByRole('menuitem', { name: 'Ragazzi e fumetti' }).click();
+	await menu.getByRole('menuitem', { name: 'Nuovo genere' }).click();
+	await menu.getByRole('textbox', { name: 'Nuovo genere in Ragazzi e fumetti' }).fill(name);
+	await page.keyboard.press('Enter');
+	await expect(menu).toBeHidden();
+	await expect(genre).toContainText(name);
+
+	// La matita compare al passaggio; Esc lascia stare senza chiudere il menu, Invio rinomina.
+	await genre.click();
+	const chosen = menu.getByRole('menuitemradio', { name });
+	await expect(chosen).toBeChecked();
+	await chosen.hover();
+	await menu.getByRole('menuitem', { name: `Rinomina ${name}` }).click();
+	const rename = menu.getByRole('textbox', { name: `Nuovo nome per ${name}` });
+	await expect(rename).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(menu).toBeVisible();
+	await expect(chosen).toBeFocused();
+	await chosen.hover();
+	await menu.getByRole('menuitem', { name: `Rinomina ${name}` }).click();
+	await rename.fill(`${name} bis`);
+	await page.keyboard.press('Enter');
+	await expect(menu.getByRole('menuitemradio', { name: `${name} bis` })).toBeChecked();
+	await expect(genre).toContainText(`${name} bis`);
+
+	// Il cestino chiede sulla riga stessa, e dice quanti libri restano senza genere.
+	await menu.getByRole('menuitemradio', { name: `${name} bis` }).hover();
+	await menu.getByRole('menuitem', { name: `Togli ${name} bis` }).click();
+	await expect(menu.getByText('Nessun libro lo usa.')).toBeVisible();
+	await menu.getByRole('button', { name: 'Togli', exact: true }).click();
+	await expect(menu.getByRole('menuitemradio', { name: `${name} bis` })).toHaveCount(0);
+	await expect(genre).toContainText('Nessuno');
+	await expect(openPanel(page)).toBeVisible();
+});
+
 test('deleting asks in its own window, and Esc there keeps the book open', async ({ page }) => {
 	await page.goto('/?stato=disponibili&genere=Storia&pagina=2');
 	await openFirstRow(page);

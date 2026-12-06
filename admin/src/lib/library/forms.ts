@@ -1,6 +1,6 @@
 /** Cosa accettano i moduli del gestionale. Le stesse regole valgono nel browser e sul server. */
 import * as v from 'valibot';
-import { bookId, GENRES } from './types.ts';
+import { bookId, FAMILY_NAMES } from './types.ts';
 
 /** I filtri dei campi: mentre si scrive (o si incolla), quello che non ci va non entra proprio. */
 const withoutPrefix = (text: string) => text.trim().replace(/^(?:\+|00)39/, '');
@@ -16,10 +16,33 @@ export const onlyAuthors = (text: string): string => text.replace(/[^\p{L}\p{M}'
 
 export const idForm = v.object({ id: bookId });
 
-const optionalGenre = v.optional(
-	v.union([v.literal(''), v.picklist(GENRES)], 'Scegli un genere dall’elenco.'),
-	''
+/** Un nome come quelli dell'elenco; che ci sia davvero lo controlla il server, che l'elenco lo legge. */
+const genreText = v.pipe(
+	v.string(),
+	v.trim(),
+	v.maxLength(40, 'Al massimo 40 caratteri.'),
+	// L'apostrofo curvo della tastiera del Mac diventa quello dritto: «Libri d’arte» e «Libri d'arte» sono uno.
+	v.transform((text) => text.replaceAll('’', "'")),
+	v.regex(/^[\p{L}\p{M}' .&-]*$/u, 'Solo lettere, spazi e apostrofi.')
 );
+
+const optionalGenre = v.optional(genreText, '');
+
+const genreLabel = v.pipe(genreText, v.minLength(1, 'Scrivi il nome del genere.'));
+
+/** Un genere nuovo, dal "+" in fondo a una famiglia del menu. */
+export const genreForm = v.object({
+	family: v.picklist(FAMILY_NAMES, 'Famiglia sconosciuta.'),
+	name: genreLabel
+});
+export type GenreForm = v.InferOutput<typeof genreForm>;
+
+/** Un genere con un nome nuovo, dalla matita accanto al genere. */
+export const renameGenreForm = v.object({ old: genreLabel, name: genreLabel });
+export type RenameGenreForm = v.InferOutput<typeof renameGenreForm>;
+
+/** Un genere da togliere, dal cestino accanto al genere. */
+export const removeGenreForm = v.object({ name: genreLabel });
 
 export const bookForm = v.pipe(
 	v.object({

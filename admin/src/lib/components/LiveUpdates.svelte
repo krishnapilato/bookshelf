@@ -10,7 +10,7 @@
 
 	/** Abbastanza per raccogliere una raffica di cambi, poco per chi guarda lo schermo. */
 	const BATCH_MS = 400;
-	const TABLES = ['books', 'devices', 'loans'] as const;
+	const TABLES = ['books', 'devices', 'genres', 'loans'] as const;
 
 	onMount(() => {
 		let timer: ReturnType<typeof setTimeout> | undefined;

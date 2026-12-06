@@ -1,8 +1,8 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 import { addDays, statusNote, surnameLetter } from './format.ts';
-import { bookForm, lendForm } from './forms.ts';
-import { statusOf, type Book, type LoanView } from './types.ts';
+import { bookForm, genreForm, lendForm, renameGenreForm } from './forms.ts';
+import { GENRE_FAMILIES, groupGenres, statusOf, type Book, type LoanView } from './types.ts';
 
 const TODAY = '2026-11-24';
 const book = (overrides: Partial<Book> = {}): Book => ({
@@ -103,7 +103,7 @@ describe('bookForm', () => {
 			{ copies: '0' },
 			{ copies: 'due' },
 			{ genre: '<script>' },
-			{ genre: 'Science fiction' },
+			{ genre: 'x'.repeat(41) },
 			{ id: '../x' }
 		]) {
 			expect(v.safeParse(bookForm, { ...valid, ...bad }).success, JSON.stringify(bad)).toBe(false);
@@ -119,5 +119,29 @@ describe('lendForm', () => {
 		expect(check('Maria Rossi', '333 12')).toBe(false);
 		expect(check('Maria Rossi', '34998989898')).toBe(false);
 		expect(check('Maria Rossi', '+39 333 123 4567')).toBe(true);
+	});
+});
+
+describe('genres', () => {
+	it('groups the list by family, in menu order, keeping the order genres were added', () => {
+		const families = groupGenres([
+			{ name: 'Gialli', family: 'Romanzi e racconti' },
+			{ name: 'Manga', family: 'Ragazzi e fumetti' },
+			{ name: 'Narrativa', family: 'Romanzi e racconti' }
+		]);
+		expect(families.map(({ name }) => name)).toEqual(GENRE_FAMILIES.map(({ name }) => name));
+		expect(families[0]?.genres).toEqual(['Gialli', 'Narrativa']);
+		expect(families[1]?.genres).toEqual(['Manga']);
+		expect(families[2]?.genres).toEqual([]);
+	});
+
+	it('accepts a new genre only with a name made of words and a known family', () => {
+		const check = (family: string, name: string) => v.safeParse(genreForm, { family, name }).success;
+		expect(check('Ragazzi e fumetti', ' Manga ')).toBe(true);
+		expect(check('Ragazzi e fumetti', 'Libri d’avventura')).toBe(true);
+		expect(check('Ragazzi e fumetti', '   ')).toBe(false);
+		expect(check('Ragazzi e fumetti', '<b>Manga</b>')).toBe(false);
+		expect(check('Cose varie', 'Manga')).toBe(false);
+		expect(v.parse(renameGenreForm, { old: 'Gialli', name: ' Noir ' }).name).toBe('Noir');
 	});
 });

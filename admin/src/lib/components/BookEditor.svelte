@@ -10,19 +10,20 @@
 	import { action } from '#lib/library/action.ts';
 	import { formatDate } from '#lib/library/format.ts';
 	import { onlyAuthors, onlyDigits, type FieldErrors } from '#lib/library/forms.ts';
-	import type { Book } from '#lib/library/types.ts';
+	import type { Book, GenreList } from '#lib/library/types.ts';
 	import DeleteBookDialog from './DeleteBookDialog.svelte';
 	import GenreField from './GenreField.svelte';
 
 	interface Props {
 		book: Book;
+		genreList: GenreList;
 		errors: FieldErrors;
 		/** Salvato o tolto dal catalogo: la scheda si può chiudere. */
 		ondone: () => void;
 		oncancel: () => void;
 	}
 
-	let { book, errors, ondone, oncancel }: Props = $props();
+	let { book, genreList, errors, ondone, oncancel }: Props = $props();
 
 	const initial = untrack(() => book);
 	let title = $state(initial.title);
@@ -82,7 +83,7 @@
 		/>
 		{#if errors['author']}<span class="error" id="{id}-author-error">{errors['author']}</span>{/if}
 	</label>
-	<GenreField bind:value={genre} error={errors['genre']} />
+	<GenreField bind:value={genre} list={genreList} error={errors['genre']} />
 
 	<div class="short">
 		<label class="field">

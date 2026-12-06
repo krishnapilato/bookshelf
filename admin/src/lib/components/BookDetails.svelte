@@ -1,7 +1,7 @@
 <!-- Il corpo della scheda: i dati del libro e, solo se qualcuno lo ha, accanto chi e fino a quando. -->
 <script lang="ts">
 	import type { FieldErrors } from '#lib/library/forms.ts';
-	import type { Entry } from '#lib/library/types.ts';
+	import type { Entry, GenreList } from '#lib/library/types.ts';
 	import BookEditor from './BookEditor.svelte';
 	import LendPanel from './LendPanel.svelte';
 	import LoansPanel from './LoansPanel.svelte';
@@ -10,13 +10,14 @@
 		entry: Entry;
 		/** "Nuovo prestito": si dà il libro a qualcuno e basta. */
 		lending: boolean;
+		genreList: GenreList;
 		today: string;
 		errorsFor: (id: string, actions: string[]) => FieldErrors;
 		onclose: () => void;
 		onlent: () => void;
 	}
 
-	let { entry, lending, today, errorsFor, onclose, onlent }: Props = $props();
+	let { entry, lending, genreList, today, errorsFor, onclose, onlent }: Props = $props();
 
 	let lent = $state(false);
 	const asking = $derived(lending && !lent && entry.loans.length < entry.book.copies);
@@ -26,6 +27,7 @@
 	{#if !lending}
 		<BookEditor
 			book={entry.book}
+			{genreList}
 			errors={errorsFor(entry.book.id, ['salva', 'rimuovi'])}
 			ondone={onclose}
 			oncancel={onclose}

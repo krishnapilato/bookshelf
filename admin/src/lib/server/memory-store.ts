@@ -3,7 +3,7 @@
  * mock/circulation.json; le modifiche durano finché il server resta acceso.
  */
 import * as v from 'valibot';
-import { bookSchema, type Book } from '#lib/library/types.ts';
+import { bookSchema, GENRE_FAMILIES, type Book, type GenreEntry } from '#lib/library/types.ts';
 import mockBooks from './mock/books.json';
 import mockCirculation from './mock/circulation.json';
 import { memoryCirculation } from './memory-circulation.ts';
@@ -35,6 +35,10 @@ export function memoryStore(): Store {
 	}
 	const circulationStore = memoryCirculation(books);
 	const devices: Device[] = [];
+	// Come la tabella appena creata: i generi di partenza, nel loro ordine.
+	const genres: GenreEntry[] = GENRE_FAMILIES.flatMap(({ name: family, genres: names }) =>
+		names.map((name) => ({ name, family }))
+	);
 
 	return {
 		snapshot: () =>
@@ -45,6 +49,42 @@ export function memoryStore(): Store {
 			}),
 
 		...circulationStore,
+
+		genres: () => Promise.resolve(genres.map((genre) => ({ ...genre }))),
+
+		addGenre({ family, name }) {
+			const taken = genres.some((genre) => genre.name.toLowerCase() === name.toLowerCase());
+			if (taken) return Promise.resolve('exists');
+			genres.push({ name, family });
+			return Promise.resolve('ok');
+		},
+
+		renameGenre({ old, name }) {
+			const entry = genres.find((genre) => genre.name === old);
+			if (!entry) return Promise.resolve('missing');
+			const taken = genres.some(
+				(genre) => genre !== entry && genre.name.toLowerCase() === name.toLowerCase()
+			);
+			if (taken) return Promise.resolve('exists');
+			entry.name = name;
+			for (const book of books.values()) {
+				if (book.genres[0] === old) books.set(book.id, { ...book, genres: [name] });
+			}
+			return Promise.resolve('ok');
+		},
+
+		removeGenre(name) {
+			const index = genres.findIndex((genre) => genre.name === name);
+			if (index < 0) return Promise.resolve(null);
+			genres.splice(index, 1);
+			let cleared = 0;
+			for (const book of books.values()) {
+				if (book.genres[0] !== name) continue;
+				books.set(book.id, { ...book, genres: [] });
+				cleared += 1;
+			}
+			return Promise.resolve(cleared);
+		},
 
 		updateBook({ id, author, genre, ...changes }) {
 			const book = books.get(id);
