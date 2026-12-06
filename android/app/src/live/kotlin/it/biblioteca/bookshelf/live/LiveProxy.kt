@@ -64,6 +64,11 @@ internal class LiveProxy(private val pairing: LivePairing) : Proxy {
         )
     }
 
+    /** The proxy's front door: it only says it is alive. */
+    override suspend fun ping() {
+        call("GET", "/")
+    }
+
     override suspend fun findByIsbn(isbn: String): List<Candidate> =
         remember(decode<Candidates>(call("GET", "/v1/isbn/$isbn").body).candidates)
 

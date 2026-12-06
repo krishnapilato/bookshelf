@@ -1,6 +1,7 @@
 package it.biblioteca.bookshelf.ui
 
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
@@ -12,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -68,6 +70,21 @@ fun Modifier.sharedElement(key: String): Modifier {
             clipInOverlayDuringTransition = OverlayClip(shape),
         )
     }
+}
+
+/**
+ * True once this screen has finished coming in (and from then on, while it leaves too). Heavy work such as starting
+ * the camera waits for it, so the main thread is free while the transition is drawn.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun rememberArrived(): Boolean {
+    val transition = LocalSharedScopes.current?.visibility?.transition ?: return true
+    var arrived by remember { mutableStateOf(false) }
+    if (transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible) {
+        arrived = true
+    }
+    return arrived
 }
 
 /** The old content goes in a blink; the new one is fully there while the card is still growing. */

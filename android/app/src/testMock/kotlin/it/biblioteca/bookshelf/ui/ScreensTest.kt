@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -65,10 +64,10 @@ class ScreensTest : UiTest() {
 
     @Test
     fun bookPage() {
-        show { BookCard(book, onClose = {}, onDelete = { done += "delete ${it.id}" }) }
+        show { BookCard(book, onDelete = { done += "delete ${it.id}" }) }
         compose.onNodeWithText("Il nome della rosa").assertIsDisplayed()
         screenshot("scheda")
-        compose.onNodeWithContentDescription("Elimina").performClick()
+        compose.onNodeWithText("Elimina").performClick()
         assertEquals(listOf("delete 7"), done)
     }
 
@@ -76,8 +75,9 @@ class ScreensTest : UiTest() {
     fun bookPageStillCompletingShowsWhatItKnows() {
         compose.mainClock.autoAdvance = false
         show {
-            BookCard(book.copy(status = BookStatus.Completing, pages = null, genre = null), onClose = {
-            }, onDelete = { done += "delete ${it.id}" })
+            BookCard(book.copy(status = BookStatus.Completing, pages = null, genre = null), onDelete = {
+                done += "delete ${it.id}"
+            })
         }
         compose.onNodeWithText("Sto completando i dati…").assertIsDisplayed()
         compose.onNodeWithText("Bompiani").assertIsDisplayed()
@@ -85,20 +85,20 @@ class ScreensTest : UiTest() {
 
     @Test
     fun bookPageWithTheLargestSystemTextStacksTheFacts() {
-        show(fontScale = 2f) { BookCard(book, onClose = {}, onDelete = { done += "delete ${it.id}" }) }
+        show(fontScale = 2f) { BookCard(book, onDelete = { done += "delete ${it.id}" }) }
         screenshot("scheda-testo-200")
     }
 
     @Test
     fun bookPageWithoutSomeFactsSaysSo() {
-        show { BookCard(book.copy(publisher = null, year = null, pages = null), onClose = {}, onDelete = {}) }
+        show { BookCard(book.copy(publisher = null, year = null, pages = null), onDelete = {}) }
         screenshot("scheda-dati-mancanti")
     }
 
     @Test
     @Config(qualifiers = "+w891dp-h411dp-land")
     fun bookPageOnItsSide() {
-        show { BookCard(book, onClose = {}, onDelete = {}) }
+        show { BookCard(book, onDelete = {}) }
         screenshot("scheda-orizzontale")
     }
 
@@ -111,7 +111,6 @@ class ScreensTest : UiTest() {
                     title = "Le avventurose peripezie del signor Pickwick e del suo circolo, narrate per intero",
                     authors = listOf("Charles Dickens", "Giovanni Battista Vattelapesca"),
                 ),
-                onClose = {},
                 onDelete = { done += "delete ${it.id}" },
             )
         }
@@ -120,7 +119,7 @@ class ScreensTest : UiTest() {
 
     @Test
     fun goneBook() {
-        show { BookCard(null, onClose = {}, onDelete = { done += "delete ${it.id}" }) }
+        show { BookCard(null, onDelete = { done += "delete ${it.id}" }) }
         compose.onNodeWithText("Questo libro non è più in biblioteca").assertIsDisplayed()
     }
 

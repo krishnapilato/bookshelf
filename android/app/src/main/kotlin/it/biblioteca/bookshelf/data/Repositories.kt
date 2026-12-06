@@ -43,6 +43,9 @@ interface Catalog {
  * All functions throw on network or server errors; screens offer to retry.
  */
 interface Proxy {
+    /** Returns once the proxy answers: the splash waits for it at launch. */
+    suspend fun ping()
+
     /** Candidates for a valid ISBN-13, merged across sources; empty when no source knows it. */
     suspend fun findByIsbn(isbn: String): List<Candidate>
 

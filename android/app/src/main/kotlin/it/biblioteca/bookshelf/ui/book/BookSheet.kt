@@ -16,17 +16,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -40,7 +41,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -74,11 +74,9 @@ import it.biblioteca.bookshelf.ui.components.MiniSpine
 import it.biblioteca.bookshelf.ui.components.Placeholder
 import it.biblioteca.bookshelf.ui.components.StatusBadge
 import it.biblioteca.bookshelf.ui.components.rememberFeedback
-import it.biblioteca.bookshelf.ui.theme.LocalStatusColors
 import it.biblioteca.bookshelf.ui.theme.Motion
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlinx.coroutines.launch
 
 private val DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ITALIAN)
 
@@ -115,12 +113,7 @@ fun BookSheet(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
-    val scope = rememberCoroutineScope()
     val closed by rememberUpdatedState(onClose)
-    // Slides away first, then it is gone.
-    val close: () -> Unit = {
-        scope.launch { sheet.hide() }.invokeOnCompletion { if (!sheet.isVisible) closed() }
-    }
     val snackbar = remember { SnackbarHostState() }
     val feedback = rememberFeedback()
     val resources = LocalResources.current
@@ -157,7 +150,7 @@ fun BookSheet(
     ) {
         val tallest = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
         Box(Modifier.heightIn(max = tallest * SHEET_MAX_HEIGHT)) {
-            BookCard(deleting ?: loaded, close, onDelete = { confirmDelete = it }, busy = busy)
+            BookCard(deleting ?: loaded, onDelete = { confirmDelete = it }, busy = busy)
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(8.dp))
         }
     }
@@ -171,15 +164,14 @@ private const val SHEET_MAX_HEIGHT = 0.8f
 @Composable
 internal fun BookCard(
     book: Any?,
-    onClose: () -> Unit,
     onDelete: (Book) -> Unit,
     modifier: Modifier = Modifier,
     busy: Boolean = false,
 ) {
-    Column(modifier.fillMaxWidth()) {
-        CardBar(onClose, onDelete = (book as? Book)?.let { { onDelete(it) } }, busy = busy)
+    // Right below the drag handle: no buttons up here, the card starts with the book.
+    Column(modifier.fillMaxWidth().padding(top = 16.dp)) {
         when (book) {
-            is Book -> BookDetails(book)
+            is Book -> BookDetails(book, onDelete = { onDelete(book) }, busy = busy)
 
             null -> Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.book_gone_title), style = MaterialTheme.typography.headlineSmall)
@@ -194,54 +186,58 @@ internal fun BookCard(
 
 private val LOADING_HEIGHT = 420.dp
 
-/** "Chiudi" on one side; on the other, as far as possible from it, "Elimina", in red and never by mistake. */
+/** Material's "error container" pair: a pale red with a dark red that reads well on it. */
+private val DELETE_CONTAINER = Color(0xFFF9DEDC)
+private val ON_DELETE_CONTAINER = Color(0xFF8C1D18)
+
+/**
+ * "Elimina", after everything there is to read about the book: a red button as wide as the card, with its trash can and
+ * its name, and it always asks first. The sheet closes by pulling it down, tapping outside it or going back, so no
+ * close button.
+ */
 @Composable
-private fun CardBar(onClose: () -> Unit, onDelete: (() -> Unit)?, busy: Boolean) {
-    Row(
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+private fun DeleteButton(onDelete: () -> Unit, busy: Boolean, modifier: Modifier = Modifier) {
+    // A soft red, not the full one: clearly the dangerous button, without being the loudest thing on the card.
+    Button(
+        onClick = onDelete,
+        enabled = !busy,
+        colors = ButtonDefaults.buttonColors(containerColor = DELETE_CONTAINER, contentColor = ON_DELETE_CONTAINER),
+        contentPadding = PaddingValues(horizontal = 28.dp),
+        modifier = modifier.heightIn(min = 56.dp),
     ) {
-        IconButton(onClick = onClose, modifier = Modifier.size(56.dp)) {
-            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.action_close))
-        }
-        if (onDelete != null) {
-            // The trash can alone is clear enough; TalkBack says its name.
-            IconButton(
-                onClick = onDelete,
-                enabled = !busy,
-                colors = IconButtonDefaults.iconButtonColors(contentColor = LocalStatusColors.current.danger),
-                modifier = Modifier.size(56.dp),
-            ) {
-                Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.action_delete))
-            }
-        }
+        Icon(painterResource(R.drawable.ic_delete), contentDescription = null, modifier = Modifier.size(20.dp))
+        Text(
+            stringResource(R.string.action_delete),
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(start = 8.dp),
+        )
     }
 }
 
-/** One column; from a tablet or a phone on its side, the book on the left and its facts on the right. */
+/**
+ * One column; from a tablet or a phone on its side, the book on the left and its facts on the right. "Elimina"
+ * comes last, so with large text it shows only once the facts have been scrolled past.
+ */
 @Composable
-private fun BookDetails(book: Book) {
+private fun BookDetails(book: Book, onDelete: () -> Unit, busy: Boolean) {
     BoxWithConstraints(Modifier.verticalScroll(rememberScrollState())) {
-        if (maxWidth >= TWO_COLUMNS_FROM) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(32.dp),
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    BookHeading(book)
-                    BookNumbers(book)
+        val twoColumns = maxWidth >= TWO_COLUMNS_FROM
+        Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)) {
+            if (twoColumns) {
+                Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                        BookHeading(book)
+                        BookNumbers(book)
+                    }
+                    BookFactList(book, Modifier.weight(1f))
                 }
-                BookFactList(book, Modifier.weight(1f))
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    BookHeading(book)
+                    BookFacts(book)
+                }
             }
-        } else {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
-            ) {
-                BookHeading(book)
-                BookFacts(book)
-            }
+            DeleteButton(onDelete, busy, Modifier.padding(top = 24.dp).fillMaxWidth())
         }
     }
 }

@@ -75,6 +75,8 @@ class MockLibrary(
 
     // Proxy
 
+    override suspend fun ping() = delay(latencyMs / 2)
+
     override suspend fun findByIsbn(isbn: String): List<Candidate> {
         delay(latencyMs)
         return withContext(worker) {

@@ -79,6 +79,7 @@ import it.biblioteca.bookshelf.ui.components.MiniSpine
 import it.biblioteca.bookshelf.ui.components.StatusBadge
 import it.biblioteca.bookshelf.ui.components.UnboundSpine
 import it.biblioteca.bookshelf.ui.components.rememberFeedback
+import it.biblioteca.bookshelf.ui.rememberArrived
 import it.biblioteca.bookshelf.ui.sharedElement
 import it.biblioteca.bookshelf.ui.theme.LocalStatusColors
 import it.biblioteca.bookshelf.ui.theme.Motion
@@ -131,6 +132,11 @@ fun ScanScreen(
     }
     BackHandler(enabled = step != ScanStep.Aiming && step !is ScanStep.Saved) { viewModel.next() }
 
+    // The camera and its reader start once the button has finished growing into this screen: started together
+    // with it, they took the main thread and the growth stuttered. Then the picture fades in over the black.
+    val arrived = rememberArrived()
+    val cameraAlpha by animateFloatAsState(if (arrived) 1f else 0f, Motion.effects(), label = "camera")
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -145,15 +151,17 @@ fun ScanScreen(
                 bottomInset = 220.dp,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                CameraPreview(
-                    mode = state.mode,
-                    analyzing = step == ScanStep.Aiming ||
-                        (state.mode == ScanMode.TitlePage && step == ScanStep.Searching(isbn = null)),
-                    photo = photo,
-                    onIsbn = viewModel::onIsbn,
-                    onText = viewModel::onTitlePageText,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                if (arrived) {
+                    CameraPreview(
+                        mode = state.mode,
+                        analyzing = step == ScanStep.Aiming ||
+                            (state.mode == ScanMode.TitlePage && step == ScanStep.Searching(isbn = null)),
+                        photo = photo,
+                        onIsbn = viewModel::onIsbn,
+                        onText = viewModel::onTitlePageText,
+                        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = cameraAlpha },
+                    )
+                }
             }
         }
 
