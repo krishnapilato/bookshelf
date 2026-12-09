@@ -175,5 +175,4 @@ Documentazione e interfaccia sono in italiano, i nomi nel codice in inglese, lo 
 
 ## Licenza
 
-Da definire con la biblioteca; per il riuso nella PA è consigliata la
-[EUPL-1.2](https://eur-lex.europa.eu/eli/dec_impl/2017/863/oj).
+Tutti i diritti riservati. Vedi [LICENSE](LICENSE).
