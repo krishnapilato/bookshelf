@@ -11,6 +11,9 @@
 **A town library's books, and the ones you have at home.** Point an Android phone at a book and it is in the catalog.
 Readers browse it on a 3D shelf, staff lend it from the desk, and private people keep and share libraries of their own.
 
+**[See the presentation](https://krishnapilato.github.io/bookshelf/)** ·
+[Try the Android demo](https://github.com/krishnapilato/bookshelf/releases/latest)
+
 One product, designed and built end to end: the idea, the experience, the interface, three clients, the backend and its
 security.
 
@@ -163,7 +166,8 @@ The reasoning, the context and what was rejected: [twelve decisions](docs/decisi
 | `proxy/`    | 8              | Tried live after every release                       |
 | `supabase/` | —              | 14 — the private space's function on a real Postgres |
 
-In the two web projects `npm run ci` runs everything, build and budgets included, and `npm run dev` **does not start** if a
+[GitHub runs these checks](.github/workflows/checks.yml) on every push and every Monday, when dependency updates are
+proposed too. In the two web projects `npm run ci` runs everything, build and budgets included, and `npm run dev` **does not start** if a
 check fails.
 
 ## Security
@@ -202,7 +206,7 @@ check fails.
 
 **Technical**
 
-- Vercel builds the site and the back office on every push, but the test suites run locally, before publishing.
+- Vercel publishes the site and the back office on its own: a failed check on GitHub is visible, but does not stop it.
 - The app needs a connection: an offline queue (Room and WorkManager) is missing.
 - Beyond a few tens of thousands of books, search has to move to the database; the place to do it is isolated.
 - Without a graphics card the processor draws the 3D, more slowly.

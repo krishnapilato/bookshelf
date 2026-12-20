@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta
+			http-equiv="Content-Security-Policy"
+			content="default-src 'none'; script-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+		/>
+		<title>Bookshelf: a suite for a town library and the books at home</title>
+		<meta
+			name="description"
+			content="An Android app, a 3D public shelf and a back office for a town library, with a private space for the books at home."
+		/>
+		<link rel="preload" href="roboto-flex.woff2" as="font" type="font/woff2" crossorigin />
+		<link rel="stylesheet" href="style.css" />
+		<script src="gsap.min.js" defer></script>
+		<script src="ScrollTrigger.min.js" defer></script>
+		<script src="lenis.min.js" defer></script>
+		<script src="page.js" defer></script>
+	</head>
+	<body>
+		<a class="skip" href="#content">Skip to content</a>
+		<header class="bar">
+			<a class="name" href="#top">Bookshelf</a>
+			<nav aria-label="Sections">
+				<a href="#app">App</a>
+				<a href="#web">Web</a>
+				<a href="#quality">Quality</a>
+				<a href="#privacy">Privacy</a>
+				<a class="button small" href="#get">Get the demo</a>
+			</nav>
+		</header>
+		<main id="content">
+			<section class="hero scene" id="top">
+				<div class="stage">
+					<div class="opening">
+						<h1>The town library’s books, and the ones at home</h1>
+						<p>
+							Point a phone at a book and it joins the catalog. Readers browse a 3D shelf, staff lend from the desk, and
+							anyone can keep a private library and share it.
+						</p>
+					</div>
+					<div class="shelf">
+						<img
+							src="shelf.webp"
+							width="1280"
+							height="800"
+							alt="A wooden shelf with twenty-four colored books, titles on their spines"
+						/>
+					</div>
+				</div>
+			</section>
+
+			<section class="app scene" id="app">
+				<div class="stage">
+					<h2 class="sr">The Android app</h2>
+					<div class="steps">
+						<div class="step">
+							<h3>It opens on one question</h3>
+							<p>
+								Library or private? Some of the people using it are elderly and new to smartphones, so every screen asks
+								for one thing.
+							</p>
+						</div>
+						<div class="step">
+							<h3>Scan, confirm, done</h3>
+							<p>
+								The phone reads the barcode or the title page by itself. No photo is ever sent. The books then slide out
+								of a pile, in shelf order.
+							</p>
+						</div>
+						<div class="step">
+							<h3>Open your library to someone</h3>
+							<p>
+								The whole catalog, or just four books. A username and a passkey are enough: no password, and email is
+								optional.
+							</p>
+						</div>
+						<div class="step">
+							<h3>Always know whose book it is</h3>
+							<p>
+								Shared books carry their owner’s name, in that person’s color. The first version turned them gray, and
+								they looked disabled.
+							</p>
+						</div>
+					</div>
+					<div class="phone">
+						<img
+							src="app-welcome.webp"
+							width="720"
+							height="1603"
+							alt="First screen: books seen from above and two buttons, library or private person"
+						/>
+						<img
+							src="app-books.webp"
+							width="720"
+							height="1603"
+							alt="Your books as a vertical carousel, with the next ones waiting in a pile"
+						/>
+						<img
+							src="app-choose.webp"
+							width="720"
+							height="1603"
+							alt="Choosing whose books to see: yours, one person’s, or all together"
+						/>
+						<img
+							src="app-shared.webp"
+							width="720"
+							height="1603"
+							alt="Everyone’s books in one list, each with its owner’s name in a colored label"
+						/>
+					</div>
+					<p class="links">
+						<a href="https://github.com/krishnapilato/bookshelf/tree/main/android">App code</a>
+						<span>Kotlin, Jetpack Compose, Material 3 Expressive</span>
+					</p>
+				</div>
+			</section>
+
+			<section class="web scene" id="web">
+				<div class="stage">
+					<h2 class="sr">The public site and the back office</h2>
+					<div class="track">
+						<article>
+							<img
+								src="site-shelf.webp"
+								width="1920"
+								height="1200"
+								alt="The public site: the library’s latest books on a 3D shelf"
+							/>
+							<div class="caption">
+								<h3>A shelf, not a list of results</h3>
+								<p>
+									The latest books at the real library. Every spine is a plain button underneath, so keyboards and
+									screen readers just work.
+								</p>
+								<p>
+									<a href="https://bookshelf-catalog.vercel.app">Open the live site</a>
+									<a href="https://github.com/krishnapilato/bookshelf/tree/main/public">Site code</a>
+								</p>
+							</div>
+						</article>
+						<article>
+							<img
+								src="site-book.webp"
+								width="1920"
+								height="1200"
+								alt="A book taken from the shelf and turned toward the reader"
+							/>
+							<div class="caption">
+								<h3>Take one down</h3>
+								<p>
+									It has weight and thickness. The flight was worked out in advance in Rust, so the browser only
+									downloads a small table.
+								</p>
+								<p><a href="https://github.com/krishnapilato/bookshelf/tree/main/public/physics">Physics code</a></p>
+							</div>
+						</article>
+						<article>
+							<img src="site-list.webp" width="1920" height="1200" alt="The same books as a plain list" />
+							<div class="caption">
+								<h3>Or skip the 3D</h3>
+								<p>
+									The same books as a list. Search, filters and the open book all live in the address, so any view can
+									be sent as a link.
+								</p>
+								<p><a href="https://bookshelf-catalog.vercel.app/?vista=elenco">Open the live list</a></p>
+							</div>
+						</article>
+						<article>
+							<img
+								src="desk-table.webp"
+								width="1920"
+								height="1200"
+								alt="The back office: books in order, each marked as available or on loan"
+							/>
+							<div class="caption">
+								<h3>The desk, on one screen</h3>
+								<p>
+									Who has the book, when it is due, who is late. Two computers can never lend the same copy. The names
+									shown are made up.
+								</p>
+								<p><a href="https://github.com/krishnapilato/bookshelf/tree/main/admin">Back office code</a></p>
+							</div>
+						</article>
+					</div>
+				</div>
+			</section>
+
+			<section class="quality" id="quality">
+				<div class="intro">
+					<h2>Nothing gets in with a warning</h2>
+					<p>
+						A warning counts as an error in every project. The checks run on every push and again every Monday, because
+						a dependency can break even when the code stands still.
+					</p>
+					<p><a href="https://github.com/krishnapilato/bookshelf/actions">See the latest runs</a></p>
+				</div>
+				<ul class="pile">
+					<li>
+						<h3>Behavior</h3>
+						<p>More than 400 automated tests, from the rules of a loan to the pictures of every app screen.</p>
+					</li>
+					<li>
+						<h3>Accessibility</h3>
+						<p>WCAG 2.1 AA checked on pages and dialogs. Everything works by keyboard, and with text at 200%.</p>
+					</li>
+					<li>
+						<h3>Browsers</h3>
+						<p>
+							The back office runs in Chrome, Firefox and Safari’s engine before every release. The site runs on desktop
+							and phone.
+						</p>
+					</li>
+					<li>
+						<h3>Speed</h3>
+						<p>
+							At most 220 kB of compressed JavaScript for the site. Tried with 10,000 books on the web and 100,000 on
+							the phone.
+						</p>
+					</li>
+					<li>
+						<h3>Updates</h3>
+						<p>Every Monday the dependencies are reviewed, and each change has to pass the same checks.</p>
+					</li>
+				</ul>
+			</section>
+
+			<section class="privacy scene" id="privacy">
+				<div class="stage">
+					<div class="panel">
+						<h2>The safest data is the data nobody asked for</h2>
+						<p class="lead">Designed around the GDPR from the first table, with the databases in the European Union.</p>
+						<ul>
+							<li><strong>Readers are not tracked.</strong> The public site sets no cookies and collects nothing.</li>
+							<li>
+								<strong>The app holds no keys.</strong> Each phone gets its own token, revoked with one click if it is
+								lost.
+							</li>
+							<li><strong>The database enforces the rules.</strong> They hold for every client, not just for ours.</li>
+							<li><strong>Private means separate.</strong> Personal libraries live on a server of their own.</li>
+						</ul>
+						<p class="open">
+							Bookshelf is in trial. Before production, the library still has to set how long loan details are kept,
+							publish its privacy notice and order an independent security review.
+							<a href="https://github.com/krishnapilato/bookshelf#limits-and-risks">All the limits</a>
+						</p>
+					</div>
+				</div>
+			</section>
+
+			<section class="get" id="get">
+				<img src="app-books.webp" width="720" height="1603" loading="lazy" alt="" />
+				<div>
+					<h2>Try the app on your phone</h2>
+					<p>
+						The demo runs on made-up books and never contacts our servers. It needs Android 12 or later on a 64-bit
+						phone, and Android will ask you to allow the install.
+					</p>
+					<p class="actions">
+						<a
+							class="button"
+							href="https://github.com/krishnapilato/bookshelf/releases/latest/download/bookshelf-demo.apk"
+							>Download the Android demo</a
+						>
+						<a href="https://bookshelf-catalog.vercel.app">Open the live site</a>
+					</p>
+					<h3>Or read how it is made</h3>
+					<ul class="code">
+						<li><a href="https://github.com/krishnapilato/bookshelf">The whole repository</a></li>
+						<li>
+							<a href="https://github.com/krishnapilato/bookshelf/blob/main/docs/decisions.md"
+								>Twelve decisions and their price</a
+							>
+						</li>
+						<li><a href="https://github.com/krishnapilato/bookshelf/tree/main/proxy">The Go proxy</a></li>
+						<li>
+							<a href="https://github.com/krishnapilato/bookshelf/tree/main/supabase">The database and its rules</a>
+						</li>
+					</ul>
+				</div>
+			</section>
+		</main>
+		<footer>
+			<p>
+				Product, design and engineering direction by <a href="https://github.com/krishnapilato">Khova Krishna Pilato</a>
+			</p>
+		</footer>
+	</body>
+</html>

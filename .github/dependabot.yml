@@ -1,0 +1,26 @@
+# Ogni lunedì, una proposta per progetto: entra solo se i controlli passano.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: [/public, /admin, /supabase, /site]
+    schedule: { interval: weekly, day: monday }
+    groups: { npm: { patterns: ["*"] } }
+    ignore:
+      # typescript-eslint non accetta ancora TypeScript 7.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: gradle
+    directory: /android
+    schedule: { interval: weekly, day: monday }
+    groups: { gradle: { patterns: ["*"] } }
+    ignore:
+      # La 0.7.0 non funziona con ktlint 1.8.0.
+      - dependency-name: "io.nlopez.compose.rules:*"
+        versions: ["0.7.0"]
+  - package-ecosystem: gomod
+    directory: /proxy
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    groups: { actions: { patterns: ["*"] } }

@@ -1,0 +1,32 @@
+name: Release
+
+# Un tag v1.2.3 pubblica la demo dell'app. Quella reale no: si firma e si installa a mano.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - run: ./gradlew :app:testMockDebugUnitTest :app:assembleMockPreview
+        working-directory: android
+      # shortcut: ogni rilascio ha una firma di prova diversa, quindi la demo vecchia va disinstallata; quando dà
+      # fastidio, una chiave fissa tra i segreti.
+      - run: |
+          cp android/app/build/outputs/apk/mock/preview/app-mock-arm64-v8a-preview.apk bookshelf-demo.apk
+          sha256sum bookshelf-demo.apk > bookshelf-demo.apk.sha256
+          gh release create "$GITHUB_REF_NAME" bookshelf-demo.apk bookshelf-demo.apk.sha256 \
+            --title "Bookshelf $GITHUB_REF_NAME" --notes-file .github/release.md
+        env:
+          GH_TOKEN: ${{ github.token }}

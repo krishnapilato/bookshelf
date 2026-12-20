@@ -32,8 +32,8 @@ android {
         // Android 12 and later; built and tested for Android 17.
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "1.0.0"
     }
 
     // "mock": fake catalog and fake proxy, already paired with a test phone. "live": Supabase and the Go proxy.
