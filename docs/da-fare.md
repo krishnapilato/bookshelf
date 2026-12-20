@@ -15,8 +15,8 @@ Stato al 30 novembre 2026, per riprendere da un altro computer. Da togliere quan
 
 Con una migrazione da approvare prima: via `reserve_book`, `reservation_status`, `cancel_reservation`, `hand_over`, la
 tabella `reservations` e le sue due pulizie notturne; `lend` non deve più leggere `reservations`. Cancella per sempre le
-prenotazioni rimaste: prima si controlla se ce ne sono. Fino ad allora `reserve_book` si può ancora chiamare con la chiave
-pubblica.
+prenotazioni rimaste: prima si controlla se ce ne sono. Dal 20 dicembre
+2026 non si possono più chiamare dall'esterno ([migrazione](../supabase/migrations/20261220190000_chiude_prenotazioni.sql)).
 
 ## 2. Da decidere con la biblioteca
 
@@ -56,39 +56,6 @@ si inclinano, urti, ricerca dal vivo. Da decidere: se tenerlo a parte, e il nome
   Gli stessi controlli girano in GitHub Actions, e senza si pubblica niente.
 
 Servono sul computer: Go, Rust (rustup, con `wasm32-unknown-unknown`), Blender 5.3 e Python.
-
-### Nel portfolio
-
-Il secondo pezzo, accanto a Bookshelf e non al suo posto: Bookshelf mostra un problema reale risolto (una biblioteca vera, tre
-strumenti, accessibilità, sicurezza, dati personali); questo mostra fin dove si arriva tecnicamente.
-
-**Cosa lo rende interessante**
-
-- Si capisce in dieci secondi: si scrive un titolo e il libro esce dallo scaffale con il suo peso.
-- I dati sono veri: peso e misure vengono dal libro cercato, non sono un effetto finto.
-- Ogni linguaggio ha un motivo: Go cerca su più fonti insieme, Rust calcola la fisica, Python prepara i modelli,
-  TypeScript disegna.
-- Una fisica calcolata dai metadati è rara. Prima di scrivere «il primo» va cercato: non è stato verificato.
-
-**Cosa può rovinarlo**
-
-- Troppi linguaggi senza prove: serve la stessa fisica in TypeScript e in Rust, misurate, con i numeri.
-- Restare a metà: un pezzo piccolo e rifinito vale più di uno enorme incompiuto.
-- Non saperlo spiegare: attrito, inerzia e resistenza dell'aria vanno saputi raccontare e modificare da soli; se
-  chiedono dell'AI, lo si dice apertamente.
-- Andare lento sul telefono: molti lo apriranno da lì.
-
-**A traguardi piccoli, ognuno da poter mostrare**
-
-1. Verifica delle fonti: campi, limiti, condizioni d'uso, copertine. Decide quanto può essere realistico il resto.
-2. Prima versione, una cosa sola: si cerca un libro, esce, si gira e rientra.
-3. Confronto misurato tra TypeScript e Rust.
-4. Presentazione: video di 20 secondi, demo che parte anche senza scrivere nulla, pagina «come funziona» con formule
-   e misure.
-5. Poi vicini che si inclinano, urti, usura e il resto dei dettagli.
-
-Il repository resta privato finché la prima versione non è pronta; per il portfolio poi diventa pubblico, con una
-licenza.
 
 ## 4. Spazio dei privati
 
