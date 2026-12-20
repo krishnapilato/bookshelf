@@ -144,7 +144,7 @@ Motivi, alternative scartate e contesto: [le dieci decisioni](docs/decisioni.md)
 | `admin/`    | 50             | 99 — Playwright, Chrome, Firefox, Safari, zoom 200% |
 | `android/`  | 60             | 36 — Compose e Roborazzi                            |
 | `proxy/`    | 8              | Prova dal vivo dopo ogni pubblicazione              |
-| `supabase/` | —              | 13 — la funzione dei privati su un Postgres vero    |
+| `supabase/` | —              | 14 — la funzione dei privati su un Postgres vero    |
 
 `npm run ci` esegue tutto, build e budget compresi. `npm run dev` **non parte** se un controllo fallisce.
 
