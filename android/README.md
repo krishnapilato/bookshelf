@@ -1,20 +1,22 @@
 # Bookshelf — app Android
 
-[![Stato](https://img.shields.io/badge/stato-anteprima_con_dati_finti-F9AB00?style=flat-square)](#stato)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Stato](https://img.shields.io/badge/stato-in_prova_con_dati_veri-1E8E3E?style=flat-square)](#stato)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack_Compose-Material_3_Expressive-0B57D0?style=flat-square&logo=jetpackcompose&logoColor=white)](https://m3.material.io)
 [![Android](https://img.shields.io/badge/Android-12_→_17-146C2E?style=flat-square&logo=android&logoColor=white)](#tecnologie)
 [![Java](https://img.shields.io/badge/Java-21_LTS-B3261E?style=flat-square&logo=openjdk&logoColor=white)](#tecnologie)
 
 L'app con cui il personale di una **biblioteca comunale** registra i libri: inquadra il codice
-ISBN o il frontespizio, sceglie il libro giusto e il catalogo si aggiorna da solo. La useranno da **2 a 5
-persone**, anche anziane e poco pratiche di telefoni, su un catalogo di migliaia di libri.
+ISBN o il frontespizio, sceglie il libro giusto e il catalogo si aggiorna da solo. In biblioteca la useranno da **2 a 5
+persone**, anche anziane e poco pratiche di telefoni, su un catalogo di migliaia di libri. La stessa app tiene anche i
+**libri di un privato**, in uno spazio a parte.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/01-lista.png" width="240" alt="Lista dei libri in ordine alfabetico"><br><sub>La biblioteca, dalla A alla Z</sub></td>
-    <td align="center"><img src="docs/screenshots/07-conferma.jpg" width="240" alt="Codice letto, scheda già compilata"><br><sub>Codice letto: la scheda è già pronta</sub></td>
-    <td align="center"><img src="docs/screenshots/08-salvataggio.jpg" width="240" alt="Libro registrato, dati in arrivo"><br><sub>Registrato: i dati si completano da soli</sub></td>
+    <td align="center"><img src="app/src/testMock/screenshots/benvenuto.png" width="200" alt="Libri visti dall’alto e due pulsanti: biblioteca o privato"><br><sub>Biblioteca o privato</sub></td>
+    <td align="center"><img src="app/src/testMock/screenshots/lista.png" width="200" alt="Lista dei libri che esce da una pila in fondo allo schermo"><br><sub>I libri, in un carosello</sub></td>
+    <td align="center"><img src="app/src/testMock/screenshots/condividi.png" width="200" alt="Scelta dei libri da condividere con un’altra persona"><br><sub>Condividi quelli che vuoi</sub></td>
+    <td align="center"><img src="app/src/testMock/screenshots/impostazioni-privato.png" width="200" alt="Impostazioni con profilo, passkey e condivisione"><br><sub>Profilo e passkey</sub></td>
   </tr>
 </table>
 
@@ -45,7 +47,9 @@ persone**, anche anziane e poco pratiche di telefoni, su un catalogo di migliaia
 </table>
 
 - **In ordine alfabetico come in biblioteca**: il titolo si archivia senza l'articolo, quindi «Il nome della
-  rosa» sta sotto **N**. Una lettera grande segna l'inizio di ogni gruppo, come in Contatti di Google.
+  rosa» sta sotto **N**. Una piccola linguetta sulla card segna l'inizio di ogni lettera.
+- **Un carosello verticale**: i libri passati si impilano in alto, i prossimi escono dalla pila in basso. Con TalkBack la
+  lista resta semplice, senza pile.
 - **Lettere A–Z sul bordo destro**: invisibili finché il dito non tocca il bordo, poi si scorre sulle
   lettere e una bolla mostra quella scelta. Il salto funziona anche con 100.000 libri.
 - **"Torna su"** compare solo quando serve davvero, come nelle app Google: molto in basso nella lista, dopo
@@ -84,12 +88,29 @@ persone**, anche anziane e poco pratiche di telefoni, su un catalogo di migliaia
 3. **Conferma**: il libro si salva, la scheda mostra "Sto completando i dati…" e si riempie mentre il server
    finisce il lavoro. Sotto, "Annulla" al posto di "Sei sicuro?".
 
+### Lo spazio dei privati
+
+<table>
+  <tr>
+    <td align="center"><img src="app/src/testMock/screenshots/profilo.png" width="200" alt="Creazione del profilo con il solo nome utente"><br><sub>Basta un nome utente</sub></td>
+    <td align="center"><img src="app/src/testMock/screenshots/condividi-tutto.png" width="200" alt="Condivisione dell’intero catalogo"><br><sub>Tutto il catalogo, o una parte</sub></td>
+    <td align="center"><img src="app/src/testMock/screenshots/a-mano.png" width="200" alt="Inserimento di un libro a mano"><br><sub>Un libro scritto a mano</sub></td>
+    <td align="center"><img src="app/src/testMock/screenshots/benvenuto-scuro.png" width="200" alt="Pagina iniziale nel tema scuro"><br><sub>Anche al buio</sub></td>
+  </tr>
+</table>
+
+- **Si entra con una passkey**: niente password. Il nome utente, solo lettere minuscole, si controlla mentre lo si scrive.
+- **Condividere**: si sceglie una persona che si fa trovare, poi tutto il catalogo o solo alcuni libri. Chi riceve guarda e
+  basta; chiunque dei due può smettere.
+- **Separato dalla biblioteca**: un altro database e un altro server ([`supabase/functions/personal`](../supabase/functions/personal)).
+  Un telefono può tenere insieme i due spazi e passare dall'uno all'altro.
+
 ## Principi
 
 - **Solo metadati testuali, mai immagini.** Niente copertine, niente foto salvate o inviate. La fotocamera
   legge il codice a barre o il testo **sul telefono** (ML Kit); al server arriva solo il testo letto.
 - **Nessuna chiave nell'app.** Ogni servizio esterno passa da una funzione proxy in Go.
-- **Nessun login per chi registra.** Niente password, registrazione o 2FA: il telefono si associa una volta
+- **Nessun login per chi registra in biblioteca.** Niente password, registrazione o 2FA: il telefono si associa una volta
   con un QR code mostrato dal gestionale.
 - **Il telefono non fa fatica.** Ricerche nelle fonti, unione dei risultati e indicizzazione avvengono sul
   server; il telefono mostra, scansiona e conferma.
@@ -101,7 +122,7 @@ persone**, anche anziane e poco pratiche di telefoni, su un catalogo di migliaia
 
 ## Aspetto
 
-Un'app che sembri di Google, come Drive o Foto: **Material 3 Expressive**, tema chiaro, azzurro. Si stacca
+Un'app che sembri di Google, come Drive o Foto: **Material 3 Expressive**, tema chiaro e scuro, azzurro. Si stacca
 volutamente dal terracotta del sito e del gestionale; in comune con loro ha il marchio.
 
 | Ruolo                | Colore    | Uso                                         |
@@ -173,7 +194,7 @@ Due varianti, con la stessa interfaccia:
 | Ricerca nelle fonti e registrazione    | ✅ Tramite il proxy: Open Library e Google Books                            |
 | Elimina                                | ✅ Swipe a destra o dalla scheda, con conferma (non si può annullare)       |
 | Inserimento a mano                     | ✅ Titolo e autori, il resto facoltativo; serve anche senza ISBN            |
-| Spazio dei privati                     | ⬜ Completo nella variante finta; il server è pronto ma non pubblicato      |
+| Spazio dei privati                     | ✅ Server a parte, già pubblicato (vedi docs/da-fare.md)                    |
 | Lavoro offline (Room, WorkManager)     | ⬜ Da fare                                                                  |
 
 ## Provarla
@@ -231,15 +252,15 @@ scripts/benchmark.sh measure    # solo le misure
 
 Ancora da aggiungere: flussi Maestro e integrazione continua.
 
-Gli screenshot di questa pagina si rifanno con `scripts/screenshots.sh` su un emulatore Pixel 9 Pro XL
-(poi ridimensionati a 600 px).
+Gli screenshot in cima e quelli dei privati sono le immagini di riferimento dei test: si aggiornano da soli. Gli altri si
+rifanno con `scripts/screenshots.sh` su un emulatore Pixel 9 Pro XL (poi ridimensionati a 600 px).
 
 ## Tecnologie
 
 | Area        | Scelta                                                                         |
 | ----------- | ------------------------------------------------------------------------------ |
 | Build       | Gradle 9.9.3, Android Gradle Plugin 9.5, catalogo delle versioni, Java 21 LTS  |
-| Linguaggio  | Kotlin 2.4, coroutine e Flow                                                   |
+| Linguaggio  | Kotlin 2.5, coroutine e Flow                                                   |
 | Android     | Target Android 17 (API 37), compatibile da Android 12 (API 31)                 |
 | Interfaccia | Jetpack Compose (BOM 2026.11), Material 3 1.5 Expressive, elementi condivisi   |
 | Lista       | Paging 3 con segnaposto e salti, LazyColumn con chiavi stabili                 |
