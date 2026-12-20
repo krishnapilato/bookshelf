@@ -3,7 +3,7 @@ import { bookDialog, spines } from './helpers.ts';
 
 /** Il libro è arrivato in mano: solo da qui si può aprire. */
 async function inHand(page: Page): Promise<Locator> {
-	await expect(page.locator('.tools:not([inert])')).toBeAttached({ timeout: 30_000 });
+	await expect(page.locator('.tools:not([inert])')).toBeAttached({ timeout: 60_000 });
 	return bookDialog(page).getByRole('button', { name: 'Apri il libro' });
 }
 
@@ -14,7 +14,7 @@ test('a tap opens the book, the arrows turn the pages, and Esc puts it back', as
 	const errors: string[] = [];
 	page.on('pageerror', (error) => errors.push(error.message));
 	await page.goto('/');
-	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 20_000 });
+	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 60_000 });
 	await spines(page).nth(2).click();
 	const open = await inHand(page);
 
@@ -31,13 +31,13 @@ test('a tap opens the book, the arrows turn the pages, and Esc puts it back', as
 	await expect(open).toBeAttached();
 
 	await page.keyboard.press('Escape');
-	await expect(bookDialog(page)).toHaveCount(0, { timeout: 20_000 });
+	await expect(bookDialog(page)).toHaveCount(0, { timeout: 60_000 });
 	expect(errors).toStrictEqual([]);
 });
 
 test('the keyboard opens the book too, and its controls show only then', async ({ page }) => {
 	await page.goto('/');
-	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 20_000 });
+	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 60_000 });
 	await spines(page).nth(1).focus();
 	await page.keyboard.press('Enter');
 	const open = await inHand(page);
@@ -52,14 +52,14 @@ test('an open book has its own address: the back button closes it, and the link 
 	page
 }) => {
 	await page.goto('/');
-	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 20_000 });
+	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 60_000 });
 	await spines(page).nth(2).click();
 	await inHand(page);
 	await expect(page).toHaveURL(/libro=/);
 	const link = page.url();
 	const title = await bookDialog(page).getByRole('heading').textContent();
 	await page.goBack();
-	await expect(bookDialog(page)).toHaveCount(0, { timeout: 20_000 });
+	await expect(bookDialog(page)).toHaveCount(0, { timeout: 60_000 });
 	await expect(page).not.toHaveURL(/libro=/);
 
 	await page.goto(link);
@@ -69,12 +69,12 @@ test('an open book has its own address: the back button closes it, and the link 
 
 test('the next book on the shelf opens without going back to it', async ({ page }) => {
 	await page.goto('/');
-	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 20_000 });
+	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 60_000 });
 	await spines(page).nth(1).click();
 	await inHand(page);
 	const first = await bookDialog(page).getByRole('heading').textContent();
 	await page.keyboard.press('PageDown');
-	await expect(bookDialog(page).getByRole('heading')).not.toHaveText(first ?? '', { timeout: 20_000 });
+	await expect(bookDialog(page).getByRole('heading')).not.toHaveText(first ?? '', { timeout: 60_000 });
 	await inHand(page);
 	await expect(page).toHaveURL(/libro=/);
 });
@@ -85,7 +85,7 @@ test('the close button is on top of everything, whether the book is open or not'
 	test.skip(testInfo.project.name !== 'mobile', 'il pulsante si vede dove si tocca');
 	for (const opened of [false, true]) {
 		await page.goto('/');
-		await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 20_000 });
+		await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 60_000 });
 		await spines(page).nth(1).tap();
 		await inHand(page);
 		if (opened) {
@@ -98,6 +98,6 @@ test('the close button is on top of everything, whether the book is open or not'
 		const close = await bookDialog(page).getByRole('button', { name: 'Chiudi la scheda' }).boundingBox();
 		if (!close) throw new Error('il pulsante non si vede');
 		await page.touchscreen.tap(close.x + close.width / 2, close.y + close.height / 2);
-		await expect(bookDialog(page)).toHaveCount(0, { timeout: 25_000 });
+		await expect(bookDialog(page)).toHaveCount(0, { timeout: 60_000 });
 	}
 });

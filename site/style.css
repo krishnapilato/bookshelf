@@ -374,6 +374,8 @@ nav {
 
 /* 6. Demo */
 .get {
+	/* Alta almeno quanto lo schermo: in fondo alla pagina la scena blu deve essere uscita del tutto. */
+	min-height: 100svh;
 	display: grid;
 	grid-template-columns: 5fr 6fr;
 	gap: 48px clamp(40px, 7vw, 120px);

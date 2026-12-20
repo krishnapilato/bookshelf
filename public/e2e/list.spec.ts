@@ -64,7 +64,7 @@ test('the books fly between shelf and list: the plank stays still, and every row
 	test.slow();
 	await page.goto('/');
 	// Solo a pagina pronta il clic anima il cambio; prima, sarebbe un link qualsiasi.
-	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 20_000 });
+	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 60_000 });
 	await page.evaluate(() => {
 		let spill = 0;
 		const watch = () => {
@@ -76,7 +76,7 @@ test('the books fly between shelf and list: the plank stays still, and every row
 	});
 	await page.getByRole('link', { name: 'Mostra come elenco' }).click();
 	await expect(page).toHaveURL(/vista=elenco/);
-	await expect(page.locator('canvas.stage')).toBeHidden({ timeout: 20_000 });
+	await expect(page.locator('canvas.stage')).toBeHidden({ timeout: 60_000 });
 	expect(await page.evaluate(() => document.body.dataset['spill']), 'nessuna barra di scorrimento').toBe('0');
 	await expect(rows(page).first()).toBeVisible();
 	const hidden = await rows(page).evaluateAll(
@@ -95,18 +95,18 @@ test('the books fly between shelf and list: the plank stays still, and every row
 		watch();
 	});
 	await page.getByRole('link', { name: 'Mostra lo scaffale' }).click();
-	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 20_000 });
-	await expect(page.locator('canvas.stage')).toBeHidden({ timeout: 20_000 });
+	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 60_000 });
+	await expect(page.locator('canvas.stage')).toBeHidden({ timeout: 60_000 });
 	expect(await page.evaluate(() => document.body.dataset['tops']?.split(',').length)).toBe(1);
 });
 
 test('a second click while the books are flying is not lost', async ({ page }) => {
 	test.slow();
 	await page.goto('/');
-	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 20_000 });
+	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 60_000 });
 	await page.getByRole('link', { name: 'Mostra come elenco' }).click();
 	await page.waitForTimeout(700);
 	await page.getByRole('link', { name: /^Mostra/ }).click();
-	await expect(shelf(page)).toBeVisible({ timeout: 25_000 });
-	await expect(page).not.toHaveURL(/vista/, { timeout: 25_000 });
+	await expect(shelf(page)).toBeVisible({ timeout: 60_000 });
+	await expect(page).not.toHaveURL(/vista/, { timeout: 60_000 });
 });

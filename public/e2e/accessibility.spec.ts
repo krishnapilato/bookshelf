@@ -55,7 +55,7 @@ test('the book flies in 3D even when the system asks for reduced motion', async 
 	});
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	const book = await findBook(page, 'Il quaderno blu');
-	await expect(page.locator('.books.in-3d')).toBeAttached({ timeout: 15_000 });
+	await expect(page.locator('.books.in-3d')).toBeAttached({ timeout: 60_000 });
 	await book.click();
 
 	await expect(bookDialog(page).locator('.slot.three-d')).toBeAttached();

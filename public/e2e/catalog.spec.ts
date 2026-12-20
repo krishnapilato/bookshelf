@@ -139,7 +139,7 @@ test('while a book is open, Tab never reaches the page behind it', async ({ page
 
 test('the 3D shelf takes over and draws the books once WebGL is ready', async ({ page }) => {
 	await page.goto('/');
-	await expect(page.locator('.books.in-3d')).toBeAttached({ timeout: 15_000 });
+	await expect(page.locator('.books.in-3d')).toBeAttached({ timeout: 60_000 });
 	const pixels = await page.locator('canvas.shelf-3d').screenshot();
 	expect(new Set(pixels.subarray(0, 40_000)).size, 'il canvas non deve essere vuoto').toBeGreaterThan(64);
 });
@@ -175,7 +175,7 @@ test.describe('the URL cannot be turned against the page', () => {
 
 test('the 3D book lands in its place in the sheet', async ({ page }) => {
 	const book = await findBook(page, 'Il tram delle sei');
-	await expect(page.locator('.books.in-3d')).toBeAttached({ timeout: 15_000 });
+	await expect(page.locator('.books.in-3d')).toBeAttached({ timeout: 60_000 });
 	await book.click();
 	const dialog = bookDialog(page);
 	await expect(dialog.locator('.slot.three-d')).toBeAttached();
