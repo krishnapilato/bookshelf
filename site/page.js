@@ -180,3 +180,6 @@ if (arrival) {
 
 const bug = document.querySelector('.bug');
 bug.querySelector('button').addEventListener('click', () => bug.remove());
+
+// Come il sito: niente menu del browser con il tasto destro.
+document.addEventListener('contextmenu', (event) => event.preventDefault());

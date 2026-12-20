@@ -28,6 +28,10 @@ html {
 }
 /* clip, non hidden: hidden romperebbe le scene che restano ferme. */
 body {
+	/* Come il sito: scorrendo e trascinando non si seleziona niente per sbaglio. */
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
 	overflow-x: clip;
 	background: var(--ground);
 	color: var(--ink);
