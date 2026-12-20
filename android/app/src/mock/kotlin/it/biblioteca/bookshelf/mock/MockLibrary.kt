@@ -11,20 +11,19 @@ import it.biblioteca.bookshelf.data.BookGroup
 import it.biblioteca.bookshelf.data.BookStatus
 import it.biblioteca.bookshelf.data.Candidate
 import it.biblioteca.bookshelf.data.Catalog
-import it.biblioteca.bookshelf.data.DemoReadings
 import it.biblioteca.bookshelf.data.GroupLabel
 import it.biblioteca.bookshelf.data.Grouping
 import it.biblioteca.bookshelf.data.LetterStart
 import it.biblioteca.bookshelf.data.MemoryCatalog
 import it.biblioteca.bookshelf.data.Proxy
 import it.biblioteca.bookshelf.data.Registration
+import it.biblioteca.bookshelf.data.TYPED_BY_HAND
 import it.biblioteca.bookshelf.data.countSections
 import it.biblioteca.bookshelf.data.indexLetter
 import it.biblioteca.bookshelf.data.searchKey
 import it.biblioteca.bookshelf.data.sectionsOf
 import it.biblioteca.bookshelf.data.sortKey
 import java.time.LocalDate
-import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineDispatcher
@@ -61,17 +60,13 @@ class MockLibrary(
     /** Where the in-memory work runs: never the main thread, which only draws. Tests pass their own. */
     worker: CoroutineDispatcher = Dispatchers.Default,
 ) : MemoryCatalog(worker),
-    Proxy,
-    DemoReadings {
+    Proxy {
     init {
         // Built off the main thread: 10.000 books with their keys take a moment, and the first frame must not wait.
         scope.launch(worker) { publish(seed(size)) }
     }
 
     private val nextId = AtomicLong(size + 1L)
-
-    private val demoIsbn = AtomicInteger()
-    private val demoText = AtomicInteger()
 
     // Proxy
 
@@ -120,7 +115,7 @@ class MockLibrary(
             authors = candidate.authors,
             publisher = candidate.publisher,
             year = candidate.year,
-            pages = null,
+            pages = candidate.pages,
             genre = null,
             copies = 1,
             status = BookStatus.Completing,
@@ -150,6 +145,8 @@ class MockLibrary(
     /** What the server does after saving: fills in the rest from the sources and marks the book. */
     private suspend fun complete(id: Long, candidate: Candidate) {
         delay(completeAfterMs)
+        // Nothing to add to what someone typed.
+        if (candidate.key == TYPED_BY_HAND) return replace(id) { it.copy(status = BookStatus.Ready) }
         val source =
             (KNOWN_BY_ISBN + TITLE_PAGE_WORKS).firstOrNull { it.title == candidate.title && it.year == candidate.year }
                 ?: fakeBook(Random(candidate.key.hashCode()))
@@ -166,12 +163,6 @@ class MockLibrary(
     private fun replace(id: Long, edit: (Book) -> Book) = change { list ->
         list.map { if (it.book.id == id) Entry(edit(it.book)) else it }
     }
-
-    // Demo readings
-
-    override fun nextIsbn(): String = KNOWN_BY_ISBN[demoIsbn.getAndIncrement() % KNOWN_BY_ISBN.size].isbn!!
-
-    override fun titlePageText(): String = DEMO_TITLE_PAGES[demoText.getAndIncrement() % DEMO_TITLE_PAGES.size]
 
     // Helpers
 

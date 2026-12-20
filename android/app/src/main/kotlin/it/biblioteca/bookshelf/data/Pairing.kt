@@ -25,4 +25,7 @@ interface Pairing {
 
     /** Pairs with the [qr] text read by the camera. */
     suspend fun pair(qr: String): PairResult
+
+    /** This phone stops being the library's; getting back in takes a new QR. */
+    fun forget()
 }

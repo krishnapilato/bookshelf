@@ -10,11 +10,13 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +50,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -79,7 +82,6 @@ import it.biblioteca.bookshelf.ui.components.MiniSpine
 import it.biblioteca.bookshelf.ui.components.StatusBadge
 import it.biblioteca.bookshelf.ui.components.UnboundSpine
 import it.biblioteca.bookshelf.ui.components.rememberFeedback
-import it.biblioteca.bookshelf.ui.rememberArrived
 import it.biblioteca.bookshelf.ui.sharedElement
 import it.biblioteca.bookshelf.ui.theme.LocalStatusColors
 import it.biblioteca.bookshelf.ui.theme.Motion
@@ -92,7 +94,11 @@ internal class ScanActions(
     val register: (Candidate) -> Unit,
     val undo: () -> Unit,
     val takePhoto: () -> Unit,
+    val typeIt: () -> Unit,
 )
+
+/** Frames the scan button's growth runs alone before the camera starts opening. */
+private const val CAMERA_START_FRAMES = 2
 
 /** Full-screen camera with the current step in a sheet at the bottom. */
 @Composable
@@ -107,6 +113,8 @@ fun ScanScreen(
     val camera = rememberCameraPermission()
     val step = state.step
     val savedBook by viewModel.savedBook.collectAsStateWithLifecycle()
+    // The page to type a book in, over the camera.
+    var typing by rememberSaveable { mutableStateOf(false) }
     val actions = remember(viewModel, photo) {
         ScanActions(
             next = viewModel::next,
@@ -118,6 +126,7 @@ fun ScanScreen(
                 viewModel.onPhotoTaken()
                 if (!photo.take()) viewModel.onTitlePageText("")
             },
+            typeIt = { typing = true },
         )
     }
 
@@ -132,87 +141,75 @@ fun ScanScreen(
     }
     BackHandler(enabled = step != ScanStep.Aiming && step !is ScanStep.Saved) { viewModel.next() }
 
-    // The camera and its reader start once the button has finished growing into this screen: started together
-    // with it, they took the main thread and the growth stuttered. Then the picture fades in over the black.
-    val arrived = rememberArrived()
-    val cameraAlpha by animateFloatAsState(if (arrived) 1f else 0f, Motion.effects(), label = "camera")
+    // The camera opens while the button is still growing into this screen, a couple of frames in (so the growth
+    // has started smoothly): everything slow was done at launch (ScanWarmup). The picture fades in on its first frame.
+    var started by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        repeat(CAMERA_START_FRAMES) { withFrameNanos { } }
+        started = true
+    }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .sharedElement(SharedKeys.SCAN)
-            .background(Color.Black),
-    ) {
-        if (camera.granted) {
-            FocusFrame(
-                width = if (state.mode == ScanMode.Barcode) 300.dp else 260.dp,
-                height = if (state.mode == ScanMode.Barcode) 170.dp else 340.dp,
-                locked = step is ScanStep.Searching || step is ScanStep.Confirm,
-                bottomInset = 220.dp,
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                if (arrived) {
-                    CameraPreview(
-                        mode = state.mode,
-                        analyzing = step == ScanStep.Aiming ||
-                            (state.mode == ScanMode.TitlePage && step == ScanStep.Searching(isbn = null)),
-                        photo = photo,
-                        onIsbn = viewModel::onIsbn,
-                        onText = viewModel::onTitlePageText,
-                        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = cameraAlpha },
-                    )
-                }
-            }
-        }
-
-        TopBar(
+    // The camera follows a swipe down and closes; behind it, the app's own background shows through.
+    Box(modifier) {
+        SwipeDownToClose(
             onClose = onClose,
-            onDemo = AppGraph.demo?.takeIf { step == ScanStep.Aiming }?.let { demo ->
-                {
-                    when (state.mode) {
-                        ScanMode.Barcode -> viewModel.onIsbn(demo.nextIsbn())
-
-                        ScanMode.TitlePage -> {
-                            viewModel.onPhotoTaken()
-                            viewModel.onTitlePageText(demo.titlePageText())
+            containerModifier = Modifier.sharedElement(SharedKeys.SCAN),
+        ) {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                if (camera.granted) {
+                    FocusFrame(
+                        width = if (state.mode == ScanMode.Barcode) 300.dp else 260.dp,
+                        height = if (state.mode == ScanMode.Barcode) 170.dp else 340.dp,
+                        locked = step is ScanStep.Searching || step is ScanStep.Confirm,
+                        bottomInset = if (state.mode == ScanMode.Barcode) 292.dp else 220.dp,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        if (started) {
+                            CameraPreview(
+                                mode = state.mode,
+                                analyzing = !typing &&
+                                    (
+                                        step == ScanStep.Aiming ||
+                                            (
+                                                state.mode == ScanMode.TitlePage && step == ScanStep.Searching(
+                                                    isbn = null,
+                                                )
+                                                )
+                                        ),
+                                photo = photo,
+                                onIsbn = viewModel::onIsbn,
+                                onText = viewModel::onTitlePageText,
+                                modifier = Modifier.fillMaxSize(),
+                            )
                         }
                     }
                 }
-            },
-            modifier = Modifier.align(Alignment.TopCenter),
-        )
 
-        Sheet(Modifier.align(Alignment.BottomCenter)) {
-            if (!camera.granted && step == ScanStep.Aiming) {
-                CameraPermissionPanel(camera)
-            } else {
-                StepPanel(state = state, savedBook = savedBook, actions = actions)
+                CloseHandle(onClose = onClose, modifier = Modifier.align(Alignment.TopCenter))
+
+                Sheet(Modifier.align(Alignment.BottomCenter)) {
+                    if (!camera.granted && step == ScanStep.Aiming) {
+                        CameraPermissionPanel(camera)
+                        SecondaryButton(stringResource(R.string.action_type_it), R.drawable.ic_edit, actions.typeIt)
+                    } else {
+                        StepPanel(state = state, savedBook = savedBook, actions = actions)
+                    }
+                }
             }
         }
-    }
-}
-
-@Composable
-internal fun TopBar(onClose: () -> Unit, onDemo: (() -> Unit)?, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(16.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        FilledTonalButton(onClick = onClose, modifier = Modifier.heightIn(min = 56.dp)) {
-            Icon(painterResource(R.drawable.ic_close), contentDescription = null)
-            Text(
-                stringResource(R.string.action_close),
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(start = 8.dp),
+        AnimatedVisibility(
+            visible = typing,
+            enter = slideInVertically(Motion.spatial()) { it } + fadeIn(Motion.effects()),
+            exit = slideOutVertically(Motion.effects()) { it } + fadeOut(Motion.effects()),
+        ) {
+            ManualEntry(
+                isbn = (step as? ScanStep.NotFound)?.isbn,
+                onClose = { typing = false },
+                onSave = { book ->
+                    typing = false
+                    viewModel.register(book)
+                },
             )
-        }
-        if (onDemo != null) {
-            FilledTonalButton(onClick = onDemo, modifier = Modifier.heightIn(min = 56.dp)) {
-                Text(stringResource(R.string.action_demo_reading), style = MaterialTheme.typography.labelLarge)
-            }
         }
     }
 }
@@ -258,6 +255,7 @@ internal fun StepPanel(state: ScanUiState, savedBook: Book?, actions: ScanAction
                             onClick = { actions.setMode(ScanMode.TitlePage) },
                             icon = R.drawable.ic_photo_camera,
                         )
+                        SecondaryButton(stringResource(R.string.action_type_it), R.drawable.ic_edit, actions.typeIt)
                     }
 
                     ScanMode.TitlePage -> {
@@ -355,11 +353,13 @@ internal fun StepPanel(state: ScanUiState, savedBook: Book?, actions: ScanAction
                     } else {
                         BigButton(stringResource(R.string.action_retry), onClick = actions.next)
                     }
+                    SecondaryButton(stringResource(R.string.action_type_it), R.drawable.ic_edit, actions.typeIt)
                 }
 
                 ScanStep.NoText -> {
                     Heading(stringResource(R.string.scan_no_text_title), stringResource(R.string.scan_no_text_body))
                     BigButton(stringResource(R.string.action_retry), onClick = actions.next)
+                    SecondaryButton(stringResource(R.string.action_type_it), R.drawable.ic_edit, actions.typeIt)
                 }
 
                 ScanStep.Failed -> {

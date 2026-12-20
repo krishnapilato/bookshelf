@@ -14,12 +14,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -42,15 +46,17 @@ import androidx.compose.ui.unit.dp
 import it.biblioteca.bookshelf.R
 import it.biblioteca.bookshelf.data.PairResult
 import it.biblioteca.bookshelf.data.Pairing
+import it.biblioteca.bookshelf.ui.components.BackButton
 import it.biblioteca.bookshelf.ui.components.BigButton
 import it.biblioteca.bookshelf.ui.components.rememberFeedback
 import it.biblioteca.bookshelf.ui.scan.Busy
 import it.biblioteca.bookshelf.ui.scan.CameraPermissionPanel
+import it.biblioteca.bookshelf.ui.scan.CloseHandle
 import it.biblioteca.bookshelf.ui.scan.FocusFrame
 import it.biblioteca.bookshelf.ui.scan.Heading
 import it.biblioteca.bookshelf.ui.scan.QrPreview
 import it.biblioteca.bookshelf.ui.scan.Sheet
-import it.biblioteca.bookshelf.ui.scan.TopBar
+import it.biblioteca.bookshelf.ui.scan.SwipeDownToClose
 import it.biblioteca.bookshelf.ui.scan.rememberCameraPermission
 import it.biblioteca.bookshelf.ui.theme.Motion
 import kotlinx.coroutines.launch
@@ -61,7 +67,7 @@ import kotlinx.coroutines.launch
  * asked for, looking exactly like the one that scans books.
  */
 @Composable
-fun PairScreen(pairing: Pairing, modifier: Modifier = Modifier) {
+fun PairScreen(pairing: Pairing, onBack: () -> Unit, modifier: Modifier = Modifier) {
     var scanning by rememberSaveable { mutableStateOf(false) }
     AnimatedContent(
         targetState = scanning,
@@ -72,21 +78,24 @@ fun PairScreen(pairing: Pairing, modifier: Modifier = Modifier) {
         if (camera) {
             PairCamera(pairing, onClose = { scanning = false })
         } else {
-            PairSteps(onStart = { scanning = true })
+            PairSteps(onBack, onStart = { scanning = true })
         }
     }
 }
 
 @Composable
-private fun PairSteps(onStart: () -> Unit) {
+private fun PairSteps(onBack: () -> Unit, onStart: () -> Unit) {
+    BackHandler(onBack = onBack)
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
-            .padding(24.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
+        // The arrow lines up with the text below; the room around it goes into the margin.
+        BackButton(onBack, Modifier.offset(x = (-12).dp))
         // The steps scroll with large text; the button always stays in view.
         Column(
             modifier = Modifier
@@ -163,45 +172,43 @@ private fun PairCamera(pairing: Pairing, onClose: () -> Unit) {
     var step by remember { mutableStateOf<PairStep>(PairStep.Aiming) }
     BackHandler { onClose() }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color.Black),
-    ) {
-        if (camera.granted) {
-            FocusFrame(
-                width = 260.dp,
-                height = 260.dp,
-                locked = step == PairStep.Connecting,
-                bottomInset = 180.dp,
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                QrPreview(
-                    onQr = { code ->
-                        // The same code stays in view: it is tried once, then only after "Riprova".
-                        if (step == PairStep.Aiming) {
-                            step = PairStep.Connecting
-                            feedback.success()
-                            scope.launch {
-                                val result = pairing.pair(code)
-                                // Once paired this screen gives way to the library by itself.
-                                if (result != PairResult.Paired) {
-                                    feedback.failure()
-                                    step = PairStep.Failed(result)
+    SwipeDownToClose(onClose = onClose) {
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            if (camera.granted) {
+                FocusFrame(
+                    width = 260.dp,
+                    height = 260.dp,
+                    locked = step == PairStep.Connecting,
+                    bottomInset = 180.dp,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    QrPreview(
+                        onQr = { code ->
+                            // The same code stays in view: it is tried once, then only after "Riprova".
+                            if (step == PairStep.Aiming) {
+                                step = PairStep.Connecting
+                                feedback.success()
+                                scope.launch {
+                                    val result = pairing.pair(code)
+                                    // Once paired this screen gives way to the library by itself.
+                                    if (result != PairResult.Paired) {
+                                        feedback.failure()
+                                        step = PairStep.Failed(result)
+                                    }
                                 }
                             }
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
-        }
-        TopBar(onClose = onClose, onDemo = null, modifier = Modifier.align(Alignment.TopCenter))
-        Sheet(Modifier.align(Alignment.BottomCenter)) {
-            if (camera.granted) {
-                PairPanel(step, onRetry = { step = PairStep.Aiming })
-            } else {
-                CameraPermissionPanel(camera)
+            CloseHandle(onClose = onClose, modifier = Modifier.align(Alignment.TopCenter))
+            Sheet(Modifier.align(Alignment.BottomCenter)) {
+                if (camera.granted) {
+                    PairPanel(step, onRetry = { step = PairStep.Aiming })
+                } else {
+                    CameraPermissionPanel(camera)
+                }
             }
         }
     }

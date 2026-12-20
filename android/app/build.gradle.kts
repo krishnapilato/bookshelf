@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.dependency.analysis)
     alias(libs.plugins.roborazzi)
+    alias(libs.plugins.aboutlibraries)
 }
 
 // The upload key of the Play Store: its path and passwords stay on this computer, in a file Git ignores.
@@ -102,9 +103,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
-    // Italian only: no other languages from libraries end up in the APK.
+    // Italian and English only (the two in res/xml/locales_config.xml): no other languages from libraries end up
+    // in the APK.
     androidResources {
-        localeFilters += "it"
+        localeFilters += listOf("it", "en")
     }
 
     buildFeatures {
@@ -171,22 +173,27 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.androidx.core)
+    // Only the list of the open source libraries (generated at build time), shown with the app's own look.
+    implementation(libs.aboutlibraries.core)
+    // Links open in a Chrome tab inside the app, so whoever taps one stays in Bookshelf.
+    implementation(libs.androidx.browser)
     // Installs the Baseline Profile also when the APK is installed by hand, without the Play Store.
     runtimeOnly(libs.androidx.profileinstaller)
     "liveImplementation"(libs.kotlinx.serialization.json)
 
     implementation(libs.androidx.annotation.experimental)
     implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     runtimeOnly(libs.androidx.camera.camera2)
     implementation(libs.mlkit.barcode.scanning.api)
     implementation(libs.mlkit.barcode.scanning.common)
     implementation(libs.mlkit.text.recognition.api)
     implementation(libs.mlkit.vision.common)
+    // Barcode and Latin text models come from Google Play services, not inside the APK: about 18 MB less.
+    // Reading still happens fully on the phone; ScanModels makes sure the models are there before scanning.
+    implementation(libs.play.services.base)
     implementation(libs.play.services.tasks)
-    // Bundled barcode and Latin text models: reading happens fully on the phone, no model download.
-    runtimeOnly(libs.mlkit.barcode.scanning)
-    runtimeOnly(libs.mlkit.text.recognition)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

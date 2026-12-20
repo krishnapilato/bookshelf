@@ -1,0 +1,14 @@
+{
+	"version": "0.0.1",
+	"configurations": [
+		{
+			"name": "bookshelf-admin-mock",
+			"runtimeExecutable": "cmd",
+			"runtimeArgs": [
+				"/c",
+				"cd /d ..\\admin && set SUPABASE_URL=&& set PUBLIC_SUPABASE_URL=&& node node_modules/vite/bin/vite.js dev --mode mock --port 5176 --strictPort"
+			],
+			"port": 5176
+		}
+	]
+}

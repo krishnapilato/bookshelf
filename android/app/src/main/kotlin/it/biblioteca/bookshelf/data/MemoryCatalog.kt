@@ -76,6 +76,9 @@ abstract class MemoryCatalog(protected val worker: CoroutineDispatcher) : Catalo
     protected val state = MutableStateFlow<List<Entry>?>(null)
     private val loaded: Flow<List<Entry>> = state.filterNotNull()
 
+    /** Every book, for a [CatalogView] made from this one. */
+    val everything: Flow<List<Book>> = loaded.map { list -> list.map { it.book } }
+
     protected val failure = MutableStateFlow(false)
     override val failed: StateFlow<Boolean> = failure.asStateFlow()
 

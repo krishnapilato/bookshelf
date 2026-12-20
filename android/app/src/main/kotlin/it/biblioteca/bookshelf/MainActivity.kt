@@ -12,8 +12,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.lifecycleScope
+import it.biblioteca.bookshelf.data.SpaceKind
+import it.biblioteca.bookshelf.scan.ScanWarmup
 import it.biblioteca.bookshelf.ui.BookshelfApp
+import it.biblioteca.bookshelf.ui.components.RepaintHost
 import it.biblioteca.bookshelf.ui.theme.BookshelfTheme
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.coroutineScope
@@ -45,21 +50,37 @@ class MainActivity : ComponentActivity() {
     @Volatile private var libraryReady = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Light theme only: dark system-bar icons over the app's own background.
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
-        )
+        drawBehindBars()
         super.onCreate(savedInstanceState)
         AppGraph.init(applicationContext)
+        // The camera and the barcode model get ready in the background, so scanning starts at once.
+        ScanWarmup.start(applicationContext, lifecycleScope)
         setContent {
+            // Theme and language change in place (see the manifest): the screens redraw themselves, the window does it
+            // here. After every change, not only of theme, and not in onConfigurationChanged: enableEdgeToEdge goes back
+            // by itself to the style of the launch, right after it.
+            DisposableEffect(LocalConfiguration.current) {
+                drawBehindBars()
+                window.setBackgroundDrawableResource(R.color.background)
+                onDispose {}
+            }
             BookshelfTheme {
-                BookshelfApp()
+                RepaintHost { repaint -> BookshelfApp(repaint = repaint) }
             }
         }
         // Only on a real launch: coming back from the background or rotating shows no splash at all.
         if (savedInstanceState == null) holdSplashUntilLibraryReady()
         splashScreen.setOnExitAnimationListener(::openOntoLibrary)
+    }
+
+    /** The app's own background behind the system bars, with icons that can be read on it. */
+    private fun drawBehindBars() {
+        val bars = if (resources.configuration.isNightModeActive) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(bars, bars)
     }
 
     /**
@@ -88,9 +109,14 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    /** Not paired yet: the pairing screen needs nothing. Otherwise the first read of the catalog and the proxy. */
+    /** The pages before the books need nothing. Otherwise the first read of the catalog and the proxy. */
     private suspend fun waitForLibrary() {
-        if (!AppGraph.pairing.paired.value) return
+        val ready = when (AppGraph.choices.space.value) {
+            SpaceKind.Library -> AppGraph.pairing.paired.value
+            SpaceKind.Personal -> AppGraph.personal?.profile?.value != null
+            null -> false
+        }
+        if (!ready) return
         coroutineScope {
             launch {
                 // The books arrived, or the read failed and the library will say so itself.

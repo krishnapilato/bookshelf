@@ -61,13 +61,3 @@ interface Proxy {
     /** Removes a book from the catalog for good (after the librarian confirmed it on the phone). */
     suspend fun remove(bookId: Long)
 }
-
-/**
- * Fake camera readings, so the whole flow can be tried on an emulator or without a book: invented books in the
- * mock build, real ISBNs (sent to the real proxy) in the live one.
- */
-interface DemoReadings {
-    fun nextIsbn(): String
-
-    fun titlePageText(): String
-}

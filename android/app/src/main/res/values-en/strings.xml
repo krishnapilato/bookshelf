@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Common -->
+    <string name="action_close">Close</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_clear_search">Clear search</string>
+    <string name="status_completing">Filling in the details…</string>
+
+    <!-- Library -->
+    <string name="search_hint">Search the library</string>
+    <string name="action_scan_book">Scan a book</string>
+    <plurals name="library_count">
+        <item quantity="one">%s book in the library</item>
+        <item quantity="other">%s books in the library</item>
+    </plurals>
+    <plurals name="search_count">
+        <item quantity="one">%1$s book found for “%2$s”</item>
+        <item quantity="other">%1$s books found for “%2$s”</item>
+    </plurals>
+    <string name="grouping_none">All</string>
+    <string name="grouping_genre">Genre</string>
+    <string name="grouping_author">Author</string>
+    <string name="grouping_decade">Decade</string>
+    <string name="group_decade">%1$ds</string>
+    <string name="group_no_genre">No genre</string>
+    <string name="group_no_author">No author</string>
+    <string name="group_no_year">Year not given</string>
+    <plurals name="group_count">
+        <item quantity="one">%s book</item>
+        <item quantity="other">%s books</item>
+    </plurals>
+    <string name="section_open">Section open</string>
+    <string name="section_closed">Section closed</string>
+    <string name="action_expand">Open the section</string>
+    <string name="action_collapse">Close the section</string>
+    <string name="alphabet_jump">Go to the letter %1$s</string>
+    <string name="action_back_to_top">Back to top</string>
+    <string name="action_back_to_section">Back to “%1$s”</string>
+    <string name="library_empty_title">The library is still empty</string>
+    <string name="library_empty_body">Let’s add the first book: tap “Scan a book” below and aim at the barcode on the back.</string>
+    <string name="search_empty_title">No books found</string>
+    <string name="search_empty_body">Check the spelling, or search for just one word of the title or the author’s surname.</string>
+    <string name="library_error_title">Can’t load the books</string>
+    <string name="library_error_body">Check that the phone is connected to the internet.</string>
+    <string name="action_delete">Delete</string>
+    <string name="delete_title">Delete “%1$s”?</string>
+    <string name="delete_body">The book disappears from the catalog, the back office and the website.
+This can’t be undone.</string>
+    <string name="action_keep">Don’t delete</string>
+    <string name="quick_deleted">“%1$s” deleted</string>
+    <string name="quick_failed">Couldn’t change “%1$s”. Check the connection and try again.</string>
+
+    <!-- Book -->
+    <string name="book_publisher">Publisher</string>
+    <string name="book_year">Year</string>
+    <string name="book_pages">Pages</string>
+    <string name="book_isbn">ISBN</string>
+    <string name="book_no_isbn">No code</string>
+    <string name="book_copies">Copies</string>
+    <plurals name="copies">
+        <item quantity="one">%d copy</item>
+        <item quantity="other">%d copies</item>
+    </plurals>
+    <string name="book_added_on">Added</string>
+    <string name="book_unknown">N/A</string>
+    <string name="book_unknown_spoken">not available</string>
+    <string name="book_gone_title">This book is no longer in the library</string>
+    <string name="book_gone_body">It was removed.</string>
+
+    <!-- Scan -->
+    <string name="scan_barcode_title">Aim at the barcode</string>
+    <string name="scan_barcode_body">It’s usually on the back of the book.</string>
+    <string name="action_no_barcode">The book has no barcode</string>
+    <string name="scan_title_page_title">Aim at the cover</string>
+    <string name="scan_title_page_body">Title and author are enough.</string>
+    <string name="action_take_photo">Take photo</string>
+    <string name="action_back_to_barcode">Back to the barcode</string>
+    <string name="scan_reading_text">Reading title and author…</string>
+    <string name="scan_searching">Looking for the book…</string>
+    <string name="scan_isbn">Code %1$s</string>
+    <plurals name="scan_already_in_library">
+        <item quantity="one">Already in the library: %d copy. Adding it adds one more copy.</item>
+        <item quantity="other">Already in the library: %d copies. Adding it adds one more copy.</item>
+    </plurals>
+    <string name="action_register">Add book</string>
+    <string name="action_add_copy">Add a copy</string>
+    <string name="action_not_this">Not this book</string>
+    <string name="scan_choose_title">Which one is your book?</string>
+    <string name="scan_choose_body">Tap the right one to add it.</string>
+    <string name="action_none_of_these">None of these</string>
+    <string name="scan_not_found_title">Couldn’t find this book</string>
+    <string name="scan_not_found_body">Try a photo of the cover: I’ll look the book up by title and author.</string>
+    <string name="scan_text_not_found_body">Try another photo, closer, or enter it by hand.</string>
+    <string name="action_photo_title_page">Photograph the cover</string>
+    <string name="scan_no_text_title">Can’t read the text</string>
+    <string name="scan_no_text_body">Move closer, hold the phone still and find more light.</string>
+    <string name="scan_failed_title">The search didn’t work</string>
+    <string name="scan_failed_body">Check that the phone is connected to the internet and try again.</string>
+    <string name="scan_saving">Saving the book…</string>
+    <string name="scan_saved">Book added</string>
+    <string name="scan_copy_saved">Copy added</string>
+    <string name="action_scan_next">Scan another book</string>
+    <string name="action_undo">Undo</string>
+    <string name="scan_swipe_to_close">Swipe down to close</string>
+    <string name="scan_undone">Undone</string>
+    <string name="scan_preparing">Getting book reading ready: the first time it needs a connection.</string>
+
+    <!-- Camera permission -->
+    <string name="camera_title">The camera is needed</string>
+    <string name="camera_body">It reads the codes. Pictures stay on the phone: they are neither saved nor sent.</string>
+    <string name="action_allow_camera">Allow the camera</string>
+    <string name="action_open_settings">Open settings</string>
+    <string name="camera_settings_body">The camera was denied. Open settings, tap “Permissions” and allow the camera.</string>
+
+    <!-- Pairing with the back office -->
+    <string name="pair_title">Pair this phone</string>
+    <string name="pair_body">It’s done once, with the back office open on the computer. Nothing to type here.</string>
+    <string name="pair_step_profile">In the back office tap your profile, top right, then “Phones”.</string>
+    <string name="pair_step_add">Give the phone a name and tap “Pair a phone”.</string>
+    <string name="pair_step_scan">Aim this phone at the QR code that appears.</string>
+    <string name="pair_start">Scan the QR code</string>
+    <string name="pair_aim_title">Aim at the back office code</string>
+    <string name="pair_aim_body">Hold the phone still in front of the screen.</string>
+    <string name="pair_connecting">Pairing the phone…</string>
+    <string name="pair_not_bookshelf_title">Not the right code</string>
+    <string name="pair_not_bookshelf">This isn’t a Bookshelf back office code.</string>
+    <string name="pair_expired_title">The code no longer works</string>
+    <string name="pair_expired">It expired or was already used: make a new one in the back office and scan it.</string>
+    <string name="pair_offline_title">Can’t connect</string>
+    <string name="pair_offline">Check that the internet works on the phone, then try again.</string>
+
+    <!-- Settings -->
+    <string name="action_settings">Settings</string>
+    <string name="action_back">Back</string>
+    <string name="settings_username">Username</string>
+    <string name="settings_username_change">Change username</string>
+    <string name="settings_passkey">Passkey</string>
+    <string name="settings_passkey_body">One passkey on this phone</string>
+    <string name="settings_discoverable">Visible in search</string>
+    <string name="settings_discoverable_body">Anyone who types your username finds you</string>
+    <string name="settings_email">Recovery email</string>
+    <string name="settings_email_body">Optional, only needed if you lose the passkey</string>
+    <string name="settings_section_library">Library</string>
+    <string name="settings_paired_body">Linked to the library’s back office</string>
+    <string name="settings_section_sharing">Sharing</string>
+    <string name="settings_shared_with_me">Shared with me</string>
+    <string name="settings_personal_only">Only in the personal space</string>
+    <string name="settings_section_look">Look</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">Same as the phone</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_coming_soon">Coming soon</string>
+    <string name="settings_section_info">About</string>
+    <string name="about_version">Version</string>
+    <string name="about_licenses">Open source libraries</string>
+    <string name="credits_subtitle">is built with these open source libraries</string>
+    <string name="credits_open_site">Open the website</string>
+    <string name="licenses_empty">No libraries to show.</string>
+    <string name="about_made_by">Made by %1$s</string>
+    <string name="about_reply">I reply as soon as I can if you need anything</string>
+    <string name="social_email">Write me an email</string>
+
+    <!-- First page, profile, sharing, books typed by hand -->
+    <string name="network_failed">Check the connection and try again.</string>
+    <string name="action_save">Save</string>
+    <string name="delete_body_personal">The book leaves your catalog, also for anyone you share it with.
+This cannot be undone.</string>
+    <string name="book_owner">Owner</string>
+    <string name="action_type_it">Enter it by hand</string>
+    <string name="manual_title">Enter a book</string>
+    <string name="manual_book_title">Title</string>
+    <string name="manual_authors">Authors</string>
+    <string name="manual_authors_body">If there are several, separate them with a comma</string>
+    <string name="manual_optional">Optional</string>
+    <string name="manual_isbn_wrong">Check the digits: this is not a valid ISBN</string>
+    <string name="manual_year_wrong">Years %1$d–%2$d</string>
+    <string name="manual_pages_wrong">1 to 20,000</string>
+    <string name="profile_title">Create your profile</string>
+    <string name="username_seen">This is all others see</string>
+    <string name="username_short">At least 3 letters</string>
+    <string name="username_letters">Letters only: no numbers, spaces or symbols</string>
+    <string name="email_wrong">Check the address: it isn’t complete</string>
+    <string name="username_checking">Checking if it is free…</string>
+    <string name="username_free">@%1$s is free</string>
+    <string name="username_taken">@%1$s is already taken</string>
+    <string name="profile_email">Email (optional)</string>
+    <string name="profile_email_body">Only to get back in if you lose the passkey</string>
+    <string name="profile_create">Create with a passkey</string>
+    <string name="profile_creating">One moment…</string>
+    <string name="profile_sign_in">I already have a profile</string>
+    <string name="profile_no_passkey">No passkey on this phone</string>
+    <string name="settings_theme_system">Light or dark, like the phone</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_sharing">Shared catalogs</string>
+    <string name="settings_sharing_body">Who sees your books, and whose you see</string>
+    <string name="settings_sign_out">Sign out</string>
+    <string name="settings_sign_out_body">Come back any time with your passkey</string>
+    <string name="sharing_given">They see my books</string>
+    <string name="sharing_given_empty">Nobody, for now.</string>
+    <string name="sharing_received_empty">Nobody has shown you their books yet.</string>
+    <string name="sharing_stop">Stop</string>
+    <string name="sharing_remove">Remove</string>
+    <string name="share_start">Share my books</string>
+    <string name="share_with">With whom</string>
+    <string name="share_nobody">Nobody can be found under this name</string>
+    <string name="share_all">The whole catalog</string>
+    <string name="share_pick">Only some books</string>
+    <string name="share_action">Share</string>
+    <string name="share_all_with">Share everything with @%1$s</string>
+    <string name="catalogs_title">Which books do you want to see?</string>
+    <string name="catalog_mine">My books</string>
+    <string name="catalog_everyone">All together</string>
+    <string name="catalog_everyone_body">Mine and those shared with me, in one list</string>
+    <string name="welcome_library">Continue as a library</string>
+    <string name="welcome_library_body">You register books in the public catalog, together with the back office.</string>
+    <string name="welcome_personal">Continue as a private person</string>
+    <string name="welcome_personal_body">The books at home or at the office, to show to anyone you like.</string>
+    <string name="settings_switch">Switch profile</string>
+    <string name="settings_switch_body">Library or private, without signing out of either</string>
+    <string name="settings_leave_library_body">This phone will no longer be paired</string>
+    <string name="welcome_paired">Phone paired</string>
+    <string name="leave_library_title">Leave the library?</string>
+    <string name="leave_personal_title">Sign out of your profile?</string>
+    <string name="leave_stay">Stay</string>
+    <string name="leave_library_body">The books stay in the catalog. Getting back in takes a new QR code from the back office.</string>
+    <string name="public_catalog">Public catalog</string>
+    <plurals name="share_some">
+        <item quantity="one">%d chosen book</item>
+        <item quantity="other">%d chosen books</item>
+    </plurals>
+    <plurals name="share_some_with">
+        <item quantity="one">Share %1$d book with @%2$s</item>
+        <item quantity="other">Share %1$d books with @%2$s</item>
+    </plurals>
+</resources>

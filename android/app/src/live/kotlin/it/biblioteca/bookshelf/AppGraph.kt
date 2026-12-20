@@ -4,11 +4,12 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import it.biblioteca.bookshelf.data.Catalog
-import it.biblioteca.bookshelf.data.DemoReadings
+import it.biblioteca.bookshelf.data.Choices
 import it.biblioteca.bookshelf.data.Pairing
+import it.biblioteca.bookshelf.data.Personal
 import it.biblioteca.bookshelf.data.Proxy
+import it.biblioteca.bookshelf.data.SpaceKind
 import it.biblioteca.bookshelf.live.LiveCatalog
-import it.biblioteca.bookshelf.live.LiveDemo
 import it.biblioteca.bookshelf.live.LivePairing
 import it.biblioteca.bookshelf.live.LiveProxy
 import kotlinx.coroutines.CoroutineScope
@@ -24,19 +25,22 @@ object AppGraph {
     private lateinit var livePairing: LivePairing
     private lateinit var liveProxy: LiveProxy
     private lateinit var liveCatalog: LiveCatalog
-    private lateinit var liveDemo: LiveDemo
 
     val pairing: Pairing get() = livePairing
     val catalog: Catalog get() = liveCatalog
     val proxy: Proxy get() = liveProxy
 
-    /** "Simula lettura" with a real book picked at random by the proxy: there may be no book at hand. */
-    val demo: DemoReadings? get() = liveDemo
+    lateinit var choices: Choices
+        private set
+
+    // shortcut: the first page offers the personal space as "coming soon" until its server side is published.
+    val personal: Personal? = null
 
     /** Called once by the activity, before anything is drawn. */
     fun init(context: Context) {
         if (::livePairing.isInitialized) return
         livePairing = LivePairing(context.applicationContext)
+        choices = Choices(context, usedAs = SpaceKind.Library.takeIf { livePairing.paired.value })
         liveProxy = LiveProxy(livePairing)
         liveCatalog = LiveCatalog(livePairing.connection, livePairing::forget, scope, Dispatchers.Default)
         // The network is back: no need to wait for the next attempt.
@@ -45,6 +49,5 @@ object AppGraph {
                 override fun onAvailable(network: Network) = liveCatalog.refresh()
             },
         )
-        liveDemo = LiveDemo(liveProxy, scope)
     }
 }

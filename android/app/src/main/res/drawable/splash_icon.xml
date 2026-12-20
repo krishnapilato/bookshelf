@@ -23,7 +23,7 @@
                     android:pivotY="96"
                     android:scaleY="0">
                     <path
-                        android:fillColor="@color/bookshelf_ink"
+                        android:fillColor="@color/splash_ink"
                         android:pathData="M0,0 L18,0 L18,96 L0,96 Z" />
                 </group>
                 <group
@@ -32,7 +32,7 @@
                     android:pivotY="87"
                     android:scaleX="0">
                     <path
-                        android:fillColor="@color/bookshelf_ink"
+                        android:fillColor="@color/splash_ink"
                         android:pathData="M28,78 L96,78 L96,96 L28,96 Z" />
                 </group>
                 <group

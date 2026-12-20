@@ -1,13 +1,16 @@
 package it.biblioteca.bookshelf.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
@@ -15,6 +18,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import it.biblioteca.bookshelf.data.Book
 import it.biblioteca.bookshelf.data.BookStatus
 import it.biblioteca.bookshelf.data.MemoryCatalog
@@ -22,6 +27,8 @@ import it.biblioteca.bookshelf.ui.library.LibraryScreen
 import it.biblioteca.bookshelf.ui.library.LibraryViewModel
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -80,8 +87,10 @@ class LibraryScreenTest : UiTest() {
     }
 
     private fun search(text: String) {
+        compose.onNodeWithContentDescription("Impostazioni").assertIsDisplayed()
         compose.onNode(hasSetTextAction()).performTextInput(text)
         compose.waitUntilAtLeastOneExists(hasText("per «$text»", substring = true), TIMEOUT_MS)
+        compose.onNodeWithContentDescription("Impostazioni").assertDoesNotExist()
     }
 
     private fun row(title: String): SemanticsNodeInteraction {
@@ -106,6 +115,25 @@ class LibraryScreenTest : UiTest() {
     fun theListLooksAsDesigned() {
         showLibrary()
         screenshot("lista")
+    }
+
+    @Test
+    fun scrollingTheBooksPassThroughTwoPilesAndComeToRestInPlace() {
+        showLibrary()
+        val list = compose.onNode(hasScrollToIndexAction())
+        list.performTouchInput { swipe(center, center.copy(y = center.y - 400), durationMillis = 800) }
+        compose.waitForIdle()
+        // Coming to rest moves the rows back a little: that does not bring the search back.
+        compose.onNode(hasSetTextAction()).assertIsNotDisplayed()
+        screenshot("lista-scorsa")
+        // Half way between two places, with the finger still down.
+        list.performTouchInput {
+            down(center)
+            repeat(6) { moveBy(Offset(0f, -20f)) }
+        }
+        compose.waitForIdle()
+        screenshot("lista-mentre-scorre")
+        list.performTouchInput { up() }
     }
 
     @Test
@@ -174,6 +202,16 @@ class LibraryScreenTest : UiTest() {
         row("Il Gattopardo").performClick()
         compose.waitForIdle()
         assertEquals(1, opened.size)
+    }
+
+    @Test
+    fun everyRowInViewOpensItsOwnBookEvenHalfCovered() {
+        showLibrary()
+        // The last one is coming out of the pile, with others out of sight right behind it.
+        val titles = listOf("Anna Karenina", "Il barbiere e il raccolto", "Il barone rampante")
+        titles.forEach { row(it).performClick() }
+        compose.waitForIdle()
+        assertEquals(titles, runBlocking { opened.map { library.book(it).first()?.title } })
     }
 
     @Test

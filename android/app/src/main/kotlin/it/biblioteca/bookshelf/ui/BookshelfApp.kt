@@ -1,5 +1,6 @@
 package it.biblioteca.bookshelf.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -8,6 +9,7 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -25,11 +27,20 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import it.biblioteca.bookshelf.AppGraph
+import it.biblioteca.bookshelf.data.Choices
+import it.biblioteca.bookshelf.data.Personal
+import it.biblioteca.bookshelf.data.SpaceKind
 import it.biblioteca.bookshelf.ui.book.BookSheet
 import it.biblioteca.bookshelf.ui.library.LibraryScreen
 import it.biblioteca.bookshelf.ui.pair.PairScreen
+import it.biblioteca.bookshelf.ui.profile.ProfileScreen
 import it.biblioteca.bookshelf.ui.scan.ScanScreen
+import it.biblioteca.bookshelf.ui.settings.CreditsScreen
+import it.biblioteca.bookshelf.ui.settings.SettingsScreen
+import it.biblioteca.bookshelf.ui.share.ShareScreen
+import it.biblioteca.bookshelf.ui.share.SharingScreen
 import it.biblioteca.bookshelf.ui.theme.Motion
+import it.biblioteca.bookshelf.ui.welcome.WelcomeScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -37,6 +48,18 @@ private data object LibraryRoute
 
 @Serializable
 private data object ScanRoute
+
+@Serializable
+private data object SettingsRoute
+
+@Serializable
+private data object LicensesRoute
+
+@Serializable
+private data object SharingRoute
+
+@Serializable
+private data object ShareRoute
 
 /** Shared-element keys: the camera grows from the scan button. */
 object SharedKeys {
@@ -91,15 +114,69 @@ fun rememberArrived(): Boolean {
 private const val CONTENT_OUT_MS = 120
 private const val CONTENT_IN_MS = 200
 
+/** What has to be settled before the books: how Bookshelf is used, then the pairing or the profile that use needs. */
+private sealed interface Stage {
+    data object Welcome : Stage
+
+    data object Pairing : Stage
+
+    data object Profile : Stage
+
+    data class Books(val space: SpaceKind) : Stage
+}
+
+@Composable
+fun BookshelfApp(modifier: Modifier = Modifier, repaint: (() -> Unit) -> Unit = { it() }) {
+    val choices = AppGraph.choices
+    val personal = AppGraph.personal
+    val space by choices.space.collectAsStateWithLifecycle()
+    val paired by AppGraph.pairing.paired.collectAsStateWithLifecycle()
+    val profile = personal?.profile?.collectAsStateWithLifecycle()?.value
+    val stage = when (val use = space) {
+        null -> Stage.Welcome
+
+        // Not paired yet, or the back office revoked this phone.
+        SpaceKind.Library -> if (paired) Stage.Books(use) else Stage.Pairing
+
+        SpaceKind.Personal -> when {
+            personal == null -> Stage.Welcome
+            profile == null -> Stage.Profile
+            else -> Stage.Books(use)
+        }
+    }
+    AnimatedContent(
+        stage,
+        transitionSpec = { fadeIn(Motion.effects()) togetherWith fadeOut(Motion.effects()) },
+        label = "stage",
+        modifier = modifier,
+    ) { current ->
+        val back = { choices.use(space = null) }
+        when (current) {
+            Stage.Welcome -> WelcomeScreen(
+                personalReady = personal != null,
+                onChoose = choices::use,
+                paired = paired,
+                username = profile?.username,
+            )
+
+            Stage.Pairing -> PairScreen(AppGraph.pairing, onBack = back)
+
+            Stage.Profile -> personal?.let { ProfileScreen(it, onBack = back) }
+
+            is Stage.Books -> Books(choices, personal.takeIf { current.space == SpaceKind.Personal }, repaint)
+        }
+    }
+}
+
+/** The list, the camera and the settings: the same for a library and for a private person ([personal]). */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun BookshelfApp(modifier: Modifier = Modifier) {
-    // Not paired yet (first run, or the back office revoked this phone): only the pairing screen.
-    val paired by AppGraph.pairing.paired.collectAsStateWithLifecycle()
-    if (!paired) {
-        PairScreen(AppGraph.pairing, modifier)
-        return
-    }
+private fun Books(
+    choices: Choices,
+    personal: Personal?,
+    repaint: (() -> Unit) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val navController = rememberNavController()
     // The book whose card is open over the list: it survives turning the phone.
     var openBook by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -114,14 +191,57 @@ fun BookshelfApp(modifier: Modifier = Modifier) {
                 LibraryScreen(
                     onScan = { navController.navigate(ScanRoute) { launchSingleTop = true } },
                     onOpenBook = { id -> openBook = id },
+                    onSettings = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
+                    personal = personal,
+                    onShare = { navController.navigate(ShareRoute) { launchSingleTop = true } },
                 )
             }
             screen<ScanRoute>(this@SharedTransitionLayout) {
                 ScanScreen(onClose = { navController.navigateUp() })
             }
+            screen<SettingsRoute>(this@SharedTransitionLayout) {
+                SettingsScreen(
+                    choices,
+                    personal,
+                    onLeave = {
+                        choices.use(space = null)
+                        if (personal != null) personal.signOut() else AppGraph.pairing.forget()
+                    },
+                    onBack = { navController.navigateUp() },
+                    onLicenses = { navController.navigate(LicensesRoute) { launchSingleTop = true } },
+                    onSharing = { navController.navigate(SharingRoute) { launchSingleTop = true } },
+                    repaint = repaint,
+                )
+            }
+            if (personal != null) {
+                screen<SharingRoute>(this@SharedTransitionLayout) {
+                    SharingScreen(
+                        personal,
+                        onBack = { navController.navigateUp() },
+                        onShare = { navController.navigate(ShareRoute) { launchSingleTop = true } },
+                        onOpenCatalog = { navController.popBackStack(LibraryRoute, inclusive = false) },
+                    )
+                }
+                screen<ShareRoute>(this@SharedTransitionLayout) {
+                    ShareScreen(
+                        personal,
+                        onBack = { navController.navigateUp() },
+                        // To who sees what, where the new one is, without this page behind it.
+                        onFinish = {
+                            navController.navigate(SharingRoute) {
+                                popUpTo(LibraryRoute)
+                                launchSingleTop = true
+                            }
+                        },
+                    )
+                }
+            }
+            screen<LicensesRoute>(this@SharedTransitionLayout) {
+                CreditsScreen(onBack = { navController.navigateUp() })
+            }
         }
     }
-    openBook?.let { id -> BookSheet(id, onClose = { openBook = null }) }
+    openBook?.let { id -> BookSheet(id, onClose = { openBook = null }, personal = personal != null) }
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)

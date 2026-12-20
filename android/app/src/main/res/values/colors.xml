@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="background">#FFF8FAFD</color>
+    <color name="background">#FFF3F3FA</color>
+    <!-- What the splash is drawn with: the mark's colors in the light theme, its negative in the dark one. -->
+    <color name="splash_paper">@color/bookshelf_paper</color>
+    <color name="splash_ink">@color/bookshelf_ink</color>
+    <bool name="light_bars">true</bool>
     <!-- The Bookshelf mark's colors, the same as the site and the back office (public/static/favicon.svg). -->
     <color name="bookshelf_paper">#FFF3F2F2</color>
     <color name="bookshelf_ink">#FF201E1D</color>

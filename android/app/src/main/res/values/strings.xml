@@ -97,7 +97,7 @@ Non si può annullare.</string>
     <string name="action_none_of_these">Nessuno di questi</string>
     <string name="scan_not_found_title">Non ho trovato questo libro</string>
     <string name="scan_not_found_body">Prova a fotografare la copertina: cerco il libro dal titolo e dall’autore.</string>
-    <string name="scan_text_not_found_body">Prova a fotografare di nuovo, più da vicino, oppure chiedi al bibliotecario.</string>
+    <string name="scan_text_not_found_body">Prova a fotografare di nuovo, più da vicino, oppure inseriscilo a mano.</string>
     <string name="action_photo_title_page">Fotografa la copertina</string>
     <string name="scan_no_text_title">Non riesco a leggere il testo</string>
     <string name="scan_no_text_body">Avvicinati, tieni fermo il telefono e cerca più luce.</string>
@@ -108,8 +108,9 @@ Non si può annullare.</string>
     <string name="scan_copy_saved">Copia aggiunta</string>
     <string name="action_scan_next">Scansiona un altro libro</string>
     <string name="action_undo">Annulla</string>
+    <string name="scan_swipe_to_close">Scorri giù per chiudere</string>
     <string name="scan_undone">Registrazione annullata</string>
-    <string name="action_demo_reading">Simula lettura</string>
+    <string name="scan_preparing">Preparo la lettura dei libri: la prima volta serve la connessione.</string>
 
     <!-- Camera permission -->
     <string name="camera_title">Serve la fotocamera</string>
@@ -134,4 +135,117 @@ Non si può annullare.</string>
     <string name="pair_expired">È scaduto o già usato: creane uno nuovo nel gestionale e inquadralo.</string>
     <string name="pair_offline_title">Non riesco a collegarmi</string>
     <string name="pair_offline">Controlla che internet funzioni sul telefono, poi riprova.</string>
+
+    <!-- Settings -->
+    <string name="action_settings">Impostazioni</string>
+    <string name="action_back">Indietro</string>
+    <string name="settings_username">Nome utente</string>
+    <string name="settings_username_change">Cambia nome utente</string>
+    <string name="settings_passkey">Passkey</string>
+    <string name="settings_passkey_body">Una passkey su questo telefono</string>
+    <string name="settings_discoverable">Visibile nella ricerca</string>
+    <string name="settings_discoverable_body">Chi scrive il tuo nome utente ti trova</string>
+    <string name="settings_email">Email di recupero</string>
+    <string name="settings_email_body">Facoltativa, serve solo se perdi la passkey</string>
+    <string name="settings_section_library">Biblioteca</string>
+    <string name="settings_paired_body">Collegato al gestionale della biblioteca</string>
+    <string name="settings_section_sharing">Condivisione</string>
+    <string name="settings_shared_with_me">Condivisi con me</string>
+    <string name="settings_personal_only">Solo nello spazio personale</string>
+    <string name="settings_section_look">Aspetto</string>
+    <string name="settings_language">Lingua</string>
+    <string name="settings_language_system">Come il telefono</string>
+    <string name="language_italian" translatable="false">Italiano</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_coming_soon">In arrivo presto</string>
+    <string name="settings_section_info">Informazioni</string>
+    <string name="about_version">Versione</string>
+    <string name="about_licenses">Librerie open source</string>
+    <string name="credits_subtitle">è costruita con queste librerie open source</string>
+    <string name="credits_open_site">Apri il sito</string>
+    <string name="licenses_empty">Nessuna libreria da mostrare.</string>
+    <string name="about_made_by">Creata da %1$s</string>
+    <string name="about_reply">Rispondo il prima possibile se hai bisogno</string>
+    <string name="author_name" translatable="false">Khova Krishna Pilato</string>
+    <string name="social_instagram" translatable="false">Instagram</string>
+    <string name="social_github" translatable="false">GitHub</string>
+    <string name="social_linkedin" translatable="false">LinkedIn</string>
+    <string name="social_email">Scrivimi un’email</string>
+
+    <!-- First page, profile, sharing, books typed by hand -->
+    <string name="network_failed">Controlla la connessione e riprova.</string>
+    <string name="action_save">Salva</string>
+    <string name="delete_body_personal">Il libro sparisce dal tuo catalogo, anche per chi lo vede condiviso.
+Non si può annullare.</string>
+    <string name="book_owner">Proprietario</string>
+    <string name="action_type_it">Inseriscilo a mano</string>
+    <string name="manual_title">Inserisci un libro</string>
+    <string name="manual_book_title">Titolo</string>
+    <string name="manual_authors">Autori</string>
+    <string name="manual_authors_body">Se sono più di uno, separali con una virgola</string>
+    <string name="manual_optional">Facoltativi</string>
+    <string name="manual_isbn_wrong">Controlla le cifre: non è un ISBN valido</string>
+    <string name="manual_year_wrong">Anni %1$d–%2$d</string>
+    <string name="manual_pages_wrong">Da 1 a 20.000</string>
+    <string name="profile_title">Crea il tuo profilo</string>
+    <string name="username_seen">Gli altri vedono solo questo</string>
+    <string name="username_short">Almeno 3 lettere</string>
+    <string name="username_letters">Solo lettere, senza numeri, spazi o simboli</string>
+    <string name="email_wrong">Controlla l’indirizzo: non è completo</string>
+    <string name="username_checking">Controllo se è libero…</string>
+    <string name="username_free">@%1$s è libero</string>
+    <string name="username_taken">@%1$s è già preso</string>
+    <string name="profile_email">Email (facoltativa)</string>
+    <string name="profile_email_body">Serve solo a rientrare se perdi la passkey</string>
+    <string name="profile_create">Crea con una passkey</string>
+    <string name="profile_creating">Un momento…</string>
+    <string name="profile_sign_in">Ho già un profilo</string>
+    <string name="profile_no_passkey">Nessuna passkey su questo telefono</string>
+    <string name="settings_theme_system">Chiaro o scuro, come il telefono</string>
+    <string name="settings_theme_light">Chiaro</string>
+    <string name="settings_theme_dark">Scuro</string>
+    <string name="settings_sharing">Cataloghi condivisi</string>
+    <string name="settings_sharing_body">Chi vede i tuoi libri e quali vedi tu</string>
+    <string name="settings_sign_out">Esci</string>
+    <string name="settings_sign_out_body">Rientri quando vuoi con la passkey</string>
+    <string name="sharing_given">Vedono i miei libri</string>
+    <string name="sharing_given_empty">Nessuno, per ora.</string>
+    <string name="sharing_received_empty">Nessuno ti ha ancora mostrato i suoi libri.</string>
+    <string name="sharing_stop">Interrompi</string>
+    <string name="sharing_remove">Togli</string>
+    <string name="share_start">Condividi i miei libri</string>
+    <string name="share_with">Con chi</string>
+    <string name="share_nobody">Nessuno si fa trovare con questo nome</string>
+    <string name="share_all">Tutto il catalogo</string>
+    <string name="share_pick">Solo alcuni libri</string>
+    <string name="share_action">Condividi</string>
+    <string name="share_all_with">Condividi tutto con @%1$s</string>
+    <string name="catalogs_title">Quali libri vuoi vedere?</string>
+    <string name="catalog_mine">I miei libri</string>
+    <string name="catalog_everyone">Tutti insieme</string>
+    <string name="catalog_everyone_body">I miei e quelli condivisi con me, in un solo elenco</string>
+    <string name="welcome_library">Continua come biblioteca</string>
+    <string name="welcome_library_body">Registri i libri nel catalogo pubblico, insieme al gestionale.</string>
+    <string name="welcome_personal">Continua come privato</string>
+    <string name="welcome_personal_body">I libri di casa o dell’ufficio, da mostrare a chi vuoi.</string>
+    <string name="settings_switch">Cambia profilo</string>
+    <string name="settings_switch_body">Biblioteca o privato, senza uscire da nessuno dei due</string>
+    <string name="settings_leave_library_body">Questo telefono non sarà più associato</string>
+    <string name="welcome_paired">Telefono associato</string>
+    <string name="leave_library_title">Uscire dalla biblioteca?</string>
+    <string name="leave_personal_title">Uscire dal profilo?</string>
+    <string name="leave_stay">Resta</string>
+    <string name="leave_library_body">I libri restano nel catalogo. Per rientrare servirà un nuovo codice QR dal gestionale.</string>
+    <string name="public_catalog">Catalogo pubblico</string>
+    <plurals name="share_some">
+        <item quantity="one">%d libro scelto</item>
+        <item quantity="many">%d libri scelti</item>
+        <item quantity="other">%d libri scelti</item>
+    </plurals>
+    <plurals name="share_some_with">
+        <item quantity="one">Condividi %1$d libro con @%2$s</item>
+        <item quantity="many">Condividi %1$d libri con @%2$s</item>
+        <item quantity="other">Condividi %1$d libri con @%2$s</item>
+    </plurals>
 </resources>

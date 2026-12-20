@@ -23,6 +23,8 @@ private val BOOK_YEAR: Pattern = Pattern.compile("(19|20)\\d\\d")
 fun MacrobenchmarkScope.library(books: Int) {
     val level = if (books == HUNDRED_THOUSAND) "DEBUG" else "INFO"
     device.executeShellCommand("setprop log.tag.Bookshelf100k $level")
+    // Straight to the library: the first page, which asks how Bookshelf is used, is not what is measured.
+    device.executeShellCommand("setprop log.tag.BookshelfLibrary DEBUG")
 }
 
 /**

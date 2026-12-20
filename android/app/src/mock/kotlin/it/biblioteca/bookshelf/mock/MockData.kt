@@ -137,13 +137,6 @@ internal val TITLE_PAGE_WORKS: List<SourceBook> = listOf(
     ),
 )
 
-/** Text the demo "title page" readings return, as ML Kit would: big lines, some noise. */
-internal val DEMO_TITLE_PAGES = listOf(
-    "DANTE ALIGHIERI LA DIVINA COMMEDIA con note",
-    "OMERO ODISSEA versione di",
-    "ALESSANDRO MANZONI I PROMESSI SPOSI storia milanese",
-)
-
 private val TITLE_START = listOf(
     "La casa", "Il giardino", "Le voci", "L'inverno", "Il silenzio", "La strada", "Il ritorno", "Le stagioni",
     "La memoria", "Il viaggio", "La notte", "Il fiume", "Le lettere", "Il segreto", "La luce", "Il sentiero",

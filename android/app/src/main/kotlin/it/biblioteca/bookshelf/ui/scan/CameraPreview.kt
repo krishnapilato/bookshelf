@@ -7,24 +7,55 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.google.android.gms.common.api.OptionalModuleApi
+import com.google.mlkit.vision.barcode.BarcodeScanner
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import it.biblioteca.bookshelf.R
 import it.biblioteca.bookshelf.scan.IsbnAnalyzer
 import it.biblioteca.bookshelf.scan.QrAnalyzer
+import it.biblioteca.bookshelf.scan.ScanWarmup
 import it.biblioteca.bookshelf.scan.TitlePageAnalyzer
+import it.biblioteca.bookshelf.scan.awaitScanModels
+import it.biblioteca.bookshelf.ui.theme.Motion
+import java.io.Closeable
 import java.util.concurrent.Executors
+import kotlinx.coroutines.awaitCancellation
 
 // The 640x480 default is too coarse for the thin bars of a book's EAN-13 and for small title-page text.
 private val ANALYSIS_RESOLUTION = Size(1920, 1080)
@@ -69,35 +100,38 @@ fun CameraPreview(
         controller.bindToLifecycle(lifecycleOwner)
         onDispose { controller.unbind() }
     }
-    DisposableEffect(controller, mode, analyzing) {
-        if (!analyzing) return@DisposableEffect onDispose {}
+    var preparing by remember { mutableStateOf(false) }
+    LaunchedEffect(controller, mode, analyzing) {
+        if (!analyzing) return@LaunchedEffect
         val executor = Executors.newSingleThreadExecutor()
-        val release: () -> Unit = when (mode) {
-            ScanMode.Barcode -> {
-                // Books carry EAN-13 only: other formats are not even looked for.
-                val scanner = BarcodeScanning.getClient(
-                    BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_EAN_13).build(),
-                )
-                controller.setImageAnalysisAnalyzer(executor, IsbnAnalyzer(scanner) { currentOnIsbn(it) })
-                scanner::close
-            }
-
-            ScanMode.TitlePage -> {
-                val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-                val analyzer = TitlePageAnalyzer(recognizer) { currentOnText(it) }
-                photo.analyzer = analyzer
-                controller.setImageAnalysisAnalyzer(executor, analyzer)
-                recognizer::close
-            }
+        // The barcode reader is kept for the life of the app, already warm (see ScanWarmup); the text one is rarer.
+        val reader: OptionalModuleApi = when (mode) {
+            ScanMode.Barcode -> ScanWarmup.isbnScanner
+            ScanMode.TitlePage -> TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         }
-        onDispose {
+        try {
+            awaitScanModels(context, reader) { preparing = true }
+            preparing = false
+            when (reader) {
+                is BarcodeScanner -> controller.setImageAnalysisAnalyzer(
+                    executor,
+                    IsbnAnalyzer(reader) { currentOnIsbn(it) },
+                )
+
+                is TextRecognizer -> TitlePageAnalyzer(reader) { currentOnText(it) }.also { analyzer ->
+                    photo.analyzer = analyzer
+                    controller.setImageAnalysisAnalyzer(executor, analyzer)
+                }
+            }
+            awaitCancellation()
+        } finally {
             controller.clearImageAnalysisAnalyzer()
             photo.analyzer = null
-            release()
+            if (reader !== ScanWarmup.isbnScanner) (reader as Closeable).close()
             executor.shutdown()
         }
     }
-    PreviewSurface(controller, modifier)
+    PreviewSurface(controller, preparing, modifier)
 }
 
 /** Camera reading QR codes only: the one-time code the back office shows to pair this phone. */
@@ -114,32 +148,66 @@ fun QrPreview(onQr: (String) -> Unit, modifier: Modifier = Modifier) {
     }
     DisposableEffect(controller, lifecycleOwner) {
         controller.bindToLifecycle(lifecycleOwner)
+        onDispose { controller.unbind() }
+    }
+    var preparing by remember { mutableStateOf(false) }
+    LaunchedEffect(controller) {
         val executor = Executors.newSingleThreadExecutor()
         val scanner = BarcodeScanning.getClient(
             BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build(),
         )
-        controller.setImageAnalysisAnalyzer(executor, QrAnalyzer(scanner) { currentOnQr(it) })
-        onDispose {
+        try {
+            awaitScanModels(context, scanner) { preparing = true }
+            preparing = false
+            controller.setImageAnalysisAnalyzer(executor, QrAnalyzer(scanner) { currentOnQr(it) })
+            awaitCancellation()
+        } finally {
             controller.clearImageAnalysisAnalyzer()
             scanner.close()
             executor.shutdown()
-            controller.unbind()
         }
     }
-    PreviewSurface(controller, modifier)
+    PreviewSurface(controller, preparing, modifier)
 }
 
+/** The camera picture; while the reading models are still arriving, a note over it says why nothing is read. */
 @Composable
-private fun PreviewSurface(controller: CameraController, modifier: Modifier = Modifier) {
-    AndroidView(
-        factory = { viewContext ->
-            PreviewView(viewContext).apply {
-                // TextureView, so the preview can grow out of the scan button with the rest of the screen.
-                implementationMode = PreviewView.ImplementationMode.COMPATIBLE
-                scaleType = PreviewView.ScaleType.FILL_CENTER
-                this.controller = controller
+private fun PreviewSurface(controller: CameraController, preparing: Boolean, modifier: Modifier = Modifier) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    // Black until the first real frame, then the picture fades in: never a frozen or half-drawn frame.
+    var streaming by remember { mutableStateOf(false) }
+    val shown by animateFloatAsState(if (streaming) 1f else 0f, Motion.effects(), label = "preview")
+    Box(modifier) {
+        AndroidView(
+            factory = { viewContext ->
+                PreviewView(viewContext).apply {
+                    // TextureView, so the preview can grow out of the scan button with the rest of the screen.
+                    implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                    scaleType = PreviewView.ScaleType.FILL_CENTER
+                    this.controller = controller
+                    previewStreamState.observe(lifecycleOwner) { streaming = it == PreviewView.StreamState.STREAMING }
+                }
+            },
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = shown },
+        )
+        AnimatedVisibility(
+            visible = preparing,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.Center).padding(32.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            ) {
+                Text(
+                    stringResource(R.string.scan_preparing),
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                )
             }
-        },
-        modifier = modifier,
-    )
+        }
+    }
 }

@@ -54,6 +54,7 @@ class ScreensTest : UiTest() {
         register = { done += "register ${it.title}" },
         undo = { done += "undo" },
         takePhoto = { done += "photo" },
+        typeIt = { done += "type" },
     )
 
     private fun showStep(step: ScanStep, mode: ScanMode = ScanMode.Barcode, saved: Book? = null) = show {
@@ -192,8 +193,10 @@ class ScreensTest : UiTest() {
             override val paired = MutableStateFlow(false)
 
             override suspend fun pair(qr: String) = PairResult.Paired
+
+            override fun forget() = Unit
         }
-        show { PairScreen(pairing) }
+        show { PairScreen(pairing, onBack = {}) }
         compose.onNodeWithText("Inquadra il codice QR").assertIsDisplayed()
         screenshot("associa")
     }

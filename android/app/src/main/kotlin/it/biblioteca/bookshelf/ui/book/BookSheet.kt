@@ -74,6 +74,7 @@ import it.biblioteca.bookshelf.ui.components.MiniSpine
 import it.biblioteca.bookshelf.ui.components.Placeholder
 import it.biblioteca.bookshelf.ui.components.StatusBadge
 import it.biblioteca.bookshelf.ui.components.rememberFeedback
+import it.biblioteca.bookshelf.ui.theme.LocalStatusColors
 import it.biblioteca.bookshelf.ui.theme.Motion
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -90,7 +91,8 @@ fun BookSheet(
     id: Long,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: BookViewModel = viewModel(key = "book-$id") { BookViewModel(AppGraph.proxy) },
+    personal: Boolean = false,
+    viewModel: BookViewModel = viewModel(key = "book-$personal-$id") { BookViewModel(AppGraph.proxy) },
 ) {
     val flow = remember(id) { AppGraph.catalog.book(id) }
     // Starts as "loading" (Unit), then the book or null when it is gone.
@@ -101,6 +103,7 @@ fun BookSheet(
     confirmDelete?.let { book ->
         DeleteDialog(
             title = book.title,
+            personal = personal,
             onDelete = {
                 confirmDelete = null
                 viewModel.delete(book)
@@ -181,10 +184,6 @@ internal fun BookCard(book: Any?, onDelete: (Book) -> Unit, modifier: Modifier =
 
 private val LOADING_HEIGHT = 420.dp
 
-/** Material's "error container" pair: a pale red with a dark red that reads well on it. */
-private val DELETE_CONTAINER = Color(0xFFF9DEDC)
-private val ON_DELETE_CONTAINER = Color(0xFF8C1D18)
-
 /**
  * "Elimina", after everything there is to read about the book: a red button as wide as the card, with its trash can and
  * its name, and it always asks first. The sheet closes by pulling it down, tapping outside it or going back, so no
@@ -193,10 +192,11 @@ private val ON_DELETE_CONTAINER = Color(0xFF8C1D18)
 @Composable
 private fun DeleteButton(onDelete: () -> Unit, busy: Boolean, modifier: Modifier = Modifier) {
     // A soft red, not the full one: clearly the dangerous button, without being the loudest thing on the card.
+    val status = LocalStatusColors.current
     Button(
         onClick = onDelete,
         enabled = !busy,
-        colors = ButtonDefaults.buttonColors(containerColor = DELETE_CONTAINER, contentColor = ON_DELETE_CONTAINER),
+        colors = ButtonDefaults.buttonColors(status.dangerContainer, status.onDangerContainer),
         contentPadding = PaddingValues(horizontal = 28.dp),
         modifier = modifier.heightIn(min = 56.dp),
     ) {
@@ -232,7 +232,12 @@ private fun BookDetails(book: Book, onDelete: () -> Unit, busy: Boolean) {
                     BookFacts(book)
                 }
             }
-            DeleteButton(onDelete, busy, Modifier.padding(top = 24.dp).fillMaxWidth())
+            // Someone else's books are only there to be looked at.
+            if (book.owner == null) {
+                DeleteButton(onDelete, busy, Modifier.padding(top = 24.dp).fillMaxWidth())
+            } else {
+                Spacer(Modifier.height(16.dp))
+            }
         }
     }
 }
@@ -356,11 +361,12 @@ private fun BookNumbers(book: Book, modifier: Modifier = Modifier) {
 @Composable
 private fun BookFactList(book: Book, modifier: Modifier = Modifier) {
     val completing = book.status == BookStatus.Completing
-    val facts = listOf(
+    val facts = listOfNotNull(
         stringResource(R.string.grouping_genre) to book.genre,
         stringResource(R.string.book_publisher) to book.publisher,
         stringResource(R.string.book_isbn) to (book.isbn ?: stringResource(R.string.book_no_isbn)),
         stringResource(R.string.book_added_on) to book.addedOn.format(DATE),
+        book.owner?.let { stringResource(R.string.book_owner) to "@$it" },
     )
     val sideBySide = LocalDensity.current.fontScale <= MAX_PAIRED_FONT_SCALE
     Surface(

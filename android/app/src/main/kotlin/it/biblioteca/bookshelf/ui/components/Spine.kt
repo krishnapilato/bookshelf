@@ -28,9 +28,9 @@ private val BottleCloth = Color(0xFF1F4D3A)
 private val BrickCloth = Color(0xFF9A3B26)
 
 /** Cloth and rule of a spine: the colors of the readers' site (`--spine-*` in its `material.css`). */
-private class SpineColors(val cloth: Color, val accent: Color)
+internal class SpineColors(val cloth: Color, val accent: Color)
 
-private fun SpineCloth.colors(): SpineColors = when (this) {
+internal fun SpineCloth.colors(): SpineColors = when (this) {
     SpineCloth.Navy -> SpineColors(NavyCloth, Gold)
     SpineCloth.Bottle -> SpineColors(BottleCloth, Gold)
     SpineCloth.Burgundy -> SpineColors(Color(0xFF5E1F2B), Gold)
@@ -59,10 +59,10 @@ val MiniSpinePlace = 16.dp
 
 /** The book standing on the shelf, in miniature, before its title in a row. Purely decorative. */
 @Composable
-fun MiniSpine(id: Long, title: String, modifier: Modifier = Modifier) {
+fun MiniSpine(id: Long, title: String, modifier: Modifier = Modifier, height: Dp = MiniHeight) {
     val style = remember(id, title) { spineStyle(id, title) }
     // A little thicker than on the site: on a phone, at arm's length, the real proportions are a thread.
-    MiniSpineBox(style.cloth.colors(), style, MiniHeight * (style.width / SPINE_UNITS) * MINI_THICKNESS, modifier)
+    MiniSpineBox(style.cloth.colors(), style, style.width, modifier, height)
 }
 
 /** A book that is not in the library yet: it gets its cloth when it is registered. */
@@ -72,18 +72,24 @@ fun UnboundSpine(modifier: Modifier = Modifier) {
     MiniSpineBox(
         colors = SpineColors(scheme.outlineVariant, scheme.onSurface),
         style = null,
-        width = MiniHeight * (UNBOUND_WIDTH / SPINE_UNITS) * MINI_THICKNESS,
+        units = UNBOUND_WIDTH,
         modifier = modifier,
     )
 }
 
 @Composable
-private fun MiniSpineBox(colors: SpineColors, style: SpineStyle?, width: Dp, modifier: Modifier = Modifier) {
-    Box(modifier.width(MiniSpinePlace), contentAlignment = Alignment.Center) {
+private fun MiniSpineBox(
+    colors: SpineColors,
+    style: SpineStyle?,
+    units: Float,
+    modifier: Modifier = Modifier,
+    height: Dp = MiniHeight,
+) {
+    Box(modifier.width(MiniSpinePlace * (height / MiniHeight)), contentAlignment = Alignment.Center) {
         Box(
             Modifier
-                .width(width)
-                .height(MiniHeight)
+                .width(height * (units / SPINE_UNITS) * MINI_THICKNESS)
+                .height(height)
                 .clip(RoundedCornerShape(2.dp))
                 .drawBehind {
                     drawRect(colors.cloth)

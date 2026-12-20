@@ -12,12 +12,12 @@ import it.biblioteca.bookshelf.ui.theme.LocalStatusColors
 
 /** Deleting cannot be undone: from the list or from the book's page, it always asks first. */
 @Composable
-fun DeleteDialog(title: String, onDelete: () -> Unit, onDismiss: () -> Unit) {
+fun DeleteDialog(title: String, personal: Boolean, onDelete: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
         title = { Text(stringResource(R.string.delete_title, title)) },
-        text = { Text(stringResource(R.string.delete_body)) },
+        text = { Text(stringResource(if (personal) R.string.delete_body_personal else R.string.delete_body)) },
         confirmButton = {
             TextButton(onClick = onDelete) {
                 Text(stringResource(R.string.action_delete), color = LocalStatusColors.current.danger)

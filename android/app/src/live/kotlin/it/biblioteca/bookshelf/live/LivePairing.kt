@@ -74,8 +74,11 @@ internal class LivePairing(context: Context) : Pairing {
         return PairResult.Paired
     }
 
-    /** The proxy no longer knows this phone (revoked in the back office): back to the pairing screen. */
-    fun forget() {
+    /**
+     * Asked in the settings, or the proxy no longer knows this phone (revoked in the back office).
+     * shortcut: the back office still lists a phone that left by itself, until someone revokes it there.
+     */
+    override fun forget() {
         prefs.edit { clear() }
         state.value = null
         pairedState.value = false

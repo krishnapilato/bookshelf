@@ -167,12 +167,13 @@ Due varianti, con la stessa interfaccia:
 | Parte                                  | Stato                                                                       |
 | -------------------------------------- | --------------------------------------------------------------------------- |
 | Interfaccia (lista, scansione, scheda) | ✅ Completa                                                                 |
-| Lettura di codice e frontespizio       | ✅ Vera, sul telefono (ML Kit)                                              |
+| Lettura di codice e frontespizio       | ✅ Vera, sul telefono (ML Kit, modelli da Google Play services)             |
 | Associazione con il QR del gestionale  | ✅ Una volta per telefono; una revoca riporta al QR in pochi secondi        |
 | Catalogo                               | ✅ Supabase, si aggiorna da solo (controllo ogni 3 secondi mentre è aperta) |
 | Ricerca nelle fonti e registrazione    | ✅ Tramite il proxy: Open Library e Google Books                            |
-| "Simula lettura"                       | ✅ Anche nella variante vera: un libro vero a caso, scelto dal proxy        |
 | Elimina                                | ✅ Swipe a destra o dalla scheda, con conferma (non si può annullare)       |
+| Inserimento a mano                     | ✅ Titolo e autori, il resto facoltativo; serve anche senza ISBN            |
+| Spazio dei privati                     | ⬜ Completo nella variante finta; il server è pronto ma non pubblicato      |
 | Lavoro offline (Room, WorkManager)     | ⬜ Da fare                                                                  |
 
 ## Provarla
@@ -191,8 +192,9 @@ adb install -r app/build/outputs/apk/live/preview/app-live-arm64-v8a-preview.apk
 ./gradlew :app:assembleMockDebug
 ```
 
-Nella schermata della fotocamera, **"Simula lettura"** in alto a destra fa provare tutto il percorso senza un
-libro in mano, anche sull'emulatore. La variante con dati finti non ha una build di release: non si può
+I modelli di lettura (codici a barre, testo) arrivano da Google Play services e non stanno nell'APK: un'installazione
+dal Play Store li scarica subito, una a mano alla prima apertura della fotocamera (serve la rete una volta). Senza
+Google Play services la fotocamera non legge. La variante con dati finti non ha una build di release: non si può
 pubblicare per errore.
 
 ## Qualità
@@ -260,7 +262,7 @@ app/src/
 │       ├── components/  Pulsanti grandi, stati, vibrazione e suono
 │       └── theme/   Colori, Roboto Flex, forme, movimento
 ├── main/baselineProfiles/  Codice da compilare già all'installazione (registrato, non scritto a mano)
-├── mock/            Catalogo e proxy finti, letture simulate
+├── mock/            Catalogo e proxy finti
 ├── test/            Unit test della logica
 └── testMock/        Test del catalogo finto, della scansione, dell'interfaccia e screenshot
 

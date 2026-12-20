@@ -1,11 +1,17 @@
 package it.biblioteca.bookshelf.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,6 +58,7 @@ fun BigButton(
 ) {
     Button(
         onClick = onClick,
+        shapes = ButtonDefaults.shapesFor(BIG_BUTTON_HEIGHT),
         enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
@@ -73,6 +80,7 @@ fun BigOutlinedButton(
 ) {
     OutlinedButton(
         onClick = onClick,
+        shapes = ButtonDefaults.shapesFor(BIG_BUTTON_HEIGHT),
         colors = colors,
         modifier = modifier
             .fillMaxWidth()
@@ -89,7 +97,13 @@ private fun RowScope.ButtonContent(text: String, @DrawableRes icon: Int?) {
         Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp))
         Box(Modifier.size(12.dp))
     }
-    Text(text, style = MaterialTheme.typography.labelLarge)
+    AnimatedContent(
+        text,
+        transitionSpec = {
+            (fadeIn() + slideInVertically { it / 2 }) togetherWith (fadeOut() + slideOutVertically { -it / 2 })
+        },
+        label = "button text",
+    ) { Text(it, style = MaterialTheme.typography.labelLarge) }
 }
 
 /** "Sto completando i dati" next to a book the server is still working on; nothing when it is ready. */

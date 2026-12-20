@@ -25,6 +25,8 @@ data class Book(
     val copies: Int,
     val status: BookStatus,
     val addedOn: LocalDate,
+    /** Whose book it is when someone shared it with me; null for mine and for a library's. */
+    val owner: String? = null,
 )
 
 /**
@@ -39,7 +41,12 @@ data class Candidate(
     val publisher: String?,
     val year: Int?,
     val copiesInLibrary: Int = 0,
+    /** Only when typed by hand: for a book the sources know, the server fills it in. */
+    val pages: Int? = null,
 )
+
+/** The key of a book nobody looked up: someone typed it. */
+const val TYPED_BY_HAND = "typed-by-hand"
 
 /** Result of registering a [Candidate]: what to show and what "Annulla" has to undo. */
 data class Registration(val bookId: Long, val addedCopy: Boolean)

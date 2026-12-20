@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only the window and the splash go dark; the launcher icon keeps the mark's own colors in both themes. -->
+    <color name="background">#FF111318</color>
+    <color name="splash_paper">#FF111318</color>
+    <color name="splash_ink">#FFE2E2E9</color>
+    <bool name="light_bars">false</bool>
+</resources>
