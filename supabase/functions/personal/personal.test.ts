@@ -88,7 +88,7 @@ before(async () => {
 	for (const name of readdirSync(MIGRATIONS).sort()) {
 		if (name === OURS) libraryBefore = (await db.query(LIBRARY)).rows;
 		await db.exec(migration(name));
-		if (name === OURS) libraryAfter = (await db.query(LIBRARY)).rows;
+		if (name.includes('spazio_privato')) libraryAfter = (await db.query(LIBRARY)).rows;
 	}
 	globalThis.fetch = async (url, init) => {
 		assert.equal(new Headers(init!.headers).get('apikey'), 'sb_secret_prova');
@@ -372,6 +372,32 @@ test('i libri: solo i propri, una copia in più per lo stesso ISBN, mai nel cata
 	assert.equal((await ask('DELETE', `books/${id}`, { token })).status, 204);
 	assert.deepEqual(await titles(token), []);
 	assert.equal((await db.query<{ n: number }>('select count(*)::int as n from public.books')).rows[0]!.n, 0);
+});
+
+test('un libro si corregge: solo il proprio, chi lo vede lo vede corretto, e non ne diventa due uguali', async () => {
+	const marta = await signUp('marta');
+	const luca = await signUp('luca');
+	const isbn = '9788804668299';
+	const id = await add(marta, 'Il barone ranpante', { isbn, publisher: 'Einaudi', genre: 'Narrativa' });
+	const other = await add(marta, 'Altro');
+	await ask('PUT', 'shares', { token: marta, body: { person: 'luca', books: [id] } });
+	const put = async (token: string, which: number, body: object) => {
+		const answer = await ask('PUT', `books/${which}`, { token, body });
+		return answer.body?.error ?? answer.status;
+	};
+
+	assert.equal(await put(marta, id, book('Il barone rampante', { isbn, year: 1957 })), 204);
+	const [seen] = (await space(luca)).books;
+	assert.deepEqual(
+		[seen.title, seen.year, seen.publisher, seen.genre, seen.copies],
+		['Il barone rampante', 1957, null, 'Narrativa', 1]
+	);
+
+	assert.equal(await put(luca, id, book('Mio')), 'not_found', 'chi lo vede condiviso non lo tocca');
+	assert.equal(await put(marta, other, book('Altro', { isbn })), 'same_isbn');
+	assert.equal(await put(marta, id, { authors: [] }), 'bad_request');
+	assert.equal(await put(marta, id, book('x', { year: 12 })), 'bad_request');
+	assert.deepEqual(await titles(marta), ['io: Il barone rampante', 'io: Altro']);
 });
 
 test('un catalogo si apre tutto o in parte, si guarda soltanto, e si richiude', async () => {

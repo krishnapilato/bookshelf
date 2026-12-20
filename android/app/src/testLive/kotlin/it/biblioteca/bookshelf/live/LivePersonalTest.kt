@@ -1,8 +1,10 @@
 package it.biblioteca.bookshelf.live
 
+import it.biblioteca.bookshelf.data.Candidate
 import it.biblioteca.bookshelf.data.Profile
 import it.biblioteca.bookshelf.data.Share
 import it.biblioteca.bookshelf.data.Showing
+import it.biblioteca.bookshelf.data.TYPED_BY_HAND
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -168,6 +170,21 @@ class LivePersonalTest {
         }
         assertEquals(listOf("Mio", 1980, null, 2), candidate.run { listOf(title, year, pages, copiesInLibrary) })
         assertEquals(9L, soon { personal.proxy.register(candidate) }.bookId)
+    }
+
+    @Test
+    fun aCorrectedBookIsSentWholeAndATakenIsbnIsAnAnswer() {
+        val personal = personal()
+        soon { personal.signIn() }
+        val data =
+            Candidate(TYPED_BY_HAND, isbn = null, title = "Mio", authors = listOf("A"), publisher = null, year = 1980)
+        assertTrue(soon { personal.edit(1, data) })
+        assertEquals(
+            """PUT /books/1 {"isbn":null,"title":"Mio","authors":["A"],"publisher":null,"year":1980,"pages":null}""",
+            asked.single { it.startsWith("PUT /books") },
+        )
+        answers["PUT /books/1"] = 409 to """{"error":"same_isbn"}"""
+        assertFalse(soon { personal.edit(1, data) })
     }
 
     @Test

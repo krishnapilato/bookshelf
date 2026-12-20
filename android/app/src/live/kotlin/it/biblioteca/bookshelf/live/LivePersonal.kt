@@ -310,6 +310,21 @@ internal class LivePersonal(
         mutableShowing.value = showing
     }
 
+    internal fun written(book: Candidate) = fields(
+        "isbn" to JsonPrimitive(book.isbn),
+        "title" to JsonPrimitive(book.title),
+        "authors" to json.encodeToJsonElement(book.authors),
+        "publisher" to JsonPrimitive(book.publisher),
+        "year" to JsonPrimitive(book.year),
+        "pages" to JsonPrimitive(book.pages),
+    )
+
+    override suspend fun edit(bookId: Long, data: Candidate): Boolean {
+        val answer = call("PUT", "books/$bookId", written(data), allowed = CONFLICT)
+        if (answer.ok) read()
+        return answer.ok
+    }
+
     override val proxy: Proxy = object : Proxy {
         /** Nothing to wake up: the splash already waits for the books. */
         override suspend fun ping() = Unit
@@ -324,15 +339,7 @@ internal class LivePersonal(
         }
 
         override suspend fun register(candidate: Candidate): Registration {
-            val body = fields(
-                "isbn" to JsonPrimitive(candidate.isbn),
-                "title" to JsonPrimitive(candidate.title),
-                "authors" to json.encodeToJsonElement(candidate.authors),
-                "publisher" to JsonPrimitive(candidate.publisher),
-                "year" to JsonPrimitive(candidate.year),
-                "pages" to JsonPrimitive(candidate.pages),
-            )
-            val added = decode<Added>(call("POST", "books", body).body)
+            val added = decode<Added>(call("POST", "books", written(candidate)).body)
             read()
             return Registration(added.bookId, added.addedCopy)
         }

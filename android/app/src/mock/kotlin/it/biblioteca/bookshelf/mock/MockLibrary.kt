@@ -142,6 +142,27 @@ class MockLibrary(
         withContext(worker) { change { list -> list.filterNot { it.book.id == bookId } } }
     }
 
+    /** Only for a private person's books: false when another one already has that ISBN. */
+    suspend fun edit(bookId: Long, data: Candidate): Boolean {
+        delay(latencyMs)
+        return withContext(worker) {
+            val taken = data.isbn != null && snapshot().any { it.book.isbn == data.isbn && it.book.id != bookId }
+            if (!taken) {
+                replace(bookId) {
+                    it.copy(
+                        isbn = data.isbn,
+                        title = data.title,
+                        authors = data.authors,
+                        publisher = data.publisher,
+                        year = data.year,
+                        pages = data.pages,
+                    )
+                }
+            }
+            !taken
+        }
+    }
+
     /** What the server does after saving: fills in the rest from the sources and marks the book. */
     private suspend fun complete(id: Long, candidate: Candidate) {
         delay(completeAfterMs)

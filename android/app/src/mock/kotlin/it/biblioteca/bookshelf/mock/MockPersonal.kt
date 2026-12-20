@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import it.biblioteca.bookshelf.data.Book
 import it.biblioteca.bookshelf.data.BookStatus
+import it.biblioteca.bookshelf.data.Candidate
 import it.biblioteca.bookshelf.data.Catalog
 import it.biblioteca.bookshelf.data.CatalogView
 import it.biblioteca.bookshelf.data.Personal
@@ -67,6 +68,8 @@ class MockPersonal(
     private val library = MockLibrary(scope, size = 18, latencyMs = latencyMs, worker = worker)
     override val mine: Catalog = library
     override val proxy: Proxy = library
+
+    override suspend fun edit(bookId: Long, data: Candidate): Boolean = library.edit(bookId, data)
 
     private val mutableProfile = MutableStateFlow(stored())
     override val profile: StateFlow<Profile?> = mutableProfile.asStateFlow()

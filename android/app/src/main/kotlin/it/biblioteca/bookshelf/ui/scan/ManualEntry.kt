@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import it.biblioteca.bookshelf.R
+import it.biblioteca.bookshelf.data.Book
 import it.biblioteca.bookshelf.data.Candidate
 import it.biblioteca.bookshelf.data.YEARS
 import it.biblioteca.bookshelf.data.typedBook
@@ -32,27 +33,38 @@ import it.biblioteca.bookshelf.ui.components.SettingsPage
 
 /**
  * A book typed by hand, for when neither the code nor the cover help. Only the title is needed; [isbn] is already
- * there when it was read but no source knew it.
+ * there when it was read but no source knew it. With a [book], it is that one being corrected.
  */
 @Composable
-internal fun ManualEntry(isbn: String?, onClose: () -> Unit, onSave: (Candidate) -> Unit) {
-    var title by rememberSaveable { mutableStateOf("") }
-    var authors by rememberSaveable { mutableStateOf("") }
-    var publisher by rememberSaveable { mutableStateOf("") }
-    var year by rememberSaveable { mutableStateOf("") }
-    var pages by rememberSaveable { mutableStateOf("") }
-    var code by rememberSaveable { mutableStateOf(isbn.orEmpty()) }
+internal fun ManualEntry(isbn: String?, onClose: () -> Unit, onSave: (Candidate) -> Unit, book: Book? = null) {
+    val writtenAuthors = book?.authors.orEmpty().joinToString(", ")
+    var title by rememberSaveable { mutableStateOf(book?.title.orEmpty()) }
+    var authors by rememberSaveable { mutableStateOf(writtenAuthors) }
+    var publisher by rememberSaveable { mutableStateOf(book?.publisher.orEmpty()) }
+    var year by rememberSaveable { mutableStateOf(book?.year?.toString().orEmpty()) }
+    var pages by rememberSaveable { mutableStateOf(book?.pages?.toString().orEmpty()) }
+    var code by rememberSaveable { mutableStateOf((book?.isbn ?: isbn).orEmpty()) }
     BackHandler(onBack = onClose)
 
-    val book = typedBook(title, authors, publisher, year, pages, code)
+    val typed = typedBook(title, authors, publisher, year, pages, code)
+    // Left as they were, authors stay exactly so: a name can have a comma of its own ("King, Jr.").
+    val candidate = typed.candidate?.let {
+        if (book != null &&
+            authors == writtenAuthors
+        ) {
+            it.copy(authors = book.authors)
+        } else {
+            it
+        }
+    }
     SettingsPage(
-        stringResource(R.string.manual_title),
+        stringResource(if (book == null) R.string.manual_title else R.string.edit_title),
         onClose,
         footer = {
             BigButton(
-                stringResource(R.string.action_register),
-                onClick = { book.candidate?.let(onSave) },
-                enabled = book.candidate != null,
+                stringResource(if (book == null) R.string.action_register else R.string.action_save),
+                onClick = { candidate?.let(onSave) },
+                enabled = candidate != null,
                 icon = R.drawable.ic_check,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
             )
@@ -89,9 +101,9 @@ internal fun ManualEntry(isbn: String?, onClose: () -> Unit, onSave: (Candidate)
                     stringResource(R.string.book_year),
                     Modifier.weight(1f),
                     keyboard = KeyboardType.Number,
-                    wrong = book.wrongYear,
+                    wrong = typed.wrongYear,
                     hint = stringResource(R.string.manual_year_wrong, YEARS.first, YEARS.last)
-                        .takeIf { book.wrongYear },
+                        .takeIf { typed.wrongYear },
                 )
                 Field(
                     pages,
@@ -99,8 +111,8 @@ internal fun ManualEntry(isbn: String?, onClose: () -> Unit, onSave: (Candidate)
                     stringResource(R.string.book_pages),
                     Modifier.weight(1f),
                     keyboard = KeyboardType.Number,
-                    wrong = book.wrongPages,
-                    hint = stringResource(R.string.manual_pages_wrong).takeIf { book.wrongPages },
+                    wrong = typed.wrongPages,
+                    hint = stringResource(R.string.manual_pages_wrong).takeIf { typed.wrongPages },
                 )
             }
             Field(
@@ -109,8 +121,8 @@ internal fun ManualEntry(isbn: String?, onClose: () -> Unit, onSave: (Candidate)
                 stringResource(R.string.book_isbn),
                 // Not the number pad: the old ten-digit codes can end with an X.
                 keyboard = KeyboardType.Ascii,
-                wrong = book.wrongIsbn,
-                hint = stringResource(R.string.manual_isbn_wrong).takeIf { book.wrongIsbn },
+                wrong = typed.wrongIsbn,
+                hint = stringResource(R.string.manual_isbn_wrong).takeIf { typed.wrongIsbn },
                 last = true,
             )
         }

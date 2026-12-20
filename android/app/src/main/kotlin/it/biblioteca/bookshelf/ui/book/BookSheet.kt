@@ -1,5 +1,6 @@
 package it.biblioteca.bookshelf.ui.book
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -24,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -83,7 +85,7 @@ private val DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy",
 
 /**
  * A book's card, in a sheet over the list it was opened from: as tall as what it says, never more than most of the
- * screen. Its data are corrected by the librarian in the back office.
+ * screen. A library's data are corrected in the back office; a private person's own books with [onEdit].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,6 +94,7 @@ fun BookSheet(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     personal: Boolean = false,
+    onEdit: ((Book) -> Unit)? = null,
     viewModel: BookViewModel = viewModel(key = "book-$personal-$id") { BookViewModel(AppGraph.proxy) },
 ) {
     val flow = remember(id) { AppGraph.catalog.book(id) }
@@ -153,7 +156,7 @@ fun BookSheet(
     ) {
         val tallest = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
         Box(Modifier.heightIn(max = tallest * SHEET_MAX_HEIGHT)) {
-            BookCard(deleting ?: loaded, onDelete = { confirmDelete = it }, busy = busy)
+            BookCard(deleting ?: loaded, onDelete = { confirmDelete = it }, busy = busy, onEdit = onEdit)
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(8.dp))
         }
     }
@@ -165,11 +168,19 @@ private const val SHEET_MAX_HEIGHT = 0.8f
 
 /** [book] is the book, null when it is gone, anything else while it loads. */
 @Composable
-internal fun BookCard(book: Any?, onDelete: (Book) -> Unit, modifier: Modifier = Modifier, busy: Boolean = false) {
+internal fun BookCard(
+    book: Any?,
+    onDelete: (Book) -> Unit,
+    modifier: Modifier = Modifier,
+    busy: Boolean = false,
+    onEdit: ((Book) -> Unit)? = null,
+) {
     // Right below the drag handle: no buttons up here, the card starts with the book.
     Column(modifier.fillMaxWidth().padding(top = 16.dp)) {
         when (book) {
-            is Book -> BookDetails(book, onDelete = { onDelete(book) }, busy = busy)
+            is Book -> BookDetails(book, onDelete = {
+                onDelete(book)
+            }, busy = busy, onEdit = onEdit?.let { { it(book) } })
 
             null -> Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.book_gone_title), style = MaterialTheme.typography.headlineSmall)
@@ -185,24 +196,28 @@ internal fun BookCard(book: Any?, onDelete: (Book) -> Unit, modifier: Modifier =
 private val LOADING_HEIGHT = 420.dp
 
 /**
- * "Elimina", after everything there is to read about the book: a red button as wide as the card, with its trash can and
- * its name, and it always asks first. The sheet closes by pulling it down, tapping outside it or going back, so no
- * close button.
+ * What can be done with the book, after everything there is to read about it: as wide as the card, with its icon and its
+ * name. The sheet closes by pulling it down, tapping outside it or going back, so no close button.
  */
 @Composable
-private fun DeleteButton(onDelete: () -> Unit, busy: Boolean, modifier: Modifier = Modifier) {
-    // A soft red, not the full one: clearly the dangerous button, without being the loudest thing on the card.
-    val status = LocalStatusColors.current
+private fun CardButton(
+    label: String,
+    @DrawableRes icon: Int,
+    colors: ButtonColors,
+    onClick: () -> Unit,
+    busy: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Button(
-        onClick = onDelete,
+        onClick = onClick,
         enabled = !busy,
-        colors = ButtonDefaults.buttonColors(status.dangerContainer, status.onDangerContainer),
+        colors = colors,
         contentPadding = PaddingValues(horizontal = 28.dp),
-        modifier = modifier.heightIn(min = 56.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) {
-        Icon(painterResource(R.drawable.ic_delete), contentDescription = null, modifier = Modifier.size(20.dp))
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
         Text(
-            stringResource(R.string.action_delete),
+            label,
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.padding(start = 8.dp),
         )
@@ -214,7 +229,7 @@ private fun DeleteButton(onDelete: () -> Unit, busy: Boolean, modifier: Modifier
  * comes last, so with large text it shows only once the facts have been scrolled past.
  */
 @Composable
-private fun BookDetails(book: Book, onDelete: () -> Unit, busy: Boolean) {
+private fun BookDetails(book: Book, onDelete: () -> Unit, busy: Boolean, onEdit: (() -> Unit)?) {
     BoxWithConstraints(Modifier.verticalScroll(rememberScrollState())) {
         val twoColumns = maxWidth >= TWO_COLUMNS_FROM
         Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)) {
@@ -234,7 +249,26 @@ private fun BookDetails(book: Book, onDelete: () -> Unit, busy: Boolean) {
             }
             // Someone else's books are only there to be looked at.
             if (book.owner == null) {
-                DeleteButton(onDelete, busy, Modifier.padding(top = 24.dp).fillMaxWidth())
+                Spacer(Modifier.height(24.dp))
+                if (onEdit != null) {
+                    CardButton(
+                        stringResource(R.string.action_edit),
+                        R.drawable.ic_edit,
+                        ButtonDefaults.filledTonalButtonColors(),
+                        onEdit,
+                        busy,
+                        Modifier.padding(bottom = 8.dp),
+                    )
+                }
+                // A soft red, not the full one: clearly the dangerous button, without being the loudest thing here.
+                val status = LocalStatusColors.current
+                CardButton(
+                    stringResource(R.string.action_delete),
+                    R.drawable.ic_delete,
+                    ButtonDefaults.buttonColors(status.dangerContainer, status.onDangerContainer),
+                    onDelete,
+                    busy,
+                )
             } else {
                 Spacer(Modifier.height(16.dp))
             }

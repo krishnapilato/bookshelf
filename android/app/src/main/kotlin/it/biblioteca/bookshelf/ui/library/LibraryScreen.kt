@@ -1043,7 +1043,10 @@ private fun BookRow(book: Book, onClick: () -> Unit, modifier: Modifier = Modifi
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        // Someone else's are grey: there to be looked at, not changed.
+        color = with(MaterialTheme.colorScheme) {
+            if (book.owner == null) surfaceContainerLowest else surfaceContainerHighest
+        },
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(

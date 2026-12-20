@@ -95,7 +95,7 @@ licenza.
 Pubblicato il 20 dicembre 2026, separato dalla biblioteca:
 
 - **Database e funzione** nel progetto Supabase `bookshelf-privati`: solo
-  [la migrazione dei privati](../supabase/migrations/20261220120000_spazio_privato.sql) e
+  le migrazioni `*_spazio_privato*` ([la prima](../supabase/migrations/20261220120000_spazio_privato.sql)) e
   [la funzione](../supabase/functions/personal/personal.ts). Le altre migrazioni sono della biblioteca e lì non vanno.
 - **Sito delle passkey** `bookshelf-io.vercel.app`, dalla cartella [passkey/](../passkey). Il nome non si cambia più: le
   passkey esistenti smetterebbero di valere.

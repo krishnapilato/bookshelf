@@ -23,14 +23,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import it.biblioteca.bookshelf.AppGraph
 import it.biblioteca.bookshelf.data.Choices
 import it.biblioteca.bookshelf.data.Personal
 import it.biblioteca.bookshelf.data.SpaceKind
 import it.biblioteca.bookshelf.ui.book.BookSheet
+import it.biblioteca.bookshelf.ui.book.EditScreen
 import it.biblioteca.bookshelf.ui.library.LibraryScreen
 import it.biblioteca.bookshelf.ui.pair.PairScreen
 import it.biblioteca.bookshelf.ui.profile.ProfileScreen
@@ -48,6 +51,9 @@ private data object LibraryRoute
 
 @Serializable
 private data object ScanRoute
+
+@Serializable
+private data class EditRoute(val id: Long)
 
 @Serializable
 private data object SettingsRoute
@@ -214,6 +220,18 @@ private fun Books(
                 )
             }
             if (personal != null) {
+                screen<EditRoute>(this@SharedTransitionLayout) { entry ->
+                    val id = entry.toRoute<EditRoute>().id
+                    EditScreen(
+                        id,
+                        personal,
+                        // Back to the book's card, which shows what changed.
+                        onClose = {
+                            navController.popBackStack<EditRoute>(inclusive = true)
+                            openBook = id
+                        },
+                    )
+                }
                 screen<SharingRoute>(this@SharedTransitionLayout) {
                     SharingScreen(
                         personal,
@@ -241,17 +259,29 @@ private fun Books(
             }
         }
     }
-    openBook?.let { id -> BookSheet(id, onClose = { openBook = null }, personal = personal != null) }
+    openBook?.let { id ->
+        BookSheet(
+            id,
+            onClose = { openBook = null },
+            personal = personal != null,
+            onEdit = personal?.let {
+                { book ->
+                    openBook = null
+                    navController.navigate(EditRoute(book.id)) { launchSingleTop = true }
+                }
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.screen(
     transition: SharedTransitionScope,
-    crossinline content: @Composable () -> Unit,
+    crossinline content: @Composable (NavBackStackEntry) -> Unit,
 ) {
-    composable<T> {
+    composable<T> { entry ->
         CompositionLocalProvider(LocalSharedScopes provides SharedScopes(transition, this)) {
-            content()
+            content(entry)
         }
     }
 }

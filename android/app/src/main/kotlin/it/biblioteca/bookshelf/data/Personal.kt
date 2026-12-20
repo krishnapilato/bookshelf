@@ -75,6 +75,9 @@ interface Personal {
 
     /** Finds books and writes mine, never anyone else's. */
     val proxy: Proxy
+
+    /** Corrects one of my books; false when another of mine already has that ISBN. */
+    suspend fun edit(bookId: Long, data: Candidate): Boolean
 }
 
 private val USERNAME = Regex("[a-z]{3,20}")

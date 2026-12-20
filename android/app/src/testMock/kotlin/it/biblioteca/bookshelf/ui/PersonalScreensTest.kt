@@ -1,5 +1,8 @@
 package it.biblioteca.bookshelf.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -21,8 +24,13 @@ import androidx.compose.ui.test.swipeUp
 import it.biblioteca.bookshelf.data.Candidate
 import it.biblioteca.bookshelf.data.Choices
 import it.biblioteca.bookshelf.data.Profile
+import it.biblioteca.bookshelf.data.Showing
 import it.biblioteca.bookshelf.data.SpaceKind
 import it.biblioteca.bookshelf.mock.MockPersonal
+import it.biblioteca.bookshelf.ui.book.BookCard
+import it.biblioteca.bookshelf.ui.book.EditScreen
+import it.biblioteca.bookshelf.ui.library.LibraryScreen
+import it.biblioteca.bookshelf.ui.library.LibraryViewModel
 import it.biblioteca.bookshelf.ui.profile.ProfileScreen
 import it.biblioteca.bookshelf.ui.scan.ManualEntry
 import it.biblioteca.bookshelf.ui.settings.SettingsScreen
@@ -30,6 +38,8 @@ import it.biblioteca.bookshelf.ui.share.ShareScreen
 import it.biblioteca.bookshelf.ui.welcome.WelcomeScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -131,6 +141,57 @@ class PersonalScreensTest : UiTest() {
         compose.onNodeWithText("Anno").performTextReplacement("1998")
         compose.onNodeWithText("Registra libro").assertIsEnabled().performClick()
         assertEquals(listOf("Ricette di casa" to 1998), saved.map { it.title to it.year })
+    }
+
+    @Test
+    fun aBookOfMineIsCorrectedAndTheOneOfOthersIsOnlyLookedAt() {
+        val mine = runBlocking { personal.mine.book(18).filterNotNull().first() }
+        var closed = false
+        show { EditScreen(mine.id, personal, onClose = { closed = true }) }
+        screenshot("modifica")
+        compose.onNodeWithText("Titolo").performTextReplacement("Un altro titolo")
+        compose.onNodeWithText("Salva").performClick()
+        compose.waitUntil { closed }
+        // Everything that was not touched is still there.
+        assertEquals(mine.copy(title = "Un altro titolo"), runBlocking { personal.mine.book(mine.id).first() })
+    }
+
+    @Test
+    fun onlyMyBooksCanBeEdited() {
+        val mine = runBlocking { personal.mine.book(18).filterNotNull().first() }
+        var shown by mutableStateOf(mine)
+        val edited = mutableListOf<Long>()
+        show { BookCard(shown, onDelete = {}, onEdit = { edited += it.id }) }
+        screenshot("scheda-privato")
+        compose.onNodeWithText("Modifica").performClick()
+        assertEquals(listOf(18L), edited)
+        shown = mine.copy(owner = "martino")
+        compose.onNodeWithText("Modifica").assertDoesNotExist()
+        compose.onNodeWithText("Elimina").assertDoesNotExist()
+    }
+
+    @Test
+    fun theBooksOfOthersAreGrey() {
+        personal.show(Showing.Everyone)
+        showEveryone()
+        screenshot("lista-condivisa")
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun theBooksOfOthersAreGreyInTheDarkToo() {
+        personal.show(Showing.Everyone)
+        showEveryone()
+        screenshot("lista-condivisa-scuro")
+    }
+
+    private fun showEveryone() {
+        val viewModel = LibraryViewModel(personal.catalog, personal.proxy)
+        show { LibraryScreen(onScan = {}, onOpenBook = {}, viewModel = viewModel, personal = personal) }
+        compose.waitUntil(timeoutMillis = 30_000) {
+            compose.onAllNodes(hasText("@martalegge")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.waitForIdle()
     }
 
     @Test

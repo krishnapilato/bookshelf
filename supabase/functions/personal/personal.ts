@@ -205,6 +205,8 @@ export function personal({ rpc, site, origins }: Settings): (request: Request) =
 				return { people: await rpc<string[]>('personal_find', { ...mine, p_starts: id }) };
 			case 'POST books':
 				return rpc<object>('personal_add_book', { ...mine, p_book: await read(request) });
+			case 'PUT books':
+				return rpc<boolean>('personal_edit_book', { ...mine, p_book: id, p_data: await read(request) });
 			case 'DELETE books':
 				return rpc<boolean>('personal_undo', { ...mine, p_book: id, p_added_copy: false });
 			case 'POST undo': {
@@ -242,6 +244,8 @@ export function personal({ rpc, site, origins }: Settings): (request: Request) =
 			if (error instanceof URIError) return fail(400, 'bad_request');
 			const code = String((error as { code?: unknown }).code);
 			if (code === '54000') return fail(409, 'too_many');
+			// L'ISBN scritto correggendo un libro è già di un altro suo libro.
+			if (code === '23505') return fail(409, 'same_isbn');
 			// Dati che il database non accetta: tipo sbagliato (22…), campo mancante o fuori dalle regole.
 			if (/^22|^23502$|^23514$/.test(code)) return fail(400, 'bad_request');
 			console.error('richiesta non riuscita', error);

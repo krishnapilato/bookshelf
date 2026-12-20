@@ -167,6 +167,9 @@ This can’t be undone.</string>
 This cannot be undone.</string>
     <string name="book_owner">Owner</string>
     <string name="action_type_it">Enter it by hand</string>
+    <string name="action_edit">Edit</string>
+    <string name="edit_title">Edit the book</string>
+    <string name="edit_same_isbn">You already have another book with this ISBN.</string>
     <string name="manual_title">Enter a book</string>
     <string name="manual_book_title">Title</string>
     <string name="manual_authors">Authors</string>

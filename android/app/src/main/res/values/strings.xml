@@ -180,6 +180,9 @@ Non si può annullare.</string>
 Non si può annullare.</string>
     <string name="book_owner">Proprietario</string>
     <string name="action_type_it">Inseriscilo a mano</string>
+    <string name="action_edit">Modifica</string>
+    <string name="edit_title">Modifica il libro</string>
+    <string name="edit_same_isbn">Hai già un altro libro con questo ISBN.</string>
     <string name="manual_title">Inserisci un libro</string>
     <string name="manual_book_title">Titolo</string>
     <string name="manual_authors">Autori</string>
