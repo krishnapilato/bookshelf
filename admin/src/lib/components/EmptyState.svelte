@@ -8,7 +8,7 @@
 </script>
 
 {#snippet message()}
-	<div class="empty-state enter" class:large style:--i={2}>
+	<div class={['empty-state enter', { large }]} style:--i={2}>
 		{#if catalogEmpty}
 			<!-- Lo scaffale si riempie da solo mentre l'app registra i libri. -->
 			<span class="empty-icon"><Shelves aria-hidden="true" /></span>

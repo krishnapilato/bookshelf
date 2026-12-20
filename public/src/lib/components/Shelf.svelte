@@ -314,7 +314,7 @@
 		<div class="row" bind:this={row}>
 			<Caption of={caption} hidden={away.length > 0} />
 
-			<div class="books" data-part="books" class:in-3d={rendered3d} class:arriving class:waiting>
+			<div class={['books', { 'in-3d': rendered3d, arriving, waiting }]} data-part="books">
 				{#each items as { book, spine } (book.id)}
 					<Book
 						as="button"
@@ -367,7 +367,7 @@
 		/>
 	{/if}
 
-	<div class="plank" class:in-3d={plank3d} data-part="plank" bind:this={plank} aria-hidden="true">
+	<div class={['plank', { 'in-3d': plank3d }]} data-part="plank" bind:this={plank} aria-hidden="true">
 		<Plank3D
 			ondrawn={() => {
 				plank3d = true;

@@ -157,18 +157,17 @@
 		<Tune aria-hidden="true" />
 		Filtri
 		{#if count > 0}<span class="badge" aria-hidden="true">{count}</span>{/if}
-		<span class="arrow" class:flipped={open}><ArrowDown aria-hidden="true" /></span>
+		<span class={['arrow', { flipped: open }]}><ArrowDown aria-hidden="true" /></span>
 	</button>
 
 	<span
-		class="menu menu-surface"
-		class:open
+		class={['menu menu-surface', { open }]}
 		role="menu"
 		aria-label="Filtri"
 		style:height="{menuHeight}px"
 		inert={!open}
 	>
-		<span class="track" class:showing-options={openKey !== null} bind:this={track}>
+		<span class={['track', { 'showing-options': openKey !== null }]} bind:this={track}>
 			<span class="pane" inert={openKey !== null}>
 				{#each KEYS as key (key)}
 					<button
@@ -181,7 +180,7 @@
 					>
 						<span class="text">
 							<span class="label">{TITLE[key]}</span>
-							<span class="value" class:set={isSet(key)}>{valueOf(key)}</span>
+							<span class={['value', { set: isSet(key) }]}>{valueOf(key)}</span>
 						</span>
 						<Next aria-hidden="true" />
 					</button>
@@ -210,8 +209,7 @@
 						type="button"
 						role="menuitemradio"
 						aria-checked={criteria.letter === null}
-						class="menu-item option"
-						class:selected={criteria.letter === null}
+						class={['menu-item option', { selected: criteria.letter === null }]}
 						onclick={() => {
 							apply({ letter: null });
 						}}
@@ -226,8 +224,7 @@
 								role="menuitemradio"
 								aria-checked={criteria.letter === letter}
 								aria-label="Autori con il cognome in {letter}"
-								class="letter"
-								class:selected={criteria.letter === letter}
+								class={['letter', { selected: criteria.letter === letter }]}
 								disabled={!letters.includes(letter)}
 								onclick={() => {
 									apply({ letter });
@@ -243,8 +240,7 @@
 							type="button"
 							role="menuitemradio"
 							aria-checked={option.selected}
-							class="menu-item option"
-							class:selected={option.selected}
+							class={['menu-item option', { selected: option.selected }]}
 							onclick={() => {
 								apply(option.changes);
 							}}

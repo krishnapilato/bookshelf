@@ -9,9 +9,7 @@
 
 <span class="place" aria-hidden="true">
 	<span
-		class="spine"
-		class:band={spine.band}
-		class:rule={spine.rule}
+		class={['spine', { band: spine.band, rule: spine.rule }]}
 		style:--thickness={spine.width}
 		style:--cloth={spine.cloth}
 		style:--accent={spine.accent}

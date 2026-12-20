@@ -195,8 +195,48 @@ internal fun BookCard(
 
 private val LOADING_HEIGHT = 420.dp
 
+/** "Modifica", for one's own books, and "Elimina": side by side, or one above the other with large text. */
+@Composable
+private fun BookActions(onEdit: (() -> Unit)?, onDelete: () -> Unit, busy: Boolean, modifier: Modifier = Modifier) {
+    val edit = @Composable { place: Modifier ->
+        if (onEdit != null) {
+            CardButton(
+                stringResource(R.string.action_edit),
+                R.drawable.ic_edit,
+                ButtonDefaults.filledTonalButtonColors(),
+                onEdit,
+                busy,
+                place,
+            )
+        }
+    }
+    val delete = @Composable { place: Modifier ->
+        // A soft red, not the full one: clearly the dangerous button, without being the loudest thing here.
+        val status = LocalStatusColors.current
+        CardButton(
+            stringResource(R.string.action_delete),
+            R.drawable.ic_delete,
+            ButtonDefaults.buttonColors(status.dangerContainer, status.onDangerContainer),
+            onDelete,
+            busy,
+            place,
+        )
+    }
+    if (onEdit != null && LocalDensity.current.fontScale <= MAX_PAIRED_FONT_SCALE) {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            edit(Modifier.weight(1f))
+            delete(Modifier.weight(1f))
+        }
+    } else {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            edit(Modifier)
+            delete(Modifier)
+        }
+    }
+}
+
 /**
- * What can be done with the book, after everything there is to read about it: as wide as the card, with its icon and its
+ * What can be done with the book, after everything there is to read about it, with its icon and its
  * name. The sheet closes by pulling it down, tapping outside it or going back, so no close button.
  */
 @Composable
@@ -249,26 +289,7 @@ private fun BookDetails(book: Book, onDelete: () -> Unit, busy: Boolean, onEdit:
             }
             // Someone else's books are only there to be looked at.
             if (book.owner == null) {
-                Spacer(Modifier.height(24.dp))
-                if (onEdit != null) {
-                    CardButton(
-                        stringResource(R.string.action_edit),
-                        R.drawable.ic_edit,
-                        ButtonDefaults.filledTonalButtonColors(),
-                        onEdit,
-                        busy,
-                        Modifier.padding(bottom = 8.dp),
-                    )
-                }
-                // A soft red, not the full one: clearly the dangerous button, without being the loudest thing here.
-                val status = LocalStatusColors.current
-                CardButton(
-                    stringResource(R.string.action_delete),
-                    R.drawable.ic_delete,
-                    ButtonDefaults.buttonColors(status.dangerContainer, status.onDangerContainer),
-                    onDelete,
-                    busy,
-                )
+                BookActions(onEdit, onDelete, busy, Modifier.padding(top = 24.dp))
             } else {
                 Spacer(Modifier.height(16.dp))
             }

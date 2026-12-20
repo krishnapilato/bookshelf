@@ -212,8 +212,7 @@
 		bind:this={button}
 		type="button"
 		id="{id}-button"
-		class="select"
-		class:empty={value === ''}
+		class={['select', { empty: value === '' }]}
 		aria-labelledby="{id}-label {id}-button"
 		aria-haspopup="menu"
 		aria-expanded={open}

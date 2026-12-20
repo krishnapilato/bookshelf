@@ -6,6 +6,7 @@
 	import { untrack } from 'svelte';
 	import { scale } from 'svelte/transition';
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import Check from '~icons/material-symbols/check-rounded';
 	import { spatial } from '#lib/motion.ts';
 	import { PROXY_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '$app/env/public';
@@ -102,7 +103,7 @@
 								</span>
 							</span>
 							{#if revoking === device.id}
-								<form method="POST" action={action('revoca')} use:enhance>
+								<form method="POST" action={action('revoca')} {@attach fromAction(enhance)}>
 									<input type="hidden" name="device" value={device.id} />
 									<button type="submit" class="btn filled remove">Revoca</button>
 								</form>
@@ -122,13 +123,13 @@
 					action={action('associa')}
 					class="add"
 					novalidate
-					use:enhance={() => {
+					{@attach fromAction(enhance, () => () => {
 						busy = true;
 						return async ({ update }) => {
 							await update({ reset: false });
 							busy = false;
 						};
-					}}
+					})}
 				>
 					<label class="field">
 						Come lo chiami?

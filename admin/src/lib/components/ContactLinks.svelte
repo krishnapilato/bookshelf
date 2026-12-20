@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import Chat from '~icons/material-symbols/chat-outline-rounded';
 	import Sms from '~icons/material-symbols/sms-outline-rounded';
 	import Call from '~icons/material-symbols/call-outline-rounded';
@@ -54,7 +55,7 @@
 	{/if}
 </div>
 
-<form method="POST" action={action(record.name)} bind:this={form} use:enhance hidden>
+<form method="POST" action={action(record.name)} bind:this={form} {@attach fromAction(enhance)} hidden>
 	{#each Object.entries(record.fields) as [name, value] (name)}
 		<input type="hidden" {name} {value} />
 	{/each}

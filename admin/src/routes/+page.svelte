@@ -170,8 +170,8 @@
 		<SkeletonRows />
 	{:else}
 		{#each data.entries as entry, index (entry.book.id)}
-			{@const letter = surnameLetter(entry.book.author)}
-			{@const first = letter !== surnameLetter(data.entries[index - 1]?.book.author ?? '')}
+			{const letter = $derived(surnameLetter(entry.book.author))}
+			{const first = $derived(letter !== surnameLetter(data.entries[index - 1]?.book.author ?? ''))}
 			<div class="place enter" style:--i={index + 2}>
 				{#if shelfOrder && !grouped && first}<span class="letter" aria-hidden="true">{letter}</span>{/if}
 				<BookRow
@@ -264,7 +264,7 @@
 					}}
 				/>
 				{#each shortcuts as shortcut (shortcut.status)}
-					{@const active = data.criteria.status === shortcut.status}
+					{const active = $derived(data.criteria.status === shortcut.status)}
 					<!-- Toccata di nuovo, la scorciatoia attiva toglie il suo filtro; ricerca e altri filtri restano. -->
 					<a
 						class="chip"
@@ -293,8 +293,7 @@
 			<p class="sr-only" aria-live="polite">{countText}</p>
 
 			<div
-				class="list"
-				class:lettered={shelfOrder && !grouped}
+				class={['list', { lettered: shelfOrder && !grouped }]}
 				role="region"
 				aria-label="Libri"
 				aria-busy={loading}
@@ -302,8 +301,8 @@
 			>
 				{#if grouped}
 					{#each data.groups as group (group.key)}
-						{@const open = data.criteria.section === group.key}
-						<section class="group" class:open aria-labelledby="gruppo-{group.key}">
+						{const open = $derived(data.criteria.section === group.key)}
+						<section class={['group', { open }]} aria-labelledby="gruppo-{group.key}">
 							<a
 								id="gruppo-{group.key}"
 								class="group-head card"
@@ -363,10 +362,8 @@
 		></button>
 		<div
 			id="libro-{opened.book.id}"
-			class="sheet"
+			class={['sheet', { compact: lending, single: !lending && opened.loans.length === 0 }]}
 			tabindex="-1"
-			class:compact={lending}
-			class:single={!lending && opened.loans.length === 0}
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="titolo-scheda"

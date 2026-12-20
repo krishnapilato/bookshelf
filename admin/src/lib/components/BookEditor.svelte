@@ -5,6 +5,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import Check from '~icons/material-symbols/check-rounded';
 	import Delete from '~icons/material-symbols/delete-outline-rounded';
 	import { action } from '#lib/library/action.ts';
@@ -49,14 +50,14 @@
 	method="POST"
 	action={action('salva')}
 	class="editor"
-	use:enhance={() => {
+	{@attach fromAction(enhance, () => () => {
 		saving = true;
 		return async ({ result, update }) => {
 			await update({ reset: false });
 			saving = false;
 			if (result.type === 'success') ondone();
 		};
-	}}
+	})}
 >
 	<input type="hidden" name="id" value={id} />
 	<label class="field">

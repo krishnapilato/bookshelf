@@ -1,6 +1,7 @@
 <!-- Eliminare un libro non si può annullare: si chiede sempre, con le stesse parole dell'app Android. -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import Delete from '~icons/material-symbols/delete-outline-rounded';
 	import { action } from '#lib/library/action.ts';
 	import type { Book } from '#lib/library/types.ts';
@@ -39,7 +40,7 @@
 	<form
 		method="POST"
 		action={action('rimuovi')}
-		use:enhance={() => {
+		{@attach fromAction(enhance, () => () => {
 			busy = true;
 			return async ({ result, update }) => {
 				await update({ reset: false });
@@ -47,7 +48,7 @@
 				dialog?.close();
 				if (result.type === 'success') ondone();
 			};
-		}}
+		})}
 	>
 		<input type="hidden" name="id" value={book.id} />
 		<button type="button" class="btn text" onclick={() => dialog?.close()}>Non eliminare</button>

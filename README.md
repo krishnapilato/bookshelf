@@ -1,216 +1,233 @@
 # Bookshelf
 
-[![Sito pubblico](https://img.shields.io/badge/sito-online-1E8E3E?style=flat-square)](https://bookshelf-catalog.vercel.app)
-[![Gestionale](https://img.shields.io/badge/gestionale-online_con_accesso-1E8E3E?style=flat-square)](https://bookshelf-backoffice.vercel.app)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square)](public/)
+[![Public site](https://img.shields.io/badge/site-live-1E8E3E?style=flat-square)](https://bookshelf-catalog.vercel.app)
+[![Back office](https://img.shields.io/badge/back_office-live,_sign--in_required-1E8E3E?style=flat-square)](https://bookshelf-backoffice.vercel.app)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?style=flat-square)](android/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square)](public/)
 [![Go](https://img.shields.io/badge/Go-Cloud_Run-00ADD8?style=flat-square)](proxy/)
-[![Rust](https://img.shields.io/badge/Rust-fisica-B7410E?style=flat-square)](public/physics/)
-[![Postgres](https://img.shields.io/badge/Postgres-RLS_·_UE-3ECF8E?style=flat-square)](supabase/migrations/)
+[![Rust](https://img.shields.io/badge/Rust-physics-B7410E?style=flat-square)](public/physics/)
+[![Postgres](https://img.shields.io/badge/Postgres-RLS_·_EU-3ECF8E?style=flat-square)](supabase/migrations/)
 
-I libri di una **biblioteca comunale**, e anche quelli di casa: un'**app Android** che li registra con la fotocamera, uno
-scaffale 3D per i lettori, un gestionale per il banco.
+**A town library's books, and the ones you have at home.** Point an Android phone at a book and it is in the catalog.
+Readers browse it on a 3D shelf, staff lend it from the desk, and private people keep and share libraries of their own.
 
-## L'app
+One product, designed and built end to end: the idea, the experience, the interface, three clients, the backend and its
+security.
+
+## The app
 
 <table>
   <tr>
-    <td align="center"><img src="android/app/src/testMock/screenshots/benvenuto.png" width="200" alt="Libri visti dall’alto e due pulsanti: biblioteca o privato"><br><sub>Biblioteca o privato</sub></td>
-    <td align="center"><img src="android/app/src/testMock/screenshots/lista.png" width="200" alt="Lista dei libri che esce da una pila in fondo allo schermo"><br><sub>I libri, in un carosello</sub></td>
-    <td align="center"><img src="android/app/src/testMock/screenshots/condividi.png" width="200" alt="Scelta dei libri da condividere con un’altra persona"><br><sub>Condividi quelli che vuoi</sub></td>
-    <td align="center"><img src="android/app/src/testMock/screenshots/impostazioni-privato.png" width="200" alt="Impostazioni con profilo, passkey e condivisione"><br><sub>Profilo e passkey</sub></td>
+    <td align="center"><img src="android/app/src/testMock/screenshots/benvenuto.png" width="200" alt="Books seen from above and two buttons: library or private"><br><sub>One question to start</sub></td>
+    <td align="center"><img src="android/app/src/testMock/screenshots/lista.png" width="200" alt="A list of books rising from a pile at the bottom of the screen"><br><sub>Books as a vertical carousel</sub></td>
+    <td align="center"><img src="android/app/src/testMock/screenshots/lista-condivisa.png" width="200" alt="Books shared by other people, each with its owner's name in a colored label"><br><sub>Whose book is it?</sub></td>
+    <td align="center"><img src="android/app/src/testMock/screenshots/impostazioni-privato.png" width="200" alt="Settings with profile, passkeys and sharing"><br><sub>Profile and passkeys</sub></td>
   </tr>
 </table>
 
-Una sola app, due spazi che non si toccano:
+One app, two spaces that never touch:
 
-- **Biblioteca.** Il personale inquadra l'ISBN o il frontespizio, conferma, e il libro è nel catalogo pubblico. Il telefono
-  si associa una volta, con un QR del gestionale.
-- **Privato.** I libri di casa o dell'ufficio. Bastano un nome utente e una **passkey**: niente password, email facoltativa.
-  Il catalogo si apre ad altre persone, intero o solo in parte, e si può richiudere quando si vuole.
+- **Library.** Staff scan the ISBN or the title page, confirm, and the book is in the public catalog. A phone is paired
+  once, with a QR from the back office.
+- **Private.** The books at home or in the office. A username and a **passkey** are enough: no password, and email is
+  optional. Share the whole catalog or just a few books, and take it back whenever you like.
 
-Italiano e inglese, tema chiaro e scuro. Com'è fatta e come si prova: [`android/`](android/).
+Italian and English, light and dark. How it works and how to try it: [`android/`](android/).
 
-## Il sito
+## The site
 
 <p align="center">
-  <a href="https://bookshelf-catalog.vercel.app"><img src="public/docs/scaffale.gif" alt="Un libro esce dallo scaffale, si apre e torna al suo posto; poi una ricerca sfila alcuni libri e ne fa cadere altri" width="100%"></a>
+  <a href="https://bookshelf-catalog.vercel.app"><img src="public/docs/scaffale.gif" alt="A book leaves the shelf, opens and goes back to its place; then a search pulls some books out and drops others" width="100%"></a>
 </p>
 
-## In breve
+## At a glance
 
-|                |                                                                                                                            |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| **Problema**   | Migliaia di libri e pochi addetti, non sempre pratici di computer. Prestiti e catalogo su carta.                           |
-| **Soluzione**  | Un'app, un sito e un gestionale sopra un solo database. I privati hanno un server tutto loro.                              |
-| **Vincoli**    | Servizio pubblico: accessibilità WCAG 2.1 AA, GDPR, dati in UE, software riusabile. Costo vicino a zero.                   |
-| **Scala**      | Da 2 a 5 addetti e migliaia di libri; provato con 10.000 (l'app con 100.000).                                              |
-| **Stato**      | In prova. Cosa manca per la produzione: [limiti e rischi](#limiti-e-rischi).                                               |
-| **Da leggere** | [Dieci decisioni](docs/decisioni.md) (perché è così) · [Mappa](docs/mappa.md) (dove si tocca) · [Da fare](docs/da-fare.md) |
+|                 |                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Problem**     | Thousands of books and a small staff, not always at ease with computers. Loans and catalog on paper.                           |
+| **Solution**    | An app, a site and a back office on one database. Private people get a server of their own.                                    |
+| **Constraints** | Public service: WCAG 2.1 AA accessibility, GDPR, data in the EU, reusable software. Cost close to zero.                        |
+| **Scale**       | 2 to 5 staff and thousands of books; tested with 10,000 (the app with 100,000).                                                |
+| **Status**      | In trial. What production still needs: [limits and risks](#limits-and-risks).                                                  |
+| **Read next**   | [Twelve decisions](docs/decisions.md) (why) · [Map](docs/mappa.md) (where, in Italian) · [To do](docs/da-fare.md) (in Italian) |
 
-## Architettura
+## Design principles
+
+Each one is a choice you can check in the product.
+
+- **The content is the interface.** Books look like books: spines have a thickness and a color, they leave the shelf and go
+  back to it. Everything around them stays quiet.
+- **One decision per screen.** The people registering books may be elderly and new to smartphones. Scan, confirm, done;
+  anything optional stays out of the way.
+- **Ask for less.** Readers are never tracked. A private profile is a username. Data that is not collected cannot leak.
+- **Delight never blocks.** The 3D, the carousels and the motion sit on top of plain, accessible controls. Remove them and
+  everything still works.
+- **Never rely on color alone.** A shared book shows its owner's name, not just a tint.
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    lettori([Lettori])
-    personale([Personale])
-    privati([Privati])
+    readers([Readers])
+    staff([Staff])
+    people([Private people])
 
-    subgraph aperto [Aperto a tutti · sola lettura]
+    subgraph open [Open to everyone · read only]
         public["public/<br/>SvelteKit · Three.js"]
     end
-    subgraph riservato [Solo personale]
+    subgraph restricted [Staff only]
         admin["admin/<br/>SvelteKit"]
     end
     android["android/<br/>Kotlin · Compose"]
-    proxy["proxy/<br/>Go · Cloud Run · Milano"]
-    fonti["Open Library<br/>Google Books"]
-    data[("supabase/<br/>Postgres · Francoforte")]
-    subgraph spazio [Spazio dei privati · a parte]
-        personal["supabase/functions/personal<br/>passkey · Edge Function"]
-        own[("Postgres · Francoforte")]
+    proxy["proxy/<br/>Go · Cloud Run · Milan"]
+    sources["Open Library<br/>Google Books"]
+    data[("supabase/<br/>Postgres · Frankfurt")]
+    subgraph private [Private space · kept apart]
+        personal["supabase/functions/personal<br/>passkeys · Edge Function"]
+        own[("Postgres · Frankfurt")]
     end
 
-    lettori --> public
-    personale --> admin
-    personale --> android
-    privati --> android
-    public -- "chiave pubblica · legge" --> data
-    admin -- "sessione dell'addetto · RLS" --> data
-    data -- "tempo reale" --> admin
-    android -- "legge il catalogo" --> data
-    android -- "gettone del telefono" --> proxy
-    proxy --> fonti
-    proxy -- "chiave segreta · scrive" --> data
-    android -- "gettone della persona" --> personal
-    android -- "ISBN dei privati" --> fonti
+    readers --> public
+    staff --> admin
+    staff --> android
+    people --> android
+    public -- "public key · reads" --> data
+    admin -- "staff session · RLS" --> data
+    data -- "live updates" --> admin
+    android -- "reads the catalog" --> data
+    android -- "phone token" --> proxy
+    proxy --> sources
+    proxy -- "secret key · writes" --> data
+    android -- "personal token" --> personal
+    android -- "private ISBN lookups" --> sources
     personal --> own
 ```
 
-| Progetto                 | Responsabilità                                              | Non fa                               | Pubblicato su         |
-| ------------------------ | ----------------------------------------------------------- | ------------------------------------ | --------------------- |
-| [`public/`](public/)     | Far trovare un libro: scaffale 3D o elenco, ricerca, filtri | Non scrive, non chiede dati          | Vercel, Francoforte   |
-| [`admin/`](admin/)       | Registrare a chi va un libro, rientri, ritardi, schede      | Nessuna anagrafe dei lettori         | Vercel, Francoforte   |
-| [`android/`](android/)   | Registrare un libro; i cataloghi dei privati                | Nessuna chiave, nessuna foto inviata | APK installato a mano |
-| [`proxy/`](proxy/)       | Associare i telefoni, cercare nelle fonti, scrivere         | Non parla con i browser              | Cloud Run, Milano     |
-| [`supabase/`](supabase/) | Schema, regole di accesso, funzioni delicate, privati       | Nessuna logica di interfaccia        | Supabase, Francoforte |
-| [`passkey/`](passkey/)   | Dire ad Android che l'app può usare le passkey del suo sito | Un file solo, nessuna pagina         | Vercel                |
+| Project                  | Responsibility                                             | Does not                         | Runs on                |
+| ------------------------ | ---------------------------------------------------------- | -------------------------------- | ---------------------- |
+| [`android/`](android/)   | Register a book; private catalogs                          | Hold keys or send photos         | APK, installed by hand |
+| [`public/`](public/)     | Help people find a book: 3D shelf or list, search, filters | Write, or ask for data           | Vercel, Frankfurt      |
+| [`admin/`](admin/)       | Loans, returns, late books, book records                   | Keep a registry of readers       | Vercel, Frankfurt      |
+| [`proxy/`](proxy/)       | Pair phones, search the sources, write                     | Talk to browsers                 | Cloud Run, Milan       |
+| [`supabase/`](supabase/) | Schema, access rules, sensitive functions, private space   | Hold interface logic             | Supabase, Frankfurt    |
+| [`passkey/`](passkey/)   | Tell Android that the app may use its site's passkeys      | Serve pages: it is a single file | Vercel                 |
 
-I progetti **non condividono codice**, solo i dati: un errore o una libreria vulnerabile non passa da uno
-all'altro, e ognuno si pubblica da solo ([decisione 1](docs/decisioni.md#1-quattro-progetti-separati-in-un-solo-repository)).
-In ognuno c'è **un solo punto d'accesso ai dati**, con una versione vera e una finta: si sviluppa e si prova senza rete.
+The projects **share no code**, only data: a bug or a vulnerable library does not spread from one to another, and each ships
+on its own ([decision 6](docs/decisions.md#6-separate-projects-in-one-repository)). Each client has **one access point to
+its data**, with a real and a fake version, so it can be built and tested offline.
 
-### I quattro flussi che contano
+### The four flows that matter
 
-1. **Cercare.** L'indirizzo della pagina contiene tutta la vista; il server lo valida, filtra il catalogo in memoria e
-   risponde con l'HTML. Il 3D si aggiunge dopo, se c'è.
-2. **Prestare.** Nel gestionale: _Nuovo prestito_ → libro → nome e telefono. Una funzione SQL blocca la riga del libro,
-   così due computer non danno la stessa copia, e apre un prestito di 30 giorni.
-3. **Registrare.** Il telefono legge l'ISBN; il proxy interroga le fonti in parallelo, unisce e ripulisce i dati, li
-   scrive in un'operazione atomica. Il gestionale si aggiorna da solo.
-4. **Condividere.** Un privato sceglie una persona e i libri. Chi riceve li vede separati dai propri e non può cambiarli;
-   che cosa vede lo decide il database, non l'app.
+1. **Find.** The page address holds the whole view. The server validates it, filters the catalog in memory and answers with
+   HTML. The 3D comes later, if the device can draw it.
+2. **Lend.** In the back office: _New loan_ → book → name and phone. A SQL function locks the book's row, so two computers
+   never lend the same copy, and opens a 30-day loan.
+3. **Register.** The phone reads the ISBN; the proxy asks the sources in parallel, merges and cleans the data, and writes it
+   in one atomic operation. The back office updates by itself.
+4. **Share.** A private person picks someone and some books. The other person sees them apart from their own and cannot
+   change them. The server decides what is visible, not the app.
 
-## Le scelte e il loro prezzo
+## Choices and their price
 
-| Scelta                                        | Perché                                                        | Prezzo                                         |
-| --------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------- |
-| Il 3D sta sopra veri `<button>` HTML          | Tastiera e screen reader non dipendono da WebGL               | Due rappresentazioni da tenere allineate       |
-| L'URL è l'unico stato della vista             | Niente da sincronizzare; ogni vista è un link                 | Ogni filtro va letto, scritto e provato        |
-| Il catalogo intero sta in memoria             | Una sola ricerca, uguale sui dati finti e veri                | Regge decine di migliaia di libri, non milioni |
-| Le regole d'accesso stanno nel database (RLS) | Valgono per ogni client, anche con la chiave pubblica in mano | Ogni regola è una migrazione da approvare      |
-| Nessuna chiave nell'APK: un proxy in Go       | Un APK si apre in pochi minuti                                | Un servizio in più da tenere                   |
-| La fisica è in Rust, ma gira **in sviluppo**  | Nel browser arriva una tabella di 33 kB: niente WebAssembly   | Solo movimenti previsti, nessun urto libero    |
-| Un avviso è un errore, ovunque                | Il codice resta prevedibile per chi arriva dopo               | Più tempo per ogni modifica                    |
+| Choice                                          | Why                                                  | Price                                             |
+| ----------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------- |
+| The 3D sits on top of real HTML `<button>`s     | Keyboard and screen readers never depend on WebGL    | Two representations to keep aligned               |
+| Private data on a separate server               | A mistake there cannot reach the public service      | A second backend to run                           |
+| The URL is the only state of the view           | Nothing to sync; every view is a link                | Every filter must be read, written and tested     |
+| The whole catalog lives in memory               | One search, identical on fake and real data          | Fine for tens of thousands of books, not millions |
+| Access rules live in the database (RLS)         | They hold for every client, even with the public key | Every rule is a migration to approve              |
+| No keys in the APK: a Go proxy                  | An APK can be opened in minutes                      | One more service to look after                    |
+| The physics is Rust, but runs **at build time** | The browser gets a 33 kB table, no WebAssembly       | Only planned motion, no free collisions           |
+| A warning is an error, everywhere               | The code stays predictable for whoever comes next    | Every change takes longer                         |
 
-Motivi, alternative scartate e contesto: [le dieci decisioni](docs/decisioni.md).
+The reasoning, the context and what was rejected: [twelve decisions](docs/decisions.md).
 
-## Requisiti e come si verificano
+## Requirements, and how they are checked
 
-| Requisito          | Obiettivo                                                              | Verifica                                                        |
-| ------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------- |
-| **Accessibilità**  | WCAG 2.1 AA; tutto da tastiera; funziona senza WebGL                   | axe sulle pagine e sulle finestre; contrasto dei dorsi nei test |
-| **Prestazioni**    | JS compresso ≤ 220 kB (sito) e ≤ 145 kB (gestionale)                   | size-limit, in `npm run ci`                                     |
-| **Sicurezza**      | CSP `default-src 'none'`, CSRF, RLS, input validati due volte          | Prove sulle intestazioni e sui metodi; gosec sul proxy          |
-| **Riservatezza**   | Il sito non raccoglie nulla; nessun cookie né tracciamento             | Prove di sicurezza del sito; accetta solo GET e HEAD            |
-| **Dispositivi**    | Sito: prima il telefono. Gestionale: da 13 pollici, una sola schermata | Playwright: telefoni, Chrome, Firefox, Safari, zoom al 200%     |
-| **Manutenibilità** | File sotto 400 righe, complessità ≤ 12, niente codice inutilizzato     | ESLint, knip; un test controlla i link della mappa              |
+| Requirement         | Goal                                                              | Check                                                     |
+| ------------------- | ----------------------------------------------------------------- | --------------------------------------------------------- |
+| **Accessibility**   | WCAG 2.1 AA; everything by keyboard; works without WebGL          | axe on pages and dialogs; spine contrast in the tests     |
+| **Performance**     | Compressed JS ≤ 220 kB (site) and ≤ 145 kB (back office)          | size-limit, in `npm run ci`                               |
+| **Security**        | CSP `default-src 'none'`, CSRF, RLS, input validated twice        | Tests on headers and methods; gosec on the proxy          |
+| **Privacy**         | The site collects nothing: no cookies, no tracking                | The site's security tests; only GET and HEAD are accepted |
+| **Devices**         | Site: phone first. Back office: 13 inches and up, a single screen | Playwright: phones, Chrome, Firefox, WebKit, 200% zoom    |
+| **Maintainability** | Files under 400 lines, complexity ≤ 12, no unused code            | ESLint, knip; a test checks the links in the map          |
 
-### Test
+### Tests
 
-| Progetto    | Unitari        | End-to-end                                          |
-| ----------- | -------------- | --------------------------------------------------- |
-| `public/`   | 101 + 9 (Rust) | 87 — Playwright, computer e telefono                |
-| `admin/`    | 50             | 99 — Playwright, Chrome, Firefox, Safari, zoom 200% |
-| `android/`  | 60             | 36 — Compose e Roborazzi                            |
-| `proxy/`    | 8              | Prova dal vivo dopo ogni pubblicazione              |
-| `supabase/` | —              | 14 — la funzione dei privati su un Postgres vero    |
+| Project     | Unit           | End to end and interface                             |
+| ----------- | -------------- | ---------------------------------------------------- |
+| `android/`  | 54             | 38 — Compose and Roborazzi                           |
+| `public/`   | 101 + 9 (Rust) | 87 — Playwright, desktop and phone                   |
+| `admin/`    | 53             | 103 — Playwright, Chrome, Firefox, WebKit, 200% zoom |
+| `proxy/`    | 8              | Tried live after every release                       |
+| `supabase/` | —              | 14 — the private space's function on a real Postgres |
 
-`npm run ci` esegue tutto, build e budget compresi. `npm run dev` **non parte** se un controllo fallisce.
+In the two web projects `npm run ci` runs everything, build and budgets included, and `npm run dev` **does not start** if a
+check fails.
 
-## Sicurezza
+## Security
 
-| Minaccia                         | Difesa                                                                                    |
-| -------------------------------- | ----------------------------------------------------------------------------------------- |
-| Script iniettati (XSS)           | CSP con nonce o hash, nessuna risorsa di terzi                                            |
-| Moduli da altri siti (CSRF)      | Protezione su ogni modulo; metodi non usati rifiutati                                     |
-| Dati malevoli                    | Stesso schema valibot nel browser e sul server; valori ignoti nell'URL ignorati           |
-| Richieste enormi                 | Limiti su indirizzi e corpi; sul proxy, limite per telefono                               |
-| Accesso al gestionale            | Email e password o passkey; account creati solo da un amministratore; RLS su ogni tabella |
-| Dati del gestionale in cache     | `no-store`, `noindex`, `no-referrer`                                                      |
-| Chiavi rubate dall'app           | Nell'app non ce ne sono; gettone per telefono, revocabile, conservato solo come SHA-256   |
-| Furto dell'account di un privato | Solo passkey, legate al sito e alla firma dell'app; del gettone resta solo l'impronta     |
-| Librerie manomesse o vulnerabili | Versioni fissate, niente dipendenze inutilizzate, Gradle verificato con checksum          |
+| Threat                           | Defense                                                                                        |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Injected scripts (XSS)           | CSP with nonces or hashes, no third-party resources                                            |
+| Forms from other sites (CSRF)    | Protection on every form; unused methods refused                                               |
+| Malicious data                   | The same valibot schema in the browser and on the server; unknown URL values ignored           |
+| Huge requests                    | Limits on addresses and bodies; on the proxy, a limit per phone                                |
+| Access to the back office        | Email and password, or a passkey; only an administrator creates accounts; RLS on every table   |
+| Back office data in caches       | `no-store`, `noindex`, `no-referrer`                                                           |
+| Keys stolen from the app         | There are none; each phone has a revocable token, stored only as SHA-256                       |
+| Theft of a private account       | Passkeys only, bound to the site and the app's signature; only the token's fingerprint is kept |
+| Tampered or vulnerable libraries | Pinned versions, no unused dependencies, Gradle verified by checksum                           |
 
-## Servizio pubblico: le norme
+## Public service: the rules
 
-- **Accessibilità** — [Legge 4/2004](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2004-01-09;4) e
-  [linee guida AgID](https://designers.italia.it/normativa/linee-guida-accessibilita/): EN 301 549, cioè
+- **Accessibility** — [Italian Law 4/2004](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2004-01-09;4) and the
+  [AgID guidelines](https://designers.italia.it/normativa/linee-guida-accessibilita/): EN 301 549, that is
   [WCAG 2.1](https://www.w3.org/TR/WCAG21/) AA.
-- **Dati personali** — [GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj): dei lettori si tengono solo nome e
-  telefono, scritti al banco, in UE. Dalla fotocamera parte solo testo.
-- **Riuso** — [CAD](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2005-03-07;82), artt. 68 e
-  69: componenti aperti, Postgres standard, adattatori per altri hosting.
-- **Cloud** — [ACN](https://www.acn.gov.it/portale/cloud): l'hosting definitivo va scelto tra i servizi qualificati.
+- **Personal data** — [GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj): only a reader's name and phone number are kept,
+  entered at the desk and stored in the EU. Only text leaves the camera.
+- **Reuse** — [CAD](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2005-03-07;82), articles 68 and
+  69: open components, standard Postgres, adapters for other hosting.
+- **Cloud** — [ACN](https://www.acn.gov.it/portale/cloud): the final hosting must be chosen among qualified services.
 
-## Limiti e rischi
+## Limits and risks
 
-**Da decidere con la biblioteca, prima della produzione**
+**To decide with the library, before production**
 
-- [ ] Quanto conservare nome e telefono dopo la restituzione: **oggi restano**.
-- [ ] Prestiti nel registro dei trattamenti, informativa al banco, con il responsabile della protezione dei dati.
-- [ ] Dichiarazione di accessibilità sul [modulo AgID](https://form.agid.gov.it), hosting qualificato ACN, licenza.
-- [ ] Verifica di sicurezza indipendente.
+- [ ] How long to keep a name and phone number after a return: **today they stay**.
+- [ ] Loans in the record of processing activities and a notice at the desk, with the data protection officer.
+- [ ] Accessibility statement on the [AgID form](https://form.agid.gov.it), ACN-qualified hosting, license.
+- [ ] An independent security review.
 
-**Tecnici**
+**Technical**
 
-- Nessuna integrazione continua: i controlli girano in locale, prima di pubblicare.
-- L'app ha bisogno della rete: manca la coda offline (Room e WorkManager).
-- Oltre qualche decina di migliaia di libri la ricerca va spostata nel database; il punto è isolato.
-- Senza scheda grafica il 3D lo disegna il processore, più lentamente.
-- Le fonti bibliografiche sono due; manca l'OPAC SBN. Ai privati oggi risponde quasi solo Open Library: Google Books
-  senza chiave rifiuta spesso le richieste.
-- Un privato che perde la passkey non può ancora rientrare, e il suo profilo non si elimina ancora dall'app.
+- Vercel builds the site and the back office on every push, but the test suites run locally, before publishing.
+- The app needs a connection: an offline queue (Room and WorkManager) is missing.
+- Beyond a few tens of thousands of books, search has to move to the database; the place to do it is isolated.
+- Without a graphics card the processor draws the 3D, more slowly.
+- There are two bibliographic sources; Italy's national catalog (OPAC SBN) is missing. Private people get answers almost only
+  from Open Library today: without a key, Google Books often refuses requests.
+- A private person who loses their passkey cannot get back in yet, and a profile cannot be deleted from the app yet.
 
-## Provarlo
+## Try it
 
-Serve Node 26. Senza variabili d'ambiente si usa un catalogo finto di 10.000 libri.
+You need Node 26. Without environment variables it uses a fake catalog of 10,000 books.
 
 ```sh
-cd public && npm install && npm run dev   # sito
-cd admin  && npm install && npm run dev   # gestionale
+cd public && npm install && npm run dev   # site
+cd admin  && npm install && npm run dev   # back office
 ```
 
-App, proxy e strumenti facoltativi (Blender, Rust): nei rispettivi README.
+App, proxy and optional tools (Blender, Rust): see each project's README. Those are still in Italian, like the site and the
+back office, which serve an Italian town. Names in the code are in English.
 
-Documentazione e interfaccia sono in italiano, i nomi nel codice in inglese, lo stile in [`.editorconfig`](.editorconfig).
+## Who made it
 
-## Chi l'ha fatto
+- **[Khova Krishna Pilato](https://github.com/krishnapilato)** — product, UX and UI design, and technical direction across the
+  whole stack: every choice was decided, tried and approved before entering the repository.
+- **The library's technical team** — requirements, data, security, public administration constraints.
 
-- **[Khova Krishna Pilato](https://github.com/krishnapilato)** — idea, esperienza, priorità e direzione: ogni scelta è
-  stata decisa, provata e approvata prima di entrare nel repository.
-- **Il team tecnico della biblioteca** — requisiti, dati, sicurezza, vincoli della PA.
+## License
 
-## Licenza
-
-Tutti i diritti riservati. Vedi [LICENSE](LICENSE).
+All rights reserved. See [LICENSE](LICENSE).

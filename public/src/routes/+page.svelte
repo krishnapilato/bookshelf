@@ -271,7 +271,7 @@
 />
 
 <div class="page">
-	<main class:list>
+	<main class={{ list }}>
 		<h1 class="sr-only">{TEXT.heading}</h1>
 
 		<div class="top" bind:this={top}>

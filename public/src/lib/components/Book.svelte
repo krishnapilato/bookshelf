@@ -45,7 +45,7 @@
 		<span class="author">
 			{#each spine.author.lines as line, index (index)}<span>{line}</span>{/each}
 		</span>
-		<span class="rule" class:visible={spine.showRule}></span>
+		<span class={['rule', { visible: spine.showRule }]}></span>
 	</span>
 </svelte:element>
 

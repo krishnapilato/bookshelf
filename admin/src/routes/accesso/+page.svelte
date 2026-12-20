@@ -7,6 +7,7 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { fly } from 'svelte/transition';
 	import { applyAction, enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Account from '~icons/material-symbols/account-circle-outline';
@@ -118,14 +119,14 @@
 {/snippet}
 
 <main>
-	<div class="signin" class:busy class:leaving aria-busy={busy}>
+	<div class={['signin', { busy, leaving }]} aria-busy={busy}>
 		{#if busy}<span class="linear-progress" role="progressbar" aria-label="Accesso in corso"></span>{/if}
 
 		<form
 			method="POST"
 			action="?/entra"
 			novalidate
-			use:enhance={({ cancel }) => {
+			{@attach fromAction(enhance, () => ({ cancel }) => {
 				if (step === 'email') {
 					cancel();
 					void next();
@@ -145,7 +146,7 @@
 					if (step === 'email') await tick().then(() => emailField?.focus());
 					else passwordField?.focus();
 				};
-			}}
+			})}
 		>
 			{#key step}
 				<div class="columns" in:fly={{ x: 40, duration: 450, easing: spatial }}>
@@ -171,7 +172,7 @@
 
 					<div class="fields">
 						{#if step === 'email'}
-							<div class="outlined" class:filled={email !== ''} class:noted={Boolean(emailError)}>
+							<div class={['outlined', { filled: email !== '', noted: Boolean(emailError) }]}>
 								<input
 									bind:this={emailField}
 									bind:value={email}
@@ -200,7 +201,7 @@
 								tabindex="-1"
 								aria-hidden="true"
 							/>
-							<div class="outlined" class:filled={password !== ''} class:noted={Boolean(passwordError)}>
+							<div class={['outlined', { filled: password !== '', noted: Boolean(passwordError) }]}>
 								<input
 									bind:this={passwordField}
 									bind:value={password}

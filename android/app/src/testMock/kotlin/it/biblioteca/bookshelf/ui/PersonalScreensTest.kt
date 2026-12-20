@@ -181,6 +181,14 @@ class PersonalScreensTest : UiTest() {
     }
 
     @Test
+    fun withLargeTextTheButtonsStack() {
+        val mine = runBlocking { personal.mine.book(18).filterNotNull().first() }
+        show(fontScale = 2f) { BookCard(mine, onDelete = {}, onEdit = {}) }
+        compose.onNodeWithText("Elimina").performScrollTo()
+        screenshot("scheda-privato-testo-200")
+    }
+
+    @Test
     fun theBooksOfOthersWearTheirColor() {
         personal.show(Showing.Everyone)
         showEveryone()

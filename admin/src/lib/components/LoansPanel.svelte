@@ -2,6 +2,7 @@
 <script lang="ts">
 	import { slide } from 'svelte/transition';
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import Renew from '~icons/material-symbols/autorenew-rounded';
 	import Returned from '~icons/material-symbols/assignment-return-outline-rounded';
 	import { dueNote, formatDay } from '#lib/library/format.ts';
@@ -30,7 +31,7 @@
 				<strong>{reader?.name ?? 'Nome non più registrato'}</strong>
 				{#if reader?.phone}<span>{reader.phone}</span>{/if}
 			</div>
-			<p class="when" class:urgent={loan.dueOn < today}>
+			<p class={['when', { urgent: loan.dueOn < today }]}>
 				{dueNote(loan.dueOn, today)}
 				{#if loan.renewals > 0}· rinnovato {loan.renewals === 1 ? 'una volta' : 'due volte'}{/if}
 			</p>
@@ -45,14 +46,14 @@
 					/>
 				{/if}
 			{/if}
-			<form method="POST" action={action('restituito')} use:enhance>
+			<form method="POST" action={action('restituito')} {@attach fromAction(enhance)}>
 				<input type="hidden" name="loan" value={loan.id} />
 				<button type="submit" class="btn filled">
 					<Returned aria-hidden="true" />
 					Restituito
 				</button>
 			</form>
-			<form method="POST" action={action('rinnova')} use:enhance>
+			<form method="POST" action={action('rinnova')} {@attach fromAction(enhance)}>
 				<input type="hidden" name="loan" value={loan.id} />
 				<button
 					type="submit"

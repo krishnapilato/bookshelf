@@ -130,7 +130,7 @@
 		<Tune class="trigger-icon" aria-hidden="true" />
 		<span class="trigger-label">{TEXT.filters.name}</span>
 		{#if active.length > 0}<span class="badge" aria-hidden="true">{active.length}</span>{/if}
-		<span class="chevron" class:flipped={open}>
+		<span class={['chevron', { flipped: open }]}>
 			{#if opensBeside}
 				<Next aria-hidden="true" />
 			{:else}
@@ -140,16 +140,14 @@
 	</button>
 
 	<span
-		class="menu"
-		class:open
-		class:below={!opensBeside}
+		class={['menu', { open, below: !opensBeside }]}
 		role="menu"
 		aria-label={TEXT.filters.name}
 		style:height="{menuHeight}px"
 		style:--family-height="{FAMILY_HEIGHT}px"
 		inert={!open}
 	>
-		<span class="track" class:showing-options={openKey !== null} bind:this={track}>
+		<span class={['track', { 'showing-options': openKey !== null }]} bind:this={track}>
 			<span class="pane">
 				{#each FILTER_KEYS as key (key)}
 					<button
@@ -162,7 +160,7 @@
 					>
 						<span class="item-text">
 							<span class="item-label">{FILTERS[key].title}</span>
-							<span class="item-value" class:set={filters[key] !== ALL}>{filters[key]}</span>
+							<span class={['item-value', { set: filters[key] !== ALL }]}>{filters[key]}</span>
 						</span>
 						<Next aria-hidden="true" />
 					</button>
@@ -206,8 +204,7 @@
 								role="menuitemradio"
 								aria-checked={filters.letter === letter}
 								aria-label={TEXT.filters.surnamesIn(letter)}
-								class="letter"
-								class:selected={filters.letter === letter}
+								class={['letter', { selected: filters.letter === letter }]}
 								disabled={!letters.includes(letter)}
 								onclick={() => {
 									apply({ ...filters, letter });

@@ -26,8 +26,7 @@
 <a
 	href={resolve(`/?${query}`)}
 	id="riga-{entry.book.id}"
-	class="row card"
-	class:open
+	class={['row card', { open }]}
 	aria-haspopup="dialog"
 	data-sveltekit-reset="false"
 	data-sveltekit-replacestate
@@ -49,7 +48,7 @@
 		<span class="status-pill {entry.status}">{STATUS_LABEL[entry.status]}</span>
 		{#if note}
 			<!-- Prima chi o che cosa, in evidenza; sotto, quando. -->
-			<span class="note" class:urgent={note.urgent}>
+			<span class={['note', { urgent: note.urgent }]}>
 				{#if note.who}<strong>{note.who}</strong>{/if}
 				<span>{note.when}</span>
 			</span>

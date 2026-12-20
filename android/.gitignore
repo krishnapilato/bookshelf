@@ -2,10 +2,8 @@
 .kotlin/
 build/
 captures/
-local.properties
-.idea/
-*.iml
-.DS_Store
 apk/
+local.properties
 keystore.properties
 *.jks
+*.iml

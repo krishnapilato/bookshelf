@@ -276,10 +276,7 @@
 	<!-- Le frecce della scheda fanno lo stesso: il trascinamento non è l'unico modo. -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
-		class="content"
-		class:three-d={in3d}
-		class:over={hand.over}
-		class:gripped={hand.gripped}
+		class={['content', { 'three-d': in3d, over: hand.over, gripped: hand.gripped }]}
 		data-dismiss
 		onpointerdown={(event) => {
 			hand.down(event);
@@ -302,9 +299,7 @@
 	>
 		<div class="measure" bind:clientWidth={contentWidth}></div>
 		<div
-			class="slot"
-			class:three-d={in3d}
-			class:open={page !== null}
+			class={['slot', { 'three-d': in3d, open: page !== null }]}
 			bind:this={slot}
 			style:width="{place.width}px"
 			style:height="{place.height}px"

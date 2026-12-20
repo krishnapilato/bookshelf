@@ -2,6 +2,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import HandOver from '~icons/material-symbols/output-rounded';
 	import { action } from '#lib/library/action.ts';
 	import { onlyPerson, onlyPhone, type FieldErrors } from '#lib/library/forms.ts';
@@ -30,14 +31,14 @@
 		method="POST"
 		action={action('presta')}
 		class="lend"
-		use:enhance={() => {
+		{@attach fromAction(enhance, () => () => {
 			saving = true;
 			return async ({ result, update }) => {
 				await update({ reset: false });
 				saving = false;
 				if (result.type === 'success') onlent();
 			};
-		}}
+		})}
 	>
 		<h3>A chi lo dai?</h3>
 		<input type="hidden" name="id" value={bookId} />

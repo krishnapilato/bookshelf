@@ -1,8 +1,9 @@
-# Sistema operativo ed editor
+# Operating system and editors
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
 
-# Impostazioni locali di Claude Code (launch.json invece si condivide)
-.claude/settings.local.json
+# Claude Code: only launch.json is shared
+**/.claude/*
+!**/.claude/launch.json

@@ -50,8 +50,7 @@
 			{#each visible as n, index (n)}
 				{#if index > 0 && n - (visible[index - 1] ?? n) > 1}<span class="gap" aria-hidden="true">…</span>{/if}
 				<a
-					class="icon-btn page"
-					class:current={n === page}
+					class={['icon-btn page', { current: n === page }]}
 					href={resolve(`/?${query({ page: n })}`)}
 					aria-current={n === page ? 'page' : undefined}
 					data-sveltekit-reset="false"

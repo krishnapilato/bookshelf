@@ -4,7 +4,7 @@
 	let { of, hidden }: { of: CaptionOf | null; hidden: boolean } = $props();
 </script>
 
-<div class="caption" class:visible={of?.visible && !hidden} style:left="{of?.x ?? 0}px" aria-hidden="true">
+<div class={['caption', { visible: of?.visible && !hidden }]} style:left="{of?.x ?? 0}px" aria-hidden="true">
 	{#if of}
 		<span class="caption-title">{of.book.title}</span>
 		<span class="caption-meta">{of.book.author}</span>

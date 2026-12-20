@@ -64,12 +64,12 @@
 		bind:this={scroller}
 	>
 		{#if items.length > 0}
-			<ul class:arriving>
+			<ul class={{ arriving }}>
 				{#each items as item, index (item.book.id)}
 					<!-- Le prime salgono una dopo l'altra; quelle caricate scorrendo sono già al loro posto. -->
 					<li
 						data-part="row"
-						class:enter={!landed && index < ENTERING}
+						class={{ enter: !landed && index < ENTERING }}
 						style:--i={index < ENTERING ? index : undefined}
 					>
 						<span class="place" aria-hidden="true">

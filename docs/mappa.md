@@ -1,7 +1,7 @@
 # Mappa: dove guardare
 
 Per chi deve trovare la causa di un problema o aggiungere qualcosa al sito e al gestionale. Il _perché_ delle scelte è
-nelle [dieci decisioni](decisioni.md). Un test controlla che i file nominati qui esistano: se uno cambia posto, la mappa
+nelle [dodici decisioni](decisions.md). Un test controlla che i file nominati qui esistano: se uno cambia posto, la mappa
 va aggiornata.
 
 ## Come viaggia una richiesta

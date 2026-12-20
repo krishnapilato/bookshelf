@@ -34,7 +34,7 @@
 	);
 </script>
 
-<canvas bind:this={canvas} class:drawn aria-hidden="true"></canvas>
+<canvas bind:this={canvas} class={{ drawn }} aria-hidden="true"></canvas>
 
 <style>
 	/* Lo stesso posto dello strato dei libri: stessa vista, stessa prospettiva. */

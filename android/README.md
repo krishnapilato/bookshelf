@@ -263,9 +263,9 @@ rifanno con `scripts/screenshots.sh` su un emulatore Pixel 9 Pro XL (poi ridimen
 | Build       | Gradle 9.9.3, Android Gradle Plugin 9.5, catalogo delle versioni, Java 21 LTS  |
 | Linguaggio  | Kotlin 2.5, coroutine e Flow                                                   |
 | Android     | Target Android 17 (API 37), compatibile da Android 12 (API 31)                 |
-| Interfaccia | Jetpack Compose (BOM 2026.11), Material 3 1.5 Expressive, elementi condivisi   |
+| Interfaccia | Jetpack Compose (BOM 2026.12), Material 3 1.5 Expressive, elementi condivisi   |
 | Lista       | Paging 3 con segnaposto e salti, LazyColumn con chiavi stabili                 |
-| Fotocamera  | CameraX 1.7 + ML Kit sul dispositivo (codici a barre e testo, modelli inclusi) |
+| Fotocamera  | CameraX 1.7 + ML Kit sul dispositivo (codici a barre e testo)          |
 | Navigazione | Navigation Compose con rotte tipizzate (kotlinx.serialization)                 |
 | Font        | Roboto Flex variabile (SIL Open Font License)                                  |
 | Prove       | JUnit, Robolectric, Roborazzi, Macrobenchmark, Baseline Profiles               |

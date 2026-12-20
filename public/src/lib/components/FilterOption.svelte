@@ -16,7 +16,7 @@
 	type="button"
 	role="menuitemradio"
 	aria-checked={selected}
-	class:selected
+	class={{ selected }}
 	disabled={!available}
 	onclick={onchoose}
 >

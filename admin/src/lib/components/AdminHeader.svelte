@@ -6,6 +6,7 @@
 	import { tick } from 'svelte';
 	import { fade, fly, scale, slide } from 'svelte/transition';
 	import { applyAction, enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import { onClickOutside } from 'runed';
 	import Close from '~icons/material-symbols/close-rounded';
 	import Logout from '~icons/material-symbols/logout-rounded';
@@ -154,7 +155,7 @@
 						method="POST"
 						action="/accesso?/esci"
 						class="split"
-						use:enhance={() => {
+						{@attach fromAction(enhance, () => () => {
 							open = false;
 							signingOut = true;
 							return async ({ result }) => {
@@ -162,7 +163,7 @@
 								await new Promise((done) => setTimeout(done, reduced ? 0 : 450));
 								await applyAction(result);
 							};
-						}}
+						})}
 					>
 						<button
 							bind:this={stay}
@@ -185,8 +186,7 @@
 						</button>
 						<button
 							type={leaving ? 'submit' : 'button'}
-							class="half end"
-							class:exit={leaving}
+							class={['half end', { exit: leaving }]}
 							disabled={leaving && !staff.signedIn}
 							onclick={(event) => {
 								if (leaving) return;

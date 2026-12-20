@@ -28,8 +28,7 @@
 
 <a
 	{href}
-	class="icon-btn"
-	class:list
+	class={['icon-btn', { list }]}
 	aria-label={label}
 	title={label}
 	onclick={(event: MouseEvent) => {
