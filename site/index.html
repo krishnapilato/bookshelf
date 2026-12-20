@@ -12,22 +12,29 @@
 			name="description"
 			content="An Android app, a 3D public shelf and a back office for a town library, with a private space for the books at home."
 		/>
+		<link rel="icon" href="icon.svg" type="image/svg+xml" />
+		<link rel="alternate" hreflang="en" href="https://krishnapilato.github.io/bookshelf/" />
+		<link rel="alternate" hreflang="it" href="https://krishnapilato.github.io/bookshelf/it.html" />
 		<link rel="preload" href="roboto-flex.woff2" as="font" type="font/woff2" crossorigin />
 		<link rel="stylesheet" href="style.css" />
 		<script src="gsap.min.js" defer></script>
 		<script src="ScrollTrigger.min.js" defer></script>
-		<script src="lenis.min.js" defer></script>
-		<script src="page.js" defer></script>
+		<script src="lenis.min.js" defer blocking="render"></script>
+		<script src="page.js" defer blocking="render"></script>
 	</head>
 	<body>
 		<a class="skip" href="#content">Skip to content</a>
 		<header class="bar">
-			<a class="name" href="#top">Bookshelf</a>
+			<a class="name" href="#top"><img src="icon.svg" width="28" height="28" alt="" />Bookshelf</a>
 			<nav aria-label="Sections">
 				<a href="#app">App</a>
 				<a href="#web">Web</a>
 				<a href="#quality">Quality</a>
 				<a href="#privacy">Privacy</a>
+				<span class="lang"
+					><a href="index.html" lang="en" hreflang="en" aria-label="EN, English" aria-current="true">EN</a
+					><a href="it.html" lang="it" hreflang="it" aria-label="IT, Italiano">IT</a></span
+				>
 				<a class="button small" href="#get">Get the demo</a>
 			</nav>
 		</header>
@@ -37,17 +44,17 @@
 					<div class="opening">
 						<h1>The town library’s books, and the ones at home</h1>
 						<p>
-							Point a phone at a book and it joins the catalog. Readers browse a 3D shelf, staff lend from the desk, and
-							anyone can keep a private library and share it.
+							Scan a book and it joins the catalog. Browse it on a 3D shelf, lend it from the desk, or share your own.
 						</p>
 					</div>
 					<div class="shelf">
 						<img
 							src="shelf.webp"
-							width="1280"
-							height="800"
-							alt="A wooden shelf with twenty-four colored books, titles on their spines"
+							width="2400"
+							height="1500"
+							alt="A wooden shelf full of colored books. As you scroll, one comes out, turns around and opens"
 						/>
+						<canvas width="1920" height="1200" aria-hidden="true"></canvas>
 					</div>
 				</div>
 			</section>
@@ -200,29 +207,34 @@
 				<ul class="pile">
 					<li>
 						<h3>Behavior</h3>
-						<p>More than 400 automated tests, from the rules of a loan to the pictures of every app screen.</p>
+						<p class="figure">400+</p>
+						<p>Automated tests, from the rules of a loan to the pictures of every app screen.</p>
 					</li>
 					<li>
 						<h3>Accessibility</h3>
-						<p>WCAG 2.1 AA checked on pages and dialogs. Everything works by keyboard, and with text at 200%.</p>
+						<p class="figure">AA</p>
+						<p>The WCAG 2.1 level checked on pages and dialogs. Everything works by keyboard, and with text at 200%.</p>
 					</li>
 					<li>
 						<h3>Browsers</h3>
+						<p class="figure">3</p>
 						<p>
-							The back office runs in Chrome, Firefox and Safari’s engine before every release. The site runs on desktop
-							and phone.
+							Chrome, Firefox and Safari’s engine run the back office before every release. The site runs on desktop and
+							phone.
 						</p>
 					</li>
 					<li>
 						<h3>Speed</h3>
+						<p class="figure">220 kB</p>
 						<p>
-							At most 220 kB of compressed JavaScript for the site. Tried with 10,000 books on the web and 100,000 on
-							the phone.
+							The most compressed JavaScript the site may load. Tried with 10,000 books on the web and 100,000 on the
+							phone.
 						</p>
 					</li>
 					<li>
 						<h3>Updates</h3>
-						<p>Every Monday the dependencies are reviewed, and each change has to pass the same checks.</p>
+						<p class="figure">7 days</p>
+						<p>Dependencies are reviewed every Monday, and each change has to pass the same checks.</p>
 					</li>
 				</ul>
 			</section>
@@ -282,6 +294,10 @@
 				</div>
 			</section>
 		</main>
+		<aside class="bug" aria-label="Report a bug">
+			<a href="mailto:krishnak.pilato@gmail.com?subject=Bookshelf">Found a bug? Write to me</a>
+			<button type="button" aria-label="Close">×</button>
+		</aside>
 		<footer>
 			<p>
 				Product, design and engineering direction by <a href="https://github.com/krishnapilato">Khova Krishna Pilato</a>

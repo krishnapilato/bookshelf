@@ -36,6 +36,12 @@
 				"cd /d public\\demo && node ../node_modules/vite/bin/vite.js dev --port 5177 --strictPort"
 			],
 			"port": 5177
+		},
+		{
+			"name": "bookshelf-presentation",
+			"runtimeExecutable": "cmd",
+			"runtimeArgs": ["/c", "cd /d site\\dist && python -m http.server 5178 --bind 127.0.0.1"],
+			"port": 5178
 		}
 	]
 }

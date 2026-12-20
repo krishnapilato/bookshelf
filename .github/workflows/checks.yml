@@ -100,5 +100,10 @@ jobs:
         working-directory: public/physics
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Le prove girano in WASI, eseguite da Node.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: rustup target add wasm32-wasip1
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test

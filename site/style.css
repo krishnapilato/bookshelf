@@ -7,11 +7,12 @@
 
 :root {
 	/* Lo stesso fondo del sito vero, così lo scaffale non ha un bordo. */
-	--ground: #f9faff;
+	--ground: #f9fafe;
 	--low: #eef1fa;
 	--ink: #1b1c20;
 	--soft: #474a52;
 	--navy: #1d3557;
+	--night: #0b111b;
 	--primary: #2f5da8;
 	--oak: #d9b074;
 	--gutter: clamp(20px, 5vw, 72px);
@@ -77,11 +78,15 @@ h3 {
 	text-wrap: balance;
 }
 h1 {
-	font-size: clamp(38px, 5.6vw, 80px);
+	font-size: clamp(42px, 6.2vw, 104px);
+	letter-spacing: -0.04em;
+	line-height: 1;
 }
 h2,
 .step h3 {
-	font-size: clamp(32px, 4vw, 56px);
+	font-size: clamp(36px, 5vw, 80px);
+	letter-spacing: -0.035em;
+	line-height: 1.02;
 }
 h3 {
 	font-size: clamp(24px, 2.2vw, 32px);
@@ -102,6 +107,20 @@ p {
 	height: 64px;
 	padding: 0 var(--gutter);
 	background: var(--ground);
+}
+.bar .name {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+}
+.name img {
+	border-radius: 8px;
+}
+.bar .lang {
+	display: flex;
+	padding: 4px;
+	border-radius: 20px;
+	background: var(--low);
 }
 .bar a:not(.button) {
 	color: var(--soft);
@@ -152,28 +171,61 @@ nav {
 	padding: 96px var(--gutter) 48px;
 }
 
+.bar .lang a {
+	padding: 4px 10px;
+	border-radius: 16px;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 24px;
+	text-decoration: none;
+}
+.bar .lang a[aria-current] {
+	background: #fff;
+	color: var(--ink);
+}
+
 /* 1. Apertura */
 .opening {
-	display: grid;
-	grid-template-columns: 3fr 2fr;
-	gap: 24px 56px;
-	align-items: end;
+	text-align: center;
 }
 .opening h1 {
-	max-width: 14ch;
+	max-width: 23ch;
+	margin: 0 auto;
 }
-/* Dell'immagine serve solo lo scaffale: si tagliano la ricerca sopra e la firma sotto. */
-.shelf {
-	aspect-ratio: 1280 / 460;
-	margin-top: 32px;
-	overflow: hidden;
+.opening p {
+	max-width: 52ch;
+	margin: 24px auto 0;
+	font-size: clamp(18px, 1.5vw, 22px);
+	text-wrap: balance;
 }
 .shelf img {
 	width: 100%;
-	transform: translateY(-32%);
+	aspect-ratio: 2.4;
+	object-fit: cover;
+	object-position: 50% 62%;
+}
+.shelf canvas {
+	display: none;
 }
 
 /* 2. App */
+.app {
+	background: var(--night);
+	color: #fff;
+}
+.app p {
+	color: #b9c4d6;
+}
+.app a {
+	color: #a9c7ff;
+}
+.app :focus-visible {
+	outline-color: #a9c7ff;
+}
+.app .step p {
+	max-width: 40ch;
+	font-size: clamp(18px, 1.5vw, 22px);
+}
 .steps {
 	display: grid;
 	gap: 40px;
@@ -214,9 +266,10 @@ nav {
 }
 .caption {
 	display: grid;
-	grid-template-columns: 1fr 1.4fr auto;
-	gap: 8px 40px;
-	align-items: start;
+	gap: 8px;
+}
+.caption p {
+	max-width: 72ch;
 }
 .caption a {
 	margin-right: 20px;
@@ -248,7 +301,14 @@ nav {
 	background: var(--low);
 }
 .pile h3 {
-	font-size: clamp(30px, 3.4vw, 48px);
+	font-size: 22px;
+	letter-spacing: -0.01em;
+}
+.pile .figure {
+	font-size: clamp(72px, 10vw, 152px);
+	font-weight: 500;
+	line-height: 1;
+	letter-spacing: -0.05em;
 }
 .pile p {
 	color: var(--ink);
@@ -358,31 +418,58 @@ footer {
 	overflow: hidden;
 }
 .motion .hero {
-	height: 170svh;
+	--width: max(100vw, min(160svh, 166vw));
+	--drop: 0.1;
+	height: 560svh;
 }
+/* Il titolo sta a metà tra la barra e i libri, che cominciano al 36% del fotogramma. */
 .motion .hero .stage {
-	display: grid;
-	grid-template-rows: auto 1fr;
-	padding-bottom: 0;
+	padding-top: 64px;
 }
+.motion .opening {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	align-content: center;
+	height: calc(50svh - 64px + (var(--drop) - 0.14) * var(--width) / 1.6);
+}
+/* Il volo è in 16:10: riempie lo schermo, e in verticale tiene il libro aperto tutto dentro. */
 .motion .shelf {
+	position: absolute;
+	top: calc(50svh - var(--width) / 3.2);
+	left: calc(50% - var(--width) / 2);
+	display: grid;
+	width: var(--width);
+	aspect-ratio: 1.6;
+	margin: 0;
+}
+.motion .shelf > * {
+	display: block;
+	grid-area: 1 / 1;
 	width: 100%;
-	max-width: calc(58svh * 2.78);
-	margin: 24px auto 0;
+	max-width: none;
+	height: 100%;
+	aspect-ratio: auto;
 }
 .motion .app {
-	height: 450svh;
+	position: relative;
+	z-index: 1;
+	margin-top: -100svh;
+	border-radius: 48px 48px 0 0;
+	height: 500svh;
 }
 .motion .app .stage {
 	display: grid;
-	grid-template-columns: 6fr 5fr;
+	grid-template-columns: 7fr 5fr;
+	perspective: 1400px;
+	border-radius: inherit;
 	gap: 0 64px;
 	align-items: center;
 }
 .motion .steps {
 	position: relative;
 	align-self: center;
-	height: 320px;
+	height: 420px;
 }
 .motion .step {
 	position: absolute;
@@ -395,13 +482,15 @@ footer {
 	justify-self: center;
 	grid-row: 1 / 3;
 	grid-column: 2;
-	height: min(80svh, 800px);
+	height: min(78svh, 900px);
 	aspect-ratio: 720 / 1603;
 	margin: 0;
 	overflow: hidden;
 	border-radius: 40px;
 	background: var(--low);
-	box-shadow: 0 0 0 8px var(--ink);
+	box-shadow:
+		0 0 0 10px #05070b,
+		0 0 0 12px #56607a;
 }
 .motion .phone img {
 	position: absolute;
@@ -426,20 +515,14 @@ footer {
 	padding: 0 var(--gutter);
 }
 .motion .track article {
-	width: min(86vw, calc((100svh - 330px) * 1.6));
+	width: min(86vw, calc((100svh - 310px) * 1.6));
 	min-width: min(86vw, 640px);
 }
 .motion .track img {
 	width: 100%;
-	height: calc(100svh - 330px);
+	height: calc(100svh - 310px);
 	object-fit: cover;
 	object-position: center;
-}
-.motion .caption {
-	grid-template-columns: 1fr 1.3fr;
-}
-.motion .caption p:last-child {
-	grid-column: 2;
 }
 .motion .quality .intro {
 	position: sticky;
@@ -452,8 +535,8 @@ footer {
 }
 .motion .pile li {
 	position: sticky;
-	top: calc(18svh + var(--i) * 18px);
-	height: 46svh;
+	top: calc(14svh + var(--i) * 18px);
+	height: 56svh;
 	transform-origin: 50% 0;
 }
 .motion .privacy {
@@ -466,24 +549,111 @@ footer {
 	padding-block: 80px 32px;
 }
 
+.motion .bar {
+	transition: background-color 300ms;
+}
+.motion.dark .bar {
+	background: var(--night);
+}
+.motion.navy .bar {
+	background: var(--navy);
+}
+.motion.dark .bar a:not(.button) {
+	color: #d7e1f2;
+}
+.motion.dark .bar .lang {
+	background: #26303f;
+}
+.motion.dark .bar .lang a[aria-current] {
+	background: #d7e1f2;
+	color: var(--night);
+}
+
+/* Cambio lingua: le due pagine sfumano una nell'altra e la pastiglia scivola. */
+@media (prefers-reduced-motion: no-preference) {
+	@view-transition {
+		navigation: auto;
+	}
+	.bar .lang a[aria-current] {
+		view-transition-name: language;
+	}
+	::view-transition-group(*) {
+		animation-duration: 450ms;
+		animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+	}
+}
+
+/* L'avviso: piccolo, fermo, e si può chiudere. */
+.bug {
+	position: fixed;
+	z-index: 2;
+	right: 16px;
+	bottom: 16px;
+	display: flex;
+	align-items: center;
+	border: 1px solid #dfe2ea;
+	border-radius: 16px;
+	background: #fff;
+	font-size: 14px;
+}
+.bug a {
+	padding: 8px 4px 8px 16px;
+	color: var(--soft);
+	text-decoration: none;
+}
+.bug a:hover {
+	color: var(--ink);
+	text-decoration: underline;
+}
+.bug button {
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 0;
+	border-radius: 16px;
+	background: none;
+	color: var(--soft);
+	font: inherit;
+	font-size: 18px;
+	cursor: pointer;
+}
+.bug button:hover {
+	color: var(--ink);
+}
+
 @media (width < 860px) {
-	nav a:not(.button) {
+	nav,
+	.bar {
+		gap: 12px;
+	}
+	.motion .hero {
+		--drop: 0.2;
+	}
+	.opening h1 {
+		font-size: 40px;
+	}
+	.bar .name {
+		gap: 8px;
+		font-size: 18px;
+	}
+	.button.small {
+		padding: 8px 12px;
+		font-size: 14px;
+		white-space: nowrap;
+	}
+	/* Qui sotto sta l'avviso. */
+	.motion .links span {
 		display: none;
 	}
-	.opening,
+	nav > a:not(.button) {
+		display: none;
+	}
 	.quality,
 	.get {
 		grid-template-columns: 1fr;
 	}
 	.phone {
 		grid-template-columns: 1fr 1fr;
-	}
-	.caption,
-	.motion .caption {
-		grid-template-columns: 1fr;
-	}
-	.motion .caption p:last-child {
-		grid-column: 1;
 	}
 	.panel ul {
 		grid-template-columns: 1fr;
@@ -501,21 +671,6 @@ footer {
 	.panel .open {
 		font-size: 14px;
 	}
-	/* Sul telefono i dorsi resterebbero minuscoli: lo scaffale esce a destra. */
-	.shelf {
-		aspect-ratio: 4 / 3;
-		margin-right: calc(var(--gutter) * -1);
-	}
-	.shelf img {
-		width: auto;
-		max-width: none;
-		height: 174%;
-	}
-	.motion .shelf {
-		width: calc(100% + var(--gutter));
-		max-width: none;
-		margin-right: 0;
-	}
 	.motion .app .stage {
 		grid-template-columns: 1fr;
 		grid-template-rows: 230px 1fr auto;
@@ -527,20 +682,22 @@ footer {
 	.motion .step {
 		align-content: start;
 	}
-	.motion .step p {
+	.motion .app .step p {
 		margin-top: 12px;
 		font-size: 16px;
 		line-height: 1.45;
 	}
 	.motion .step h3 {
-		font-size: 28px;
+		font-size: 32px;
 	}
 	.motion .phone {
 		grid-row: 2;
 		grid-column: 1;
 		height: calc(100svh - 390px);
 		border-radius: 28px;
-		box-shadow: 0 0 0 5px var(--ink);
+		box-shadow:
+			0 0 0 6px #05070b,
+			0 0 0 7px #56607a;
 	}
 	.motion .links {
 		grid-row: 3;
