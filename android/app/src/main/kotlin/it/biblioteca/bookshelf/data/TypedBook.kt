@@ -8,6 +8,7 @@ class TypedBook(val candidate: Candidate?, val wrongYear: Boolean, val wrongPage
 private const val MAX_TITLE = 200
 private const val MAX_PUBLISHER = 120
 private const val MAX_AUTHORS = 10
+private const val MAX_GENRE = 40
 
 /** Ten of these fit in the thousand characters the database keeps. */
 private const val MAX_AUTHOR = 100
@@ -27,6 +28,7 @@ fun typedBook(
     year: String,
     pages: String,
     isbn: String,
+    genre: String = "",
 ): TypedBook {
     val isbnCode = Isbn.normalize(isbn)
     val yearNumber = year.trim().toIntOrNull()?.takeIf { it in YEARS }
@@ -43,6 +45,10 @@ fun typedBook(
         publisher = publisher.tidy().take(MAX_PUBLISHER).ifEmpty { null },
         year = yearNumber,
         pages = pageCount,
+        genre = genre.tidy().take(MAX_GENRE).trim().ifEmpty { null }?.let { written ->
+            // One spelling for each: "filosofia" goes with "Filosofia".
+            GENRES.firstOrNull { searchKey(it) == searchKey(written) } ?: written
+        },
     ).takeUnless { title.isBlank() || wrongYear || wrongPages || wrongIsbn }
     return TypedBook(candidate, wrongYear, wrongPages, wrongIsbn)
 }

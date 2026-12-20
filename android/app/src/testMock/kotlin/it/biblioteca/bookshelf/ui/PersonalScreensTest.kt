@@ -150,10 +150,20 @@ class PersonalScreensTest : UiTest() {
         show { EditScreen(mine.id, personal, onClose = { closed = true }) }
         screenshot("modifica")
         compose.onNodeWithText("Titolo").performTextReplacement("Un altro titolo")
+        compose.onNodeWithText("Genere").performClick()
+        screenshot("modifica-genere")
+        compose.onNodeWithText("Genere").performTextReplacement("gial")
+        compose.onNodeWithText("Filosofia").assertDoesNotExist()
+        compose.onNodeWithText("Gialli").performClick()
         compose.onNodeWithText("Salva").performClick()
         compose.waitUntil { closed }
         // Everything that was not touched is still there.
-        assertEquals(mine.copy(title = "Un altro titolo"), runBlocking { personal.mine.book(mine.id).first() })
+        assertEquals(
+            mine.copy(title = "Un altro titolo", genre = "Gialli"),
+            runBlocking {
+                personal.mine.book(mine.id).first()
+            },
+        )
     }
 
     @Test
@@ -171,7 +181,7 @@ class PersonalScreensTest : UiTest() {
     }
 
     @Test
-    fun theBooksOfOthersAreGrey() {
+    fun theBooksOfOthersWearTheirColor() {
         personal.show(Showing.Everyone)
         showEveryone()
         screenshot("lista-condivisa")
@@ -179,7 +189,7 @@ class PersonalScreensTest : UiTest() {
 
     @Test
     @Config(qualifiers = "+night")
-    fun theBooksOfOthersAreGreyInTheDarkToo() {
+    fun theBooksOfOthersWearTheirColorInTheDarkToo() {
         personal.show(Showing.Everyone)
         showEveryone()
         screenshot("lista-condivisa-scuro")

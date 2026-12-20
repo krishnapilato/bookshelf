@@ -102,7 +102,7 @@ persone**, anche anziane e poco pratiche di telefoni, su un catalogo di migliaia
 - **Si entra con una passkey**: niente password. Il nome utente, solo lettere minuscole, si controlla mentre lo si scrive.
 - **Condividere**: si sceglie una persona che si fa trovare, poi tutto il catalogo o solo alcuni libri. Chi riceve guarda e
   basta; chiunque dei due può smettere.
-- **Correggere un libro**: dalla sua scheda, «Modifica». I libri degli altri sono grigi e si possono solo guardare.
+- **Correggere un libro**: dalla sua scheda, «Modifica». Il genere si sceglie da un elenco o si scrive. I libri degli altri portano il nome di chi li condivide, nel suo colore, e si possono solo guardare.
 - **Separato dalla biblioteca**: un altro database e un altro server ([`supabase/functions/personal`](../supabase/functions/personal)).
   Un telefono può tenere insieme i due spazi e passare dall'uno all'altro.
 

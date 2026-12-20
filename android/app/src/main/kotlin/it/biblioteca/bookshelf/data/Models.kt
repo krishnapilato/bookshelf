@@ -43,6 +43,8 @@ data class Candidate(
     val copiesInLibrary: Int = 0,
     /** Only when typed by hand: for a book the sources know, the server fills it in. */
     val pages: Int? = null,
+    /** Only for a private person's books: a library's is chosen in the back office. */
+    val genre: String? = null,
 )
 
 /** The key of a book nobody looked up: someone typed it. */

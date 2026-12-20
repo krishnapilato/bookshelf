@@ -116,7 +116,7 @@ class MockLibrary(
             publisher = candidate.publisher,
             year = candidate.year,
             pages = candidate.pages,
-            genre = null,
+            genre = candidate.genre,
             copies = 1,
             status = BookStatus.Completing,
             addedOn = today,
@@ -156,6 +156,7 @@ class MockLibrary(
                         publisher = data.publisher,
                         year = data.year,
                         pages = data.pages,
+                        genre = data.genre,
                     )
                 }
             }

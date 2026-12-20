@@ -203,7 +203,7 @@ private fun Books(
                 )
             }
             screen<ScanRoute>(this@SharedTransitionLayout) {
-                ScanScreen(onClose = { navController.navigateUp() })
+                ScanScreen(onClose = { navController.navigateUp() }, personal = personal != null)
             }
             screen<SettingsRoute>(this@SharedTransitionLayout) {
                 SettingsScreen(

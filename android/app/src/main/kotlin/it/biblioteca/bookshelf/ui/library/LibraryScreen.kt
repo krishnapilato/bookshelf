@@ -139,6 +139,7 @@ import it.biblioteca.bookshelf.ui.components.MiniSpinePlace
 import it.biblioteca.bookshelf.ui.components.Placeholder
 import it.biblioteca.bookshelf.ui.components.StatusBadge
 import it.biblioteca.bookshelf.ui.components.rememberFeedback
+import it.biblioteca.bookshelf.ui.components.toneOf
 import it.biblioteca.bookshelf.ui.share.CatalogSheet
 import it.biblioteca.bookshelf.ui.theme.LocalStatusColors
 import it.biblioteca.bookshelf.ui.theme.Motion
@@ -1043,10 +1044,7 @@ private fun BookRow(book: Book, onClick: () -> Unit, modifier: Modifier = Modifi
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.large,
-        // Someone else's are grey: there to be looked at, not changed.
-        color = with(MaterialTheme.colorScheme) {
-            if (book.owner == null) surfaceContainerLowest else surfaceContainerHighest
-        },
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(
@@ -1075,12 +1073,17 @@ private fun BookRow(book: Book, onClick: () -> Unit, modifier: Modifier = Modifi
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (showOwner) {
-                    Text(
-                        "@${book.owner}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                if (showOwner && book.owner != null) {
+                    // In the color of that person's picture: whose it is shows before reading the name.
+                    val tone = toneOf(book.owner)
+                    Surface(shape = CircleShape, color = tone.container, modifier = Modifier.padding(top = 2.dp)) {
+                        Text(
+                            "@${book.owner}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = tone.content,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
                 }
                 StatusBadge(book.status, Modifier.padding(top = 4.dp))
             }

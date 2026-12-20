@@ -393,6 +393,12 @@ test('un libro si corregge: solo il proprio, chi lo vede lo vede corretto, e non
 		['Il barone rampante', 1957, null, 'Narrativa', 1]
 	);
 
+	const corrected = { isbn, year: 1957 };
+	for (const genre of ['Classici', null]) {
+		assert.equal(await put(marta, id, book('Il barone rampante', { ...corrected, genre })), 204);
+		assert.equal((await space(luca)).books[0].genre, genre);
+	}
+
 	assert.equal(await put(luca, id, book('Mio')), 'not_found', 'chi lo vede condiviso non lo tocca');
 	assert.equal(await put(marta, other, book('Altro', { isbn })), 'same_isbn');
 	assert.equal(await put(marta, id, { authors: [] }), 'bad_request');

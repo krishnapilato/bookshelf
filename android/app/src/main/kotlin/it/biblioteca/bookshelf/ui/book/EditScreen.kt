@@ -48,6 +48,7 @@ fun EditScreen(id: Long, personal: Personal, onClose: () -> Unit) {
                     }
                 }
             },
+            personal = true,
             book = it,
         )
     }

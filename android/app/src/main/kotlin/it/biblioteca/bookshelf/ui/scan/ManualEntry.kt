@@ -7,12 +7,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -27,6 +34,7 @@ import it.biblioteca.bookshelf.R
 import it.biblioteca.bookshelf.data.Book
 import it.biblioteca.bookshelf.data.Candidate
 import it.biblioteca.bookshelf.data.YEARS
+import it.biblioteca.bookshelf.data.genresLike
 import it.biblioteca.bookshelf.data.typedBook
 import it.biblioteca.bookshelf.ui.components.BigButton
 import it.biblioteca.bookshelf.ui.components.SettingsPage
@@ -36,7 +44,13 @@ import it.biblioteca.bookshelf.ui.components.SettingsPage
  * there when it was read but no source knew it. With a [book], it is that one being corrected.
  */
 @Composable
-internal fun ManualEntry(isbn: String?, onClose: () -> Unit, onSave: (Candidate) -> Unit, book: Book? = null) {
+internal fun ManualEntry(
+    isbn: String?,
+    onClose: () -> Unit,
+    onSave: (Candidate) -> Unit,
+    personal: Boolean = false,
+    book: Book? = null,
+) {
     val writtenAuthors = book?.authors.orEmpty().joinToString(", ")
     var title by rememberSaveable { mutableStateOf(book?.title.orEmpty()) }
     var authors by rememberSaveable { mutableStateOf(writtenAuthors) }
@@ -44,18 +58,13 @@ internal fun ManualEntry(isbn: String?, onClose: () -> Unit, onSave: (Candidate)
     var year by rememberSaveable { mutableStateOf(book?.year?.toString().orEmpty()) }
     var pages by rememberSaveable { mutableStateOf(book?.pages?.toString().orEmpty()) }
     var code by rememberSaveable { mutableStateOf((book?.isbn ?: isbn).orEmpty()) }
+    var genre by rememberSaveable { mutableStateOf(book?.genre.orEmpty()) }
     BackHandler(onBack = onClose)
 
-    val typed = typedBook(title, authors, publisher, year, pages, code)
+    val typed = typedBook(title, authors, publisher, year, pages, code, genre)
     // Left as they were, authors stay exactly so: a name can have a comma of its own ("King, Jr.").
     val candidate = typed.candidate?.let {
-        if (book != null &&
-            authors == writtenAuthors
-        ) {
-            it.copy(authors = book.authors)
-        } else {
-            it
-        }
+        if (book != null && authors == writtenAuthors) it.copy(authors = book.authors) else it
     }
     SettingsPage(
         stringResource(if (book == null) R.string.manual_title else R.string.edit_title),
@@ -88,6 +97,8 @@ internal fun ManualEntry(isbn: String?, onClose: () -> Unit, onSave: (Candidate)
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 16.dp).semantics { heading() },
             )
+            // A library's genre is chosen in the back office.
+            if (personal) GenreField(genre, onChange = { genre = it })
             Field(
                 publisher,
                 { publisher = it },
@@ -129,6 +140,47 @@ internal fun ManualEntry(isbn: String?, onClose: () -> Unit, onSave: (Candidate)
     }
 }
 
+/** One genre: the list gets shorter while typing, and a word that is not in it is fine too. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GenreField(genre: String, onChange: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    // Just opened it shows them all, not only those like the one already there.
+    var filter by remember { mutableStateOf("") }
+    val options = genresLike(filter)
+    ExposedDropdownMenuBox(
+        open,
+        onExpandedChange = {
+            filter = ""
+            open = it
+        },
+    ) {
+        Field(
+            genre,
+            {
+                onChange(it)
+                filter = it
+                open = true
+            },
+            stringResource(R.string.grouping_genre),
+            Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
+            menuOpen = open,
+        )
+        ExposedDropdownMenu(open && options.isNotEmpty(), onDismissRequest = { open = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option, style = MaterialTheme.typography.bodyLarge) },
+                    onClick = {
+                        onChange(option)
+                        open = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Field(
     value: String,
@@ -140,11 +192,13 @@ private fun Field(
     wrong: Boolean = false,
     hint: String? = null,
     last: Boolean = false,
+    menuOpen: Boolean? = null,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(label) },
+        trailingIcon = menuOpen?.let { { ExposedDropdownMenuDefaults.TrailingIcon(it) } },
         singleLine = true,
         isError = wrong,
         supportingText = hint?.let { { Text(it) } },

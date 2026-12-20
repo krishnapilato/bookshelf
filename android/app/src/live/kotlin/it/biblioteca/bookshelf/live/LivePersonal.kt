@@ -317,6 +317,7 @@ internal class LivePersonal(
         "publisher" to JsonPrimitive(book.publisher),
         "year" to JsonPrimitive(book.year),
         "pages" to JsonPrimitive(book.pages),
+        "genre" to JsonPrimitive(book.genre),
     )
 
     override suspend fun edit(bookId: Long, data: Candidate): Boolean {

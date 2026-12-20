@@ -295,10 +295,13 @@ internal fun GroupRow(
     }
 }
 
-/** A person, as their initial on a color that is always the same for that name. */
+/** A person's own color, always the same for that name. */
+internal fun toneOf(username: String): Tone = Tone.entries[username.hashCode().mod(Tone.entries.size)]
+
+/** A person, as their initial on their color. */
 @Composable
 fun Avatar(username: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
-    val tone = Tone.entries[username.hashCode().mod(Tone.entries.size)]
+    val tone = toneOf(username)
     // It changes while a new name is being typed.
     val container by animateColorAsState(tone.container, Motion.effects(), label = "avatar")
     Box(modifier.size(size).background(container, CircleShape), contentAlignment = Alignment.Center) {

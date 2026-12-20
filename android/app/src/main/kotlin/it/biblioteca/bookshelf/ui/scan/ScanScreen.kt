@@ -105,6 +105,7 @@ private const val CAMERA_START_FRAMES = 2
 fun ScanScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    personal: Boolean = false,
     viewModel: ScanViewModel = viewModel { ScanViewModel(AppGraph.proxy, AppGraph.catalog) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -209,6 +210,7 @@ fun ScanScreen(
                     typing = false
                     viewModel.register(book)
                 },
+                personal = personal,
             )
         }
     }

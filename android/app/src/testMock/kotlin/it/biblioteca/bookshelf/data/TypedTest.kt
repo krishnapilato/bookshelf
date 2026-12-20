@@ -78,4 +78,14 @@ class TypedTest {
         assertNull(typed(year = "boh").candidate)
         assertNull(typed(isbn = "123").candidate)
     }
+
+    @Test
+    fun aGenreIsSuggestedButAnyWordIsFine() {
+        fun genre(typed: String) = typedBook("T", "", "", "", "", "", typed).candidate?.genre
+        assertEquals(listOf("Filosofia"), genresLike("FILO"))
+        assertEquals("Attualità", genre(" attualita "))
+        assertEquals("Letteratura russa", genre("Letteratura  russa"))
+        assertNull(genre("  "))
+        assertEquals(GENRES.sorted().distinct(), GENRES)
+    }
 }

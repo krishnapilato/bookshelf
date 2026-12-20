@@ -178,9 +178,9 @@ class LivePersonalTest {
         soon { personal.signIn() }
         val data =
             Candidate(TYPED_BY_HAND, isbn = null, title = "Mio", authors = listOf("A"), publisher = null, year = 1980)
-        assertTrue(soon { personal.edit(1, data) })
+        assertTrue(soon { personal.edit(1, data.copy(genre = "Gialli")) })
         assertEquals(
-            """PUT /books/1 {"isbn":null,"title":"Mio","authors":["A"],"publisher":null,"year":1980,"pages":null}""",
+            """PUT /books/1 {"isbn":null,"title":"Mio","authors":["A"],"publisher":null,"year":1980,"pages":null,"genre":"Gialli"}""",
             asked.single { it.startsWith("PUT /books") },
         )
         answers["PUT /books/1"] = 409 to """{"error":"same_isbn"}"""
