@@ -160,10 +160,11 @@ internal class LivePersonal(
     }
 
     private fun leave() {
-        keep(null)
         books.value = null
         mutableShares.value = emptyList()
         mutableShowing.value = Showing.Mine
+        // Last: whoever sees nobody in must find nothing left of who was.
+        keep(null)
     }
 
     private suspend fun send(method: String, path: String, body: JsonElement? = null, token: String? = null) = http(

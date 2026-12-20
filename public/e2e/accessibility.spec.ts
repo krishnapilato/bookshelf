@@ -61,5 +61,6 @@ test('the book flies in 3D even when the system asks for reduced motion', async 
 	await expect(bookDialog(page).locator('.slot.three-d')).toBeAttached();
 	const frames = () =>
 		page.evaluate(() => (window as unknown as { flight: { frames: number } }).flight.frames);
-	await expect.poll(frames, { timeout: 5_000 }).toBeGreaterThan(5);
+	// Un libro fermo non ne disegna altri, per quanto si aspetti: il tempo serve solo a chi non ha la scheda grafica.
+	await expect.poll(frames, { timeout: 60_000 }).toBeGreaterThan(5);
 });
