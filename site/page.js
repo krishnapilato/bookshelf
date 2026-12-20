@@ -97,10 +97,7 @@ gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
 			trigger,
 			start: 'top 32px',
 			end: 'bottom 32px',
-			onToggle: ({ isActive }) => {
-				root.classList.toggle('dark', isActive);
-				root.classList.toggle('navy', isActive && trigger === '.privacy');
-			},
+			toggleClass: { targets: root, className: 'dark' },
 		});
 	}
 
@@ -134,18 +131,11 @@ gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
 		}
 	});
 
-	// Privacy: da card a schermo intero.
+	// Privacy: da card a schermo intero. Il bordo resta dentro il margine, così non taglia mai le parole.
 	gsap.from('.panel', {
-		clipPath: 'inset(12% 14% 12% 14% round 48px)',
+		clipPath: 'inset(0px 16px 0px 16px round 40px)',
 		ease: 'none',
 		scrollTrigger: { trigger: '.privacy', start: 'top 80%', end: 'top top', scrub: true },
-	});
-
-	// Le parole arrivano quando il pannello è quasi aperto: prima il bordo le taglierebbe.
-	gsap.from('.panel > *', {
-		opacity: 0,
-		ease: 'none',
-		scrollTrigger: { trigger: '.privacy', start: 'top 30%', end: 'top top', scrub: true },
 	});
 
 	ScrollTrigger.refresh();
@@ -153,7 +143,7 @@ gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
 		track.removeEventListener('focusin', reveal);
 		gsap.ticker.remove(tick);
 		lenis.destroy();
-		root.classList.remove('motion', 'dark', 'navy');
+		root.classList.remove('motion', 'dark');
 	};
 });
 

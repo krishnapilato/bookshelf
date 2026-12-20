@@ -14,7 +14,10 @@
 	--navy: #1d3557;
 	--night: #0b111b;
 	--primary: #2f5da8;
-	--oak: #d9b074;
+	/* Tre arrotondamenti in tutto; i pulsanti restano a pillola, come in Material 3. */
+	--small: 8px;
+	--card: 16px;
+	--large: 28px;
 	--gutter: clamp(20px, 5vw, 72px);
 	color-scheme: light;
 }
@@ -78,19 +81,19 @@ h2,
 h3 {
 	font-weight: 500;
 	line-height: 1.08;
-	letter-spacing: -0.02em;
+	letter-spacing: -0.01em;
 	text-wrap: balance;
 }
 h1 {
 	font-size: clamp(38px, 4.4vw, 68px);
-	letter-spacing: -0.04em;
-	line-height: 1;
+	letter-spacing: -0.03em;
+	line-height: 1.02;
 }
 h2,
 .step h3 {
 	font-size: clamp(34px, 4.2vw, 64px);
-	letter-spacing: -0.035em;
-	line-height: 1.02;
+	letter-spacing: -0.02em;
+	line-height: 1.04;
 }
 h3 {
 	font-size: clamp(24px, 2.2vw, 32px);
@@ -118,7 +121,7 @@ p {
 	align-items: center;
 }
 .name img {
-	border-radius: 8px;
+	border-radius: var(--small);
 }
 .bar .lang {
 	display: flex;
@@ -163,10 +166,10 @@ nav {
 }
 /* Material 3 Expressive: premuto, il pulsante diventa più squadrato. */
 .button:active {
-	border-radius: 14px;
+	border-radius: var(--card);
 }
 .button.small {
-	padding: 8px 18px;
+	padding: 8px 20px;
 	border-radius: 20px;
 	font-size: 16px;
 }
@@ -176,7 +179,7 @@ nav {
 }
 
 .bar .lang a {
-	padding: 4px 10px;
+	padding: 4px 12px;
 	border-radius: 16px;
 	font-size: 14px;
 	font-weight: 500;
@@ -244,7 +247,7 @@ nav {
 	margin-top: 40px;
 }
 .phone img {
-	border-radius: 24px;
+	border-radius: var(--large);
 }
 .links {
 	display: flex;
@@ -264,7 +267,7 @@ nav {
 	gap: 24px;
 }
 .track img {
-	border-radius: 28px;
+	border-radius: var(--large);
 	background: #fff;
 	box-shadow: 0 0 0 1px #dfe2ea;
 }
@@ -291,6 +294,7 @@ nav {
 	margin-top: 20px;
 }
 .pile {
+	--gilt: #c9a55a;
 	display: grid;
 	gap: 16px;
 	padding: 0;
@@ -299,36 +303,55 @@ nav {
 .pile li {
 	display: grid;
 	align-content: space-between;
+	position: relative;
+	overflow: hidden;
 	min-height: 260px;
-	padding: 32px;
-	border-radius: 28px;
-	background: var(--low);
+	padding: 32px 32px 32px 80px;
+	border: 1px solid #dfe2ea;
+	border-radius: var(--card);
+	background: #fff;
+}
+/* Il dorso che app e gestionale mostrano accanto a ogni libro: le stesse tele, con i filetti in oro. */
+.pile li::before {
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: 48px;
+	content: '';
+	background:
+		linear-gradient(90deg, rgb(0 0 0 / 12%), rgb(255 255 255 / 9%) 12%, transparent 38% 70%, rgb(0 0 0 / 12%)),
+		linear-gradient(var(--gilt) 0 0) 0 32px / 100% 4px no-repeat,
+		linear-gradient(var(--gilt) 0 0) 0 calc(100% - 32px) / 100% 4px no-repeat,
+		var(--cloth);
 }
 .pile h3 {
 	font-size: 22px;
-	letter-spacing: -0.01em;
+	letter-spacing: 0;
 }
 .pile .figure {
-	font-size: clamp(72px, 10vw, 152px);
+	font-size: clamp(72px, 9vw, 128px);
 	font-weight: 500;
 	line-height: 1;
-	letter-spacing: -0.05em;
+	letter-spacing: -0.03em;
 }
 .pile p {
 	color: var(--ink);
 	font-size: 20px;
 }
+.pile li:nth-child(1) {
+	--cloth: #1e3a5f;
+}
 .pile li:nth-child(2) {
-	background: #dbe5f8;
+	--cloth: #5e1f2b;
 }
 .pile li:nth-child(3) {
-	background: #f6e6c9;
+	--cloth: #1f4d3a;
 }
 .pile li:nth-child(4) {
-	background: #d7e8da;
+	--cloth: #c79a2e;
+	--gilt: #1e3a5f;
 }
 .pile li:nth-child(5) {
-	background: #f3dcd6;
+	--cloth: #2a2a2a;
 }
 
 /* 5. Privacy */
@@ -337,7 +360,7 @@ nav {
 }
 .panel {
 	padding: 112px var(--gutter) 72px;
-	background: var(--navy);
+	background: var(--night);
 	color: #fff;
 }
 .panel h2 {
@@ -345,7 +368,7 @@ nav {
 }
 .panel p,
 .panel li {
-	color: #d7e1f2;
+	color: #b9c4d6;
 }
 .panel .lead {
 	margin-top: 20px;
@@ -389,7 +412,7 @@ nav {
 .get > img {
 	justify-self: center;
 	width: min(300px, 100%);
-	border-radius: 36px;
+	border-radius: var(--large);
 	box-shadow: 0 0 0 1px #dfe2ea;
 }
 .get p {
@@ -461,7 +484,7 @@ footer {
 	position: relative;
 	z-index: 1;
 	margin-top: -100svh;
-	border-radius: 48px 48px 0 0;
+	border-radius: 40px 40px 0 0;
 	height: 500svh;
 }
 .motion .app .stage {
@@ -541,7 +564,7 @@ footer {
 }
 .motion .pile li {
 	position: sticky;
-	top: calc(14svh + var(--i) * 18px);
+	top: calc(14svh + var(--i) * 16px);
 	height: 56svh;
 	transform-origin: 50% 0;
 }
@@ -560,9 +583,6 @@ footer {
 }
 .motion.dark .bar {
 	background: var(--night);
-}
-.motion.navy .bar {
-	background: var(--navy);
 }
 .motion.dark .bar a:not(.button) {
 	color: #d7e1f2;
@@ -598,9 +618,19 @@ footer {
 	display: flex;
 	align-items: center;
 	border: 1px solid #dfe2ea;
-	border-radius: 16px;
+	border-radius: var(--card);
 	background: #fff;
 	font-size: 14px;
+}
+.motion.dark .bug {
+	border-color: #26303f;
+	background: var(--night);
+}
+.motion.dark .bug :is(a, button) {
+	color: #b9c4d6;
+}
+.motion.dark .bug :is(a, button):hover {
+	color: #fff;
 }
 .bug a {
 	padding: 8px 4px 8px 16px;
@@ -644,7 +674,22 @@ footer {
 		font-size: 14px;
 		white-space: nowrap;
 	}
-	/* Qui sotto sta l'avviso. */
+	/* Sul telefono l'avviso coprirebbe il testo: sta in fondo alla pagina. */
+	.bug {
+		position: static;
+		width: fit-content;
+		margin-left: var(--gutter);
+		padding-right: 12px;
+	}
+	.bug button {
+		display: none;
+	}
+	.pile li {
+		padding: 24px 24px 24px 56px;
+	}
+	.pile li::before {
+		width: 32px;
+	}
 	.motion .links span {
 		display: none;
 	}
@@ -664,7 +709,7 @@ footer {
 		margin: 24px 0;
 	}
 	.panel strong {
-		font-size: 19px;
+		font-size: 20px;
 	}
 	.panel li,
 	.panel .lead {
@@ -697,7 +742,7 @@ footer {
 		grid-row: 2;
 		grid-column: 1;
 		height: calc(100svh - 390px);
-		border-radius: 28px;
+		border-radius: var(--large);
 		box-shadow:
 			0 0 0 6px #05070b,
 			0 0 0 7px #56607a;
