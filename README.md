@@ -27,7 +27,7 @@ Android per registrare i libri con la fotocamera.
 | **Da leggere** | [Dieci decisioni](docs/decisioni.md) (perché è così) · [Mappa](docs/mappa.md) (dove si tocca) · [Da fare](docs/da-fare.md) |
 
 ## Architettura
-
+ 
 ```mermaid
 flowchart LR
     lettori([Lettori])
