@@ -202,6 +202,7 @@ Non si può annullare.</string>
     <string name="profile_creating">Un momento…</string>
     <string name="profile_sign_in">Ho già un profilo</string>
     <string name="profile_no_passkey">Nessuna passkey su questo telefono</string>
+    <string name="profile_passkey_failed">Passkey rifiutata dal telefono. Controlla blocco schermo e account Google. Codice: %1$s</string>
     <string name="settings_theme_system">Chiaro o scuro, come il telefono</string>
     <string name="settings_theme_light">Chiaro</string>
     <string name="settings_theme_dark">Scuro</string>

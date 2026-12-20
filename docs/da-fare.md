@@ -90,37 +90,32 @@ strumenti, accessibilità, sicurezza, dati personali); questo mostra fin dove si
 Il repository resta privato finché la prima versione non è pronta; per il portfolio poi diventa pubblico, con una
 licenza.
 
-## 4. Spazio dei privati: pubblicarlo
+## 4. Spazio dei privati
 
-Scritto e provato in locale il 20 dicembre 2026, **non pubblicato**:
-[la migrazione](../supabase/migrations/20261220120000_spazio_privato.sql), solo tabelle nuove in uno schema a parte, e
-[la funzione](../supabase/functions/personal/personal.ts) che fa entrare con la passkey. Le prove girano su un Postgres
-vero in memoria con tutte le migrazioni, e controllano anche che della biblioteca non cambi nulla:
+Pubblicato il 20 dicembre 2026, separato dalla biblioteca:
+
+- **Database e funzione** nel progetto Supabase `bookshelf-privati`: solo
+  [la migrazione dei privati](../supabase/migrations/20261220120000_spazio_privato.sql) e
+  [la funzione](../supabase/functions/personal/personal.ts). Le altre migrazioni sono della biblioteca e lì non vanno.
+- **Sito delle passkey** `bookshelf-io.vercel.app`, dalla cartella [passkey/](../passkey). Il nome non si cambia più: le
+  passkey esistenti smetterebbero di valere.
+
+Le prove girano su un Postgres vero in memoria e controllano anche che della biblioteca non cambi nulla:
 
 ```sh
 cd supabase && npm ci && npm run check && npm test
 ```
 
-Per pubblicarlo, nell'ordine:
-
-1. **Il dominio delle passkey.** Si sceglie una volta: cambiarlo le rende tutte inutilizzabili. Quel dominio deve servire
-   `/.well-known/assetlinks.json` con il nome dell'app e le impronte dei certificati che la firmano (oggi la chiave di
-   debug, poi quella del Play Store).
-2. **La migrazione**, dopo l'approvazione.
-3. **La funzione:** i segreti `PERSONAL_SITE` (il dominio) e `PERSONAL_ORIGINS` (`android:apk-key-hash:…`, uno per
-   certificato), poi `npx supabase functions deploy personal --no-verify-jwt`: i gettoni li controlla lei.
-4. **L'app vera:** un `Personal` che parla con la funzione, al posto di `null` in `AppGraph` di `live`.
-
 Ancora aperto:
 
+- **La chiave del Play Store.** Quando ci sarà, la sua impronta va aggiunta in `assetlinks.json` e in `ORIGINS`
+  ([index.ts](../supabase/functions/personal/index.ts)), poi vanno ripubblicati sito e funzione.
 - **Rientrare con l'email.** L'indirizzo si salva, ma chi perde la passkey non ha ancora modo di usarlo: serve un
   servizio che spedisca i messaggi.
-- **Cercare un libro da ISBN o copertina.** Il proxy risponde solo ai telefoni della biblioteca; ai privati per ora
-  resta l'inserimento a mano.
 - **Eliminare il profilo.** La funzione lo fa già (`DELETE profile`), nell'app manca il pulsante; il Play Store lo chiede.
   Con le iscrizioni serve anche un'informativa sulla privacy.
-- **Lo stesso database della biblioteca.** Per non riempirlo ci sono due tetti: 200 iscritti al giorno e 5.000 libri a
-  persona. La migrazione non usa nulla della biblioteca, quindi va bene anche per un progetto Supabase a parte.
+- **Pausa di Supabase.** Nel piano gratuito un progetto che nessuno usa per qualche giorno può essere messo in pausa, e
+  va riattivato dal pannello.
 
 ## Su un altro computer
 

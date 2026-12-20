@@ -24,6 +24,9 @@ sealed interface Showing {
     data class Of(val person: String) : Showing
 }
 
+/** The phone refused to make or use a passkey; [reason] is its own short code for why. */
+class PasskeyException(val reason: String, cause: Throwable) : Exception(cause)
+
 /**
  * The personal space: a profile, its books, and the catalogs people open to each other. It never touches a library's.
  * All suspending functions throw on network errors.

@@ -1,0 +1,12 @@
+[
+	{
+		"relation": ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
+		"target": {
+			"namespace": "android_app",
+			"package_name": "it.biblioteca.bookshelf",
+			"sha256_cert_fingerprints": [
+				"77:10:6A:84:63:53:DE:87:06:94:A2:89:BF:E8:95:6D:AE:B4:53:61:3E:69:96:98:D8:55:CE:D7:23:A2:3C:03"
+			]
+		}
+	}
+]

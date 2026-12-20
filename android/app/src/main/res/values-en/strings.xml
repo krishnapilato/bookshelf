@@ -189,6 +189,7 @@ This cannot be undone.</string>
     <string name="profile_creating">One moment…</string>
     <string name="profile_sign_in">I already have a profile</string>
     <string name="profile_no_passkey">No passkey on this phone</string>
+    <string name="profile_passkey_failed">The phone refused the passkey. Check the screen lock and Google account. Code: %1$s</string>
     <string name="settings_theme_system">Light or dark, like the phone</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>

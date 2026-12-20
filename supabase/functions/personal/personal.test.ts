@@ -323,7 +323,7 @@ test('un nome è di una persona sola', async () => {
 		assert.equal((await ask('PUT', 'username', { token: other, body: { username } })).status, 400, username);
 	for (const email of ['Io@esempio.it', 'io@esempio', 'i o@esempio.it', 'io@@esempio.it'])
 		assert.equal(
-			(await ask('PATCH', 'profile', { token, body: { discoverable: true, email } })).status,
+			(await ask('PUT', 'profile', { token, body: { discoverable: true, email } })).status,
 			400,
 			email
 		);
@@ -420,14 +420,14 @@ test('si trova solo chi lo vuole; chi si conosce già resta raggiungibile', asyn
 	assert.equal(await share(marta, 'nessuno'), 404);
 
 	const visible = (discoverable: boolean) =>
-		ask('PATCH', 'profile', { token: paolo, body: { discoverable } });
+		ask('PUT', 'profile', { token: paolo, body: { discoverable } });
 	await visible(true);
 	assert.deepEqual([await people('pao'), await people('%25'), await people('_')], [['paolo'], [], []]);
 	assert.equal(await share(marta, 'paolo'), 204);
 	await visible(false);
 	assert.equal(await share(marta, 'paolo'), 204);
 	assert.equal(await share(paolo, 'marta'), 204);
-	assert.equal((await ask('PATCH', 'profile', { token: paolo, body: {} })).status, 400);
+	assert.equal((await ask('PUT', 'profile', { token: paolo, body: {} })).status, 400);
 });
 
 test('chi cancella il profilo non lascia nulla, e il nome torna libero', async () => {

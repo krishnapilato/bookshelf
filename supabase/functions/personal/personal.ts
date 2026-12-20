@@ -189,7 +189,7 @@ export function personal({ rpc, site, origins }: Settings): (request: Request) =
 				return rpc('personal_sign_out', { p_token_hash: hash });
 			case 'GET space':
 				return rpc<object>('personal_space', mine);
-			case 'PATCH profile': {
+			case 'PUT profile': {
 				const { discoverable, email } = await read(request);
 				return rpc('personal_update', { ...mine, p_discoverable: discoverable, p_email: email ?? null });
 			}

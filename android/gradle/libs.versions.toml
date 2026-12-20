@@ -6,6 +6,7 @@ compose-bom = "2026.12.00"
 activity = "1.13.1"
 annotation-experimental = "1.6.0"
 core = "1.20.0"
+credentials = "1.6.0"
 camerax = "1.7.0"
 junit = "4.13.2"
 kotlinx-coroutines = "1.11.0"
@@ -38,6 +39,8 @@ androidx-browser = { module = "androidx.browser:browser", version.ref = "browser
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 androidx-annotation-experimental = { module = "androidx.annotation:annotation-experimental", version.ref = "annotation-experimental" }
 androidx-core = { module = "androidx.core:core", version.ref = "core" }
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+androidx-credentials-play-services-auth = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
 androidx-camera-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }

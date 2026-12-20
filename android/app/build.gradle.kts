@@ -180,6 +180,9 @@ dependencies {
     // Installs the Baseline Profile also when the APK is installed by hand, without the Play Store.
     runtimeOnly(libs.androidx.profileinstaller)
     "liveImplementation"(libs.kotlinx.serialization.json)
+    // Private people sign in with a passkey; up to Android 13 Google Play services is what keeps it.
+    "liveImplementation"(libs.androidx.credentials)
+    "liveImplementation"(libs.androidx.credentials.play.services.auth)
 
     implementation(libs.androidx.annotation.experimental)
     implementation(libs.androidx.camera.core)

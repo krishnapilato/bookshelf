@@ -162,6 +162,9 @@ private const val JUMP_SETTLE_MS = 120L
 
 private val ROW_GAP = 8.dp
 
+/** Room for the edges of the pile at the bottom. */
+private val PILE_BOTTOM = 40.dp
+
 /** How far a row must be swiped, as a share of its width, for the quick action to happen on release. */
 private const val SWIPE_THRESHOLD = 0.4f
 
@@ -282,8 +285,8 @@ fun LibraryScreen(
         Motion.spatial(),
         label = "header",
     )
-    // Room for the scan button and the pile above it only while it is there, so the end of the list has no empty band.
-    val listBottom by animateDpAsState(if (scanVisible) 132.dp else 40.dp, Motion.spatial(), label = "listBottom")
+    // The pile goes on under the scan button; only the last book needs room to come out from behind it.
+    val listBottom by animateDpAsState(if (scanVisible) 132.dp else PILE_BOTTOM, Motion.spatial(), label = "listBottom")
     val context = LocalContext.current
     val restingHeader by rememberUpdatedState(if (headerShown) headerHeight else 0)
     val pile = remember(listState, density, statusBars, bottomInsets) {
@@ -296,8 +299,7 @@ fun LibraryScreen(
             restingTop = { below(restingHeader.toFloat()) },
             bottom = {
                 with(density) {
-                    listState.layoutInfo.viewportSize.height - bottomInsets.getBottom(this) -
-                        listBottom.toPx()
+                    listState.layoutInfo.viewportSize.height - bottomInsets.getBottom(this) - PILE_BOTTOM.toPx()
                 }
             },
         )
