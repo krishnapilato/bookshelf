@@ -67,7 +67,8 @@ class Sound {
 	/** Il browser lascia suonare solo dopo un tocco: qui si accende. */
 	wake(): void {
 		if (this.context) return;
-		const context = new AudioContext();
+		// Alla frequenza dei suoni: l'eco rifiuta un suono di frequenza diversa, e molti dispositivi vanno a 44.100.
+		const context = new AudioContext({ sampleRate: RATE });
 		this.context = context;
 		// Un limitatore: tanti libri insieme non devono mai gracchiare.
 		const limit = context.createDynamicsCompressor();
