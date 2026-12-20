@@ -16,6 +16,14 @@ const page = readFileSync('index.html', 'utf8')
 	.replace(/>([^<]+)</g, (_, text) => `>${translate(text)}<`)
 	.replace(/(\s(?:alt|aria-label)=")([^"]+)"/g, (_, start, text) => `${start}${translate(text)}"`)
 	.replace(/(name="description"\s+content=")([^"]+)"/, (_, start, text) => `${start}${translate(text)}"`)
+	.replace(
+		/((?:property|name)="(?:og:title|og:description|og:image:alt|twitter:title|twitter:description)"\s+content=")([^"]+)"/g,
+		(_, start, text) => `${start}${translate(text)}"`,
+	)
+	.replace(
+		'property="og:url" content="https://krishnapilato.github.io/bookshelf/"',
+		'property="og:url" content="https://krishnapilato.github.io/bookshelf/it.html"',
+	)
 	.replace('<html lang="en">', '<html lang="it">')
 	.replace(' aria-current="true"', '')
 	.replace(/(<a\s[^>]*aria-label="IT, Italiano")/, '$1 aria-current="true"')
