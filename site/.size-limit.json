@@ -1,0 +1,12 @@
+[
+	{
+		"name": "JavaScript della pagina, librerie comprese (brotli)",
+		"path": ["dist/page.js", "dist/gsap.min.js", "dist/ScrollTrigger.min.js", "dist/lenis.min.js"],
+		"limit": "55 kB"
+	},
+	{
+		"name": "CSS (brotli)",
+		"path": "dist/style.css",
+		"limit": "5 kB"
+	}
+]

@@ -14,11 +14,13 @@
 	--navy: #1d3557;
 	--night: #0b111b;
 	--primary: #2f5da8;
+
 	/* Tre arrotondamenti in tutto; i pulsanti restano a pillola, come in Material 3. */
 	--small: 8px;
 	--card: 16px;
 	--large: 28px;
 	--gutter: clamp(20px, 5vw, 72px);
+
 	color-scheme: light;
 }
 
@@ -26,13 +28,14 @@
 	box-sizing: border-box;
 	margin: 0;
 }
+
 html {
 	scroll-padding-top: 72px;
 }
+
 /* clip, non hidden: hidden romperebbe le scene che restano ferme. */
 body {
 	/* Come il sito: scorrendo e trascinando non si seleziona niente per sbaglio. */
-	-webkit-user-select: none;
 	user-select: none;
 	-webkit-touch-callout: none;
 	overflow-x: clip;
@@ -43,20 +46,32 @@ body {
 		system-ui,
 		sans-serif;
 }
+
 img {
 	display: block;
 	max-width: 100%;
 	height: auto;
 }
+
 a {
 	color: var(--primary);
+	text-decoration-thickness: 1px;
 	text-underline-offset: 3px;
+	transition:
+		text-underline-offset 200ms cubic-bezier(0.2, 0, 0, 1),
+		color 150ms;
 }
+
+a:hover {
+	text-underline-offset: 5px;
+}
+
 :focus-visible {
 	outline: 3px solid var(--primary);
 	outline-offset: 3px;
 	border-radius: 4px;
 }
+
 .sr {
 	position: absolute;
 	width: 1px;
@@ -64,6 +79,7 @@ a {
 	overflow: hidden;
 	clip-path: inset(50%);
 }
+
 .skip {
 	position: fixed;
 	z-index: 3;
@@ -72,6 +88,7 @@ a {
 	padding: 8px 16px;
 	background: #fff;
 }
+
 .skip:focus {
 	top: 8px;
 }
@@ -84,20 +101,24 @@ h3 {
 	letter-spacing: -0.01em;
 	text-wrap: balance;
 }
+
 h1 {
 	font-size: clamp(38px, 4.4vw, 68px);
 	letter-spacing: -0.03em;
 	line-height: 1.02;
 }
+
 h2,
 .step h3 {
 	font-size: clamp(34px, 4.2vw, 64px);
 	letter-spacing: -0.02em;
 	line-height: 1.04;
 }
+
 h3 {
 	font-size: clamp(24px, 2.2vw, 32px);
 }
+
 p {
 	max-width: 56ch;
 	color: var(--soft);
@@ -115,35 +136,42 @@ p {
 	padding: 0 var(--gutter);
 	background: var(--ground);
 }
+
 .bar .name {
 	display: flex;
 	gap: 12px;
 	align-items: center;
 }
+
 .name img {
 	border-radius: var(--small);
 }
+
 .bar .lang {
 	display: flex;
 	padding: 4px;
 	border-radius: 20px;
 	background: var(--low);
 }
+
 .bar a:not(.button) {
 	color: var(--soft);
 	font-size: 16px;
 	text-decoration: none;
 }
+
 .bar a:not(.button):hover {
 	color: var(--ink);
 	text-decoration: underline;
 }
+
 .bar a.name {
 	color: var(--ink);
 	font-size: 20px;
 	font-weight: 600;
 }
-nav {
+
+.tools {
 	display: flex;
 	gap: 24px;
 	align-items: center;
@@ -159,15 +187,24 @@ nav {
 	text-decoration: none;
 	transition:
 		border-radius 250ms cubic-bezier(0.2, 0, 0, 1),
-		background-color 150ms;
+		background-color 150ms,
+		transform 250ms cubic-bezier(0.2, 0, 0, 1),
+		box-shadow 250ms;
 }
+
 .button:hover {
 	background: var(--navy);
+	transform: translateY(-1px);
+	box-shadow: 0 8px 20px -8px rgb(29 53 87 / 55%);
 }
+
 /* Material 3 Expressive: premuto, il pulsante diventa più squadrato. */
 .button:active {
 	border-radius: var(--card);
+	transform: scale(0.97);
+	box-shadow: none;
 }
+
 .button.small {
 	padding: 8px 20px;
 	border-radius: 20px;
@@ -186,6 +223,7 @@ nav {
 	line-height: 24px;
 	text-decoration: none;
 }
+
 .bar .lang a[aria-current] {
 	background: #fff;
 	color: var(--ink);
@@ -195,22 +233,26 @@ nav {
 .opening {
 	text-align: center;
 }
+
 .opening h1 {
 	max-width: 23ch;
 	margin: 0 auto;
 }
+
 .opening p {
 	max-width: 52ch;
 	margin: 24px auto 0;
 	font-size: 18px;
 	text-wrap: balance;
 }
+
 .shelf img {
 	width: 100%;
 	aspect-ratio: 2.4;
 	object-fit: cover;
 	object-position: 50% 62%;
 }
+
 .shelf canvas {
 	display: none;
 }
@@ -220,35 +262,44 @@ nav {
 	background: var(--night);
 	color: #fff;
 }
+
 .app p {
 	color: #b9c4d6;
 }
+
 .app a {
 	color: #a9c7ff;
 }
+
 .app :focus-visible {
 	outline-color: #a9c7ff;
 }
+
 .app .step p {
 	max-width: 40ch;
 	font-size: clamp(18px, 1.5vw, 22px);
 }
+
 .steps {
 	display: grid;
 	gap: 40px;
 }
+
 .step p {
 	margin-top: 20px;
 }
+
 .phone {
 	display: grid;
 	grid-template-columns: repeat(4, 1fr);
 	gap: 16px;
 	margin-top: 40px;
 }
+
 .phone img {
 	border-radius: var(--large);
 }
+
 .links {
 	display: flex;
 	flex-wrap: wrap;
@@ -262,22 +313,27 @@ nav {
 	display: grid;
 	gap: 64px;
 }
+
 .track article {
 	display: grid;
 	gap: 24px;
 }
+
 .track img {
 	border-radius: var(--large);
 	background: #fff;
 	box-shadow: 0 0 0 1px #dfe2ea;
 }
+
 .caption {
 	display: grid;
 	gap: 8px;
 }
+
 .caption p {
 	max-width: 72ch;
 }
+
 .caption a {
 	margin-right: 20px;
 	white-space: nowrap;
@@ -290,16 +346,20 @@ nav {
 	gap: 48px clamp(40px, 7vw, 120px);
 	padding: 128px var(--gutter);
 }
+
 .quality .intro p {
 	margin-top: 20px;
 }
+
 .pile {
 	--gilt: #c9a55a;
+
 	display: grid;
 	gap: 16px;
 	padding: 0;
 	list-style: none;
 }
+
 .pile li {
 	display: grid;
 	align-content: space-between;
@@ -311,6 +371,7 @@ nav {
 	border-radius: var(--card);
 	background: #fff;
 }
+
 /* Il dorso che app e gestionale mostrano accanto a ogni libro: le stesse tele, con i filetti in oro. */
 .pile li::before {
 	position: absolute;
@@ -318,38 +379,52 @@ nav {
 	width: 48px;
 	content: '';
 	background:
-		linear-gradient(90deg, rgb(0 0 0 / 12%), rgb(255 255 255 / 9%) 12%, transparent 38% 70%, rgb(0 0 0 / 12%)),
+		linear-gradient(
+			90deg,
+			rgb(0 0 0 / 12%),
+			rgb(255 255 255 / 9%) 12%,
+			transparent 38% 70%,
+			rgb(0 0 0 / 12%)
+		),
 		linear-gradient(var(--gilt) 0 0) 0 32px / 100% 4px no-repeat,
 		linear-gradient(var(--gilt) 0 0) 0 calc(100% - 32px) / 100% 4px no-repeat,
 		var(--cloth);
 }
+
 .pile h3 {
 	font-size: 22px;
 	letter-spacing: 0;
 }
+
 .pile .figure {
 	font-size: clamp(72px, 9vw, 128px);
 	font-weight: 500;
 	line-height: 1;
 	letter-spacing: -0.03em;
 }
+
 .pile p {
 	color: var(--ink);
 	font-size: 20px;
 }
+
 .pile li:nth-child(1) {
 	--cloth: #1e3a5f;
 }
+
 .pile li:nth-child(2) {
 	--cloth: #5e1f2b;
 }
+
 .pile li:nth-child(3) {
 	--cloth: #1f4d3a;
 }
+
 .pile li:nth-child(4) {
 	--cloth: #c79a2e;
 	--gilt: #1e3a5f;
 }
+
 .pile li:nth-child(5) {
 	--cloth: #2a2a2a;
 }
@@ -358,21 +433,26 @@ nav {
 .privacy .stage {
 	padding: 0;
 }
+
 .panel {
 	padding: 112px var(--gutter) 72px;
 	background: var(--night);
 	color: #fff;
 }
+
 .panel h2 {
 	max-width: 18ch;
 }
+
 .panel p,
 .panel li {
 	color: #b9c4d6;
 }
+
 .panel .lead {
 	margin-top: 20px;
 }
+
 .panel ul {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
@@ -382,18 +462,22 @@ nav {
 	padding: 0;
 	list-style: none;
 }
+
 .panel strong {
 	display: block;
 	color: #fff;
 	font-size: 22px;
 	font-weight: 500;
 }
+
 .panel a {
 	color: #fff;
 }
+
 .panel :focus-visible {
 	outline-color: #fff;
 }
+
 .panel .open {
 	max-width: 76ch;
 	font-size: 16px;
@@ -409,24 +493,29 @@ nav {
 	align-items: center;
 	padding: 128px var(--gutter) 64px;
 }
+
 .get > img {
 	justify-self: center;
 	width: min(300px, 100%);
 	border-radius: var(--large);
 	box-shadow: 0 0 0 1px #dfe2ea;
 }
+
 .get p {
 	margin-top: 20px;
 }
+
 .actions {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 16px 24px;
 	align-items: center;
 }
+
 .get .actions {
 	margin: 32px 0 56px;
 }
+
 .code {
 	display: grid;
 	gap: 12px;
@@ -434,6 +523,7 @@ nav {
 	padding: 0;
 	list-style: none;
 }
+
 footer {
 	padding: 40px var(--gutter);
 	font-size: 16px;
@@ -446,15 +536,19 @@ footer {
 	height: 100svh;
 	overflow: hidden;
 }
+
 .motion .hero {
 	--width: max(100vw, min(160svh, 166vw));
 	--drop: 0.1;
-	height: 560svh;
+
+	height: 720svh;
 }
+
 /* Il titolo sta a metà tra la barra e i libri, che cominciano al 36% del fotogramma. */
 .motion .hero .stage {
 	padding-top: 64px;
 }
+
 .motion .opening {
 	position: relative;
 	z-index: 1;
@@ -462,6 +556,7 @@ footer {
 	align-content: center;
 	height: calc(50svh - 64px + (var(--drop) - 0.14) * var(--width) / 1.6);
 }
+
 /* Il volo è in 16:10: riempie lo schermo, e in verticale tiene il libro aperto tutto dentro. */
 .motion .shelf {
 	position: absolute;
@@ -472,6 +567,52 @@ footer {
 	aspect-ratio: 1.6;
 	margin: 0;
 }
+
+/* Tre piani: lo sfondo, il titolo, il libro. Quando il libro esce dallo scaffale passa davanti al titolo. */
+.motion .front {
+	z-index: 0;
+}
+
+.motion .risen .front {
+	z-index: 2;
+}
+
+/* Il dito sul telefono dell'app: un cerchio velato con il bordo chiaro, e un'onda quando preme. */
+.touch {
+	position: absolute;
+	z-index: 1;
+	width: 18%;
+	aspect-ratio: 1;
+	margin: -9% 0 0 -9%;
+	border-radius: 50%;
+	background: rgb(40 44 52 / 34%);
+	box-shadow:
+		0 0 0 1.5px rgb(255 255 255 / 75%),
+		0 3px 12px rgb(11 17 27 / 30%);
+	opacity: 0;
+	pointer-events: none;
+}
+
+.touch::after {
+	position: absolute;
+	inset: 0;
+	border: 2px solid rgb(40 44 52 / 50%);
+	border-radius: inherit;
+	content: '';
+	opacity: calc(1 - var(--ring, 1));
+	transform: scale(calc(1 + var(--ring, 1) * 1.4));
+}
+
+/* Il telefono della demo si raddrizza su un suo livello, senza ridisegnare l'immagine a ogni passo. */
+.motion .get > img {
+	will-change: transform;
+}
+
+/* Lo sfondo sfocato serve solo sotto i fotogrammi ritagliati; prima si vede lo scaffale nitido. */
+.motion .hero:not(.risen) .plate {
+	visibility: hidden;
+}
+
 .motion .shelf > * {
 	display: block;
 	grid-area: 1 / 1;
@@ -480,13 +621,15 @@ footer {
 	height: 100%;
 	aspect-ratio: auto;
 }
+
 .motion .app {
 	position: relative;
 	z-index: 1;
 	margin-top: -100svh;
 	border-radius: 40px 40px 0 0;
-	height: 500svh;
+	height: 420svh;
 }
+
 .motion .app .stage {
 	display: grid;
 	grid-template-columns: 7fr 5fr;
@@ -495,16 +638,19 @@ footer {
 	gap: 0 64px;
 	align-items: center;
 }
+
 .motion .steps {
 	position: relative;
 	align-self: center;
 	height: 420px;
 }
+
 .motion .step {
 	position: absolute;
 	inset: 0;
 	align-content: center;
 }
+
 .motion .phone {
 	position: relative;
 	display: block;
@@ -521,6 +667,7 @@ footer {
 		0 0 0 10px #05070b,
 		0 0 0 12px #56607a;
 }
+
 .motion .phone img {
 	position: absolute;
 	inset: 0;
@@ -528,49 +675,60 @@ footer {
 	height: 100%;
 	border-radius: 0;
 }
+
 .motion .links {
 	align-self: end;
 }
+
 .motion .web {
-	height: 400svh;
+	height: 340svh;
 }
+
 .motion .web .stage {
 	padding-inline: 0;
 }
+
 .motion .track {
 	display: flex;
 	gap: 32px;
 	width: max-content;
 	padding: 0 var(--gutter);
 }
+
 .motion .track article {
 	width: min(86vw, calc((100svh - 310px) * 1.6));
 	min-width: min(86vw, 640px);
 }
+
 .motion .track img {
 	width: 100%;
 	height: calc(100svh - 310px);
 	object-fit: cover;
 	object-position: center;
 }
+
 .motion .quality .intro {
 	position: sticky;
 	top: 22svh;
 	align-self: start;
 }
+
 .motion .pile {
 	gap: 30svh;
 	padding-bottom: 20svh;
 }
+
 .motion .pile li {
 	position: sticky;
 	top: calc(14svh + var(--i) * 16px);
 	height: 56svh;
 	transform-origin: 50% 0;
 }
+
 .motion .privacy {
 	height: 180svh;
 }
+
 .motion .panel {
 	display: grid;
 	align-content: center;
@@ -578,18 +736,14 @@ footer {
 	padding-block: 80px 32px;
 }
 
-.motion .bar {
-	transition: background-color 300ms;
-}
-.motion.dark .bar {
-	background: var(--night);
-}
 .motion.dark .bar a:not(.button) {
 	color: #d7e1f2;
 }
+
 .motion.dark .bar .lang {
 	background: #26303f;
 }
+
 .motion.dark .bar .lang a[aria-current] {
 	background: #d7e1f2;
 	color: var(--night);
@@ -600,9 +754,11 @@ footer {
 	@view-transition {
 		navigation: auto;
 	}
+
 	.bar .lang a[aria-current] {
 		view-transition-name: language;
 	}
+
 	::view-transition-group(*) {
 		animation-duration: 450ms;
 		animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
@@ -622,25 +778,31 @@ footer {
 	background: #fff;
 	font-size: 14px;
 }
+
 .motion.dark .bug {
 	border-color: #26303f;
 	background: var(--night);
 }
+
 .motion.dark .bug :is(a, button) {
 	color: #b9c4d6;
 }
+
 .motion.dark .bug :is(a, button):hover {
 	color: #fff;
 }
+
 .bug a {
 	padding: 8px 4px 8px 16px;
 	color: var(--soft);
 	text-decoration: none;
 }
+
 .bug a:hover {
 	color: var(--ink);
 	text-decoration: underline;
 }
+
 .bug button {
 	width: 32px;
 	height: 32px;
@@ -652,28 +814,37 @@ footer {
 	font: inherit;
 	font-size: 18px;
 	cursor: pointer;
+	transition:
+		background-color 150ms,
+		color 150ms;
 }
+
 .bug button:hover {
+	background: rgb(27 28 32 / 6%);
 	color: var(--ink);
 }
 
 @media (width < 860px) {
-	nav,
+	.tools,
 	.bar {
 		gap: 12px;
 	}
+
 	.motion .hero {
 		--drop: 0.2;
 	}
+
 	.bar .name {
 		gap: 8px;
 		font-size: 18px;
 	}
+
 	.button.small {
 		padding: 8px 12px;
 		font-size: 14px;
 		white-space: nowrap;
 	}
+
 	/* Sul telefono l'avviso coprirebbe il testo: sta in fondo alla pagina. */
 	.bug {
 		position: static;
@@ -681,63 +852,76 @@ footer {
 		margin-left: var(--gutter);
 		padding-right: 12px;
 	}
+
 	.bug button {
 		display: none;
 	}
+
 	.pile li {
 		padding: 24px 24px 24px 56px;
 	}
+
 	.pile li::before {
 		width: 32px;
 	}
+
 	.motion .links span {
 		display: none;
 	}
-	nav > a:not(.button) {
-		display: none;
-	}
+
 	.quality,
 	.get {
 		grid-template-columns: 1fr;
 	}
+
 	.phone {
 		grid-template-columns: 1fr 1fr;
 	}
+
 	.panel ul {
 		grid-template-columns: 1fr;
 		gap: 16px;
 		margin: 24px 0;
 	}
+
 	.panel strong {
 		font-size: 20px;
 	}
+
 	.panel li,
 	.panel .lead {
 		font-size: 16px;
 		line-height: 1.4;
 	}
+
 	.panel .open {
 		font-size: 14px;
 	}
+
 	.motion .app .stage {
 		grid-template-columns: 1fr;
 		grid-template-rows: 230px 1fr auto;
 		padding: 80px var(--gutter) 16px;
 	}
+
 	.motion .steps {
 		height: 100%;
 	}
+
 	.motion .step {
 		align-content: start;
 	}
+
 	.motion .app .step p {
 		margin-top: 12px;
 		font-size: 16px;
 		line-height: 1.45;
 	}
+
 	.motion .step h3 {
 		font-size: 32px;
 	}
+
 	.motion .phone {
 		grid-row: 2;
 		grid-column: 1;
@@ -747,32 +931,99 @@ footer {
 			0 0 0 6px #05070b,
 			0 0 0 7px #56607a;
 	}
+
 	.motion .links {
 		grid-row: 3;
 		margin-top: 16px;
 		font-size: 14px;
 	}
+
 	.motion .track article {
 		width: 86vw;
 		align-content: start;
 	}
+
 	.motion .track img {
 		height: auto;
 		aspect-ratio: 1.15;
 	}
+
 	.motion .quality .intro {
 		position: static;
 	}
+
 	.motion .pile li {
 		height: 40svh;
 		min-height: 220px;
 	}
+
 	.get > img {
 		display: none;
 	}
 }
+
+/* Rifiniture. La barra è vetro: sotto si intravede la scena che passa. */
+.motion .bar {
+	background: rgb(249 250 254 / 72%);
+	backdrop-filter: saturate(180%) blur(20px);
+	box-shadow: 0 1px 0 transparent;
+	transition:
+		background-color 300ms,
+		box-shadow 300ms;
+}
+
+.motion.moved .bar {
+	box-shadow: 0 1px 0 rgb(27 28 32 / 8%);
+}
+
+.motion.dark .bar {
+	background: rgb(11 17 27 / 72%);
+	box-shadow: 0 1px 0 rgb(255 255 255 / 6%);
+}
+
+/* La pagina del libro aperto. Senza animazioni è un foglio dopo l'apertura; con le animazioni cresce dalla
+   pagina destra del libro fino a riempire lo schermo. */
+.leaf {
+	display: grid;
+	place-items: center;
+	padding: 112px var(--gutter);
+	background: #f8f0da;
+}
+
+.leaf p {
+	max-width: 22ch;
+	color: #2b2416;
+	font-size: clamp(30px, 4.4vw, 64px);
+	font-weight: 450;
+	line-height: 1.12;
+	letter-spacing: -0.02em;
+	text-wrap: pretty;
+}
+
+.motion .leaf {
+	position: absolute;
+	z-index: 3;
+	inset: 0;
+	padding: 64px var(--gutter) 0;
+	visibility: hidden;
+}
+
+.leaf .word {
+	opacity: var(--lit, 1);
+}
+
+.motion.dark .bug button:hover {
+	background: rgb(255 255 255 / 8%);
+}
+
 @media (prefers-reduced-motion: reduce) {
+	a,
 	.button {
 		transition: none;
+	}
+
+	.button:hover,
+	.button:active {
+		transform: none;
 	}
 }

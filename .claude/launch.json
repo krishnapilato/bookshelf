@@ -40,7 +40,7 @@
 		{
 			"name": "bookshelf-presentation",
 			"runtimeExecutable": "cmd",
-			"runtimeArgs": ["/c", "cd /d site\\dist && python -m http.server 5178 --bind 127.0.0.1"],
+			"runtimeArgs": ["/c", "cd /d site && npm run build && npm run serve"],
 			"port": 5178
 		}
 	]

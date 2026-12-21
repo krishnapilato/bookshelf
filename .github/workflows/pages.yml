@@ -25,7 +25,9 @@ jobs:
         with:
           node-version: 26
       - run: npm ci --prefix site
-      - run: sh site/build.sh
+      # Si pubblica solo una pagina che passa tutti i controlli: lint, HTML, peso e prove nel browser.
+      - run: cd site && npx playwright install --with-deps chromium
+      - run: npm run ci --prefix site
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site/dist
