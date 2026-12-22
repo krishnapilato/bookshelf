@@ -18,11 +18,11 @@ const page = readFileSync('index.html', 'utf8')
 	.replace(/(name="description"\s+content=")([^"]+)"/, (_, start, text) => `${start}${translate(text)}"`)
 	.replace(
 		/((?:property|name)="(?:og:title|og:description|og:image:alt|twitter:title|twitter:description)"\s+content=")([^"]+)"/g,
-		(_, start, text) => `${start}${translate(text)}"`,
+		(_, start, text) => `${start}${translate(text)}"`
 	)
 	.replace(
 		'property="og:url" content="https://krishnapilato.github.io/bookshelf/"',
-		'property="og:url" content="https://krishnapilato.github.io/bookshelf/it.html"',
+		'property="og:url" content="https://krishnapilato.github.io/bookshelf/it.html"'
 	)
 	.replace('<html lang="en">', '<html lang="it">')
 	.replace(' aria-current="true"', '')
