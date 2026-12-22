@@ -16,6 +16,8 @@ export default defineConfig(({ mode }) => ({
 	// Solo computer, ma su ogni sistema e browser: Chrome, Edge, Firefox e Safari delle versioni ancora
 	// diffuse, anche su Windows 10 e su un Mac non aggiornatissimo. Il codice resta moderno, il build no.
 	build: { target: 'baseline-widely-available' },
+	// gsap è un modulo ES che non lo dichiara: lasciato fuori dal server, Vercel non riesce a caricarlo.
+	ssr: { noExternal: ['gsap'] },
 	plugins: [
 		// Material Symbols Rounded, le icone dell'app Android: diventano componenti Svelte in fase di build.
 		icons({ compiler: 'svelte' }),

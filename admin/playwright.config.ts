@@ -13,7 +13,8 @@ export default defineConfig({
 	},
 	webServer: {
 		command: 'npm run build && npm run preview -- --port 4174',
-		env: { ADMIN_UNPROTECTED_PREVIEW: 'true' },
+		// Severo come Vercel: un pacchetto che non dice di essere un modulo ES qui fallisce, non solo online.
+		env: { NODE_OPTIONS: '--no-experimental-detect-module', ADMIN_UNPROTECTED_PREVIEW: 'true' },
 		port: 4174,
 		reuseExistingServer: !process.env['CI']
 	},

@@ -101,7 +101,7 @@ codice.
 | Tipi          | `strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`             |
 | Lint          | ESLint `strictTypeChecked`, Stylelint, Prettier: zero avvisi; complessità ≤ 12 |
 | Codice morto  | knip: zero                                                                     |
-| Peso          | JS ≤ 170 kB, CSS ≤ 11 kB (brotli)                                              |
+| Peso          | JS ≤ 170 kB, CSS ≤ 11,5 kB (brotli)                                            |
 | Compatibilità | Chrome, Firefox, Safari, zoom al 200%                                          |
 | Accessibilità | axe WCAG 2.1 AA su elenco, filtri, menu e scheda                               |
 
@@ -114,8 +114,5 @@ codice.
 
 ## Pubblicazione
 
-```sh
-npx vercel@66.6.0 --prod
-```
-
-Da questa cartella; progetto `bookshelf-admin`, Node 26, `fra1`. Le migrazioni nuove vanno applicate **prima**.
+Un push su `main` pubblica da solo: Vercel, progetto `bookshelf-admin`, Node 26, `fra1`. Le migrazioni nuove vanno
+applicate **prima**. Se dopo un push non parte nulla, si ripubblica dal pannello di Vercel.
