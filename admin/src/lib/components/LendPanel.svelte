@@ -4,46 +4,59 @@
 	import { enhance } from '$app/forms';
 	import { fromAction } from 'svelte/attachments';
 	import HandOver from '~icons/material-symbols/output-rounded';
+	import { t, tAny } from '#lib/i18n/index.ts';
 	import { action } from '#lib/library/action.ts';
+	import { cascade, refuse } from '#lib/touch.ts';
 	import { onlyPerson, onlyPhone, type FieldErrors } from '#lib/library/forms.ts';
+	import { LOAN_DAYS, MAX_LOAN_DAYS } from '#lib/library/types.ts';
+	import DaysField from './DaysField.svelte';
 
 	interface Props {
 		bookId: string;
+		today: string;
 		errors: FieldErrors;
 		onlent: () => void;
 	}
 
-	let { bookId, errors, onlent }: Props = $props();
+	let { bookId, today, errors, onlent }: Props = $props();
 
 	let name = $state('');
 	let phone = $state('');
+	let days = $state(String(LOAN_DAYS));
 	let saving = $state(false);
 	let nameInput: HTMLInputElement | undefined = $state();
-	const ready = $derived(name.trim().length >= 3 && phone.replace(/\D/g, '').length >= 9);
+	const ready = $derived(
+		name.trim().length >= 3 &&
+			phone.replace(/\D/g, '').length >= 9 &&
+			Number(days) >= 1 &&
+			Number(days) <= MAX_LOAN_DAYS
+	);
 
 	onMount(() => {
 		nameInput?.focus({ preventScroll: true });
 	});
 </script>
 
-<aside class="panel" aria-label="Nuovo prestito">
+<aside class="panel" aria-label={t('Nuovo prestito')}>
 	<form
 		method="POST"
 		action={action('presta')}
 		class="lend"
+		{@attach cascade}
 		{@attach fromAction(enhance, () => () => {
 			saving = true;
 			return async ({ result, update }) => {
 				await update({ reset: false });
 				saving = false;
 				if (result.type === 'success') onlent();
+				else refuse(nameInput?.form);
 			};
 		})}
 	>
-		<h3>A chi lo dai?</h3>
+		<h3>{t('A chi lo dai?')}</h3>
 		<input type="hidden" name="id" value={bookId} />
 		<label class="field">
-			Nome e cognome
+			<span class="label">{t('Nome e cognome')}</span>
 			<input
 				bind:this={nameInput}
 				name="name"
@@ -53,10 +66,10 @@
 				maxlength="80"
 				aria-invalid={errors['name'] ? 'true' : undefined}
 			/>
-			{#if errors['name']}<span class="error">{errors['name']}</span>{/if}
+			{#if errors['name']}<span class="error">{tAny(errors['name'])}</span>{/if}
 		</label>
 		<label class="field">
-			Telefono
+			<span class="label">{t('Telefono')}</span>
 			<input
 				name="phone"
 				type="tel"
@@ -67,32 +80,29 @@
 				maxlength="24"
 				aria-invalid={errors['phone'] ? 'true' : undefined}
 			/>
-			{#if errors['phone']}<span class="error">{errors['phone']}</span>{/if}
+			{#if errors['phone']}<span class="error">{tAny(errors['phone'])}</span>{/if}
 		</label>
+		<DaysField label={t('Giorni')} bind:value={days} from={today} />
 		<button type="submit" class="btn filled" disabled={!ready || saving}>
 			{#if saving}
 				<span class="loading-indicator small on-primary" aria-hidden="true"></span>
 			{:else}
 				<HandOver aria-hidden="true" />
 			{/if}
-			Presta per 30 giorni
+			{t('Presta')}
 		</button>
 	</form>
-	{#if errors['form']}<p class="error" role="alert">{errors['form']}</p>{/if}
+	{#if errors['form']}<p class="error" role="alert">{tAny(errors['form'])}</p>{/if}
 </aside>
 
 <style>
 	.lend {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: 20px;
 	}
 
-	.field input {
-		background: var(--md-surface-container-lowest);
-	}
-
-	.error {
+	p.error {
 		margin: 0;
 		color: var(--md-error);
 	}

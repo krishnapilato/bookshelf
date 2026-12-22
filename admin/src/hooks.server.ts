@@ -6,6 +6,7 @@ import { dev } from '$app/env';
 import { ADMIN_UNPROTECTED_PREVIEW } from '$app/env/private';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '$app/env/public';
 import * as v from 'valibot';
+import { chooseLang, LANG_COOKIE, readTheme, THEME_COOKIE } from '#lib/library/preferences.ts';
 import { memoryStore } from '#lib/server/memory-store.ts';
 import { createHandle } from '#lib/server/security.ts';
 import type { Store } from '#lib/server/store.ts';
@@ -66,8 +67,19 @@ const session: Handle = async ({ event, resolve }) => {
 	});
 };
 
+/** Tema e lingua di chi guarda, già scritti nella pagina che parte dal server. */
+const preferences: Handle = ({ event, resolve }) => {
+	const { cookies, locals, request } = event;
+	locals.theme = readTheme(cookies.get(THEME_COOKIE));
+	locals.lang = chooseLang(cookies.get(LANG_COOKIE), request.headers.get('accept-language'));
+	return resolve(event, {
+		transformPageChunk: ({ html }) => html.replace('%lang%', locals.lang).replace('%theme%', locals.theme)
+	});
+};
+
 export const handle = sequence(
 	// Senza Supabase e fuori dallo sviluppo il gestionale non parte, salvo i test con il catalogo finto.
 	createHandle({ locked: !dev && !live && !ADMIN_UNPROTECTED_PREVIEW }),
+	preferences,
 	session
 );

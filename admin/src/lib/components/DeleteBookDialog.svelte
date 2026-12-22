@@ -3,6 +3,7 @@
 	import { enhance } from '$app/forms';
 	import { fromAction } from 'svelte/attachments';
 	import Delete from '~icons/material-symbols/delete-outline-rounded';
+	import { t } from '#lib/i18n/index.ts';
 	import { action } from '#lib/library/action.ts';
 	import type { Book } from '#lib/library/types.ts';
 
@@ -35,8 +36,10 @@
 	}}
 >
 	<Delete aria-hidden="true" />
-	<h2 id="{id}-title">Eliminare «{book.title}»?</h2>
-	<p id="{id}-text">Il libro sparisce dal catalogo, dall’app e dal sito.<br />Non si può annullare.</p>
+	<h2 id="{id}-title">{t('Eliminare «{title}»?', { title: book.title })}</h2>
+	<p id="{id}-text">
+		{t('Il libro sparisce dal catalogo, dall’app e dal sito.')}<br />{t('Non si può annullare.')}
+	</p>
 	<form
 		method="POST"
 		action={action('rimuovi')}
@@ -51,8 +54,8 @@
 		})}
 	>
 		<input type="hidden" name="id" value={book.id} />
-		<button type="button" class="btn text" onclick={() => dialog?.close()}>Non eliminare</button>
-		<button type="submit" class="btn filled delete" disabled={busy}>Elimina</button>
+		<button type="button" class="btn text" onclick={() => dialog?.close()}>{t('Non eliminare')}</button>
+		<button type="submit" class="btn filled delete" disabled={busy}>{t('Elimina')}</button>
 	</form>
 </dialog>
 
@@ -103,6 +106,7 @@
 	}
 
 	.delete {
+		color: var(--md-on-danger);
 		background: var(--md-danger);
 	}
 </style>

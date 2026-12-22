@@ -1,22 +1,17 @@
-import type { Entry, LoanView } from './types.ts';
+import { formatInstant, formatNumber, translate, type Lang, type Text } from '../i18n/translate.ts';
+import type { Entry, LoanView, Status } from './types.ts';
 
-const dayAndMonth = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-const fullDate = new Intl.DateTimeFormat('it-IT', {
-	day: 'numeric',
-	month: 'long',
-	year: 'numeric',
-	timeZone: 'UTC'
-});
 const DAY = 86_400_000;
 
 /** `2026-12-12` → `12 dicembre` */
-export function formatDay(isoDate: string): string {
-	return dayAndMonth.format(new Date(`${isoDate}T00:00:00Z`));
+export function formatDay(isoDate: string, lang: Lang): string {
+	return formatInstant(lang, `${isoDate}T00:00:00Z`, { day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
 /** `2026-12-12` → `12 dicembre 2026` */
-export function formatDate(isoDate: string): string {
-	return fullDate.format(new Date(`${isoDate}T00:00:00Z`));
+export function formatDate(isoDate: string, lang: Lang): string {
+	const full = { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } as const;
+	return formatInstant(lang, `${isoDate}T00:00:00Z`, full);
 }
 
 export function addDays(isoDate: string, days: number): string {
@@ -51,49 +46,62 @@ export const STATUS_LABEL = {
 	available: 'Disponibile',
 	loan: 'In prestito',
 	late: 'In ritardo'
-} as const;
+} as const satisfies Record<Status, Text>;
 
 /** Chi ha il libro; con più copie fuori, il più urgente e quanti altri. */
-function borrower(loans: LoanView[]): string {
+function borrower(loans: LoanView[], lang: Lang): string {
 	const first = loans[0]?.reader?.name ?? '';
 	if (!first || loans.length === 1) return first;
-	return loans.length === 2 ? `${first} e un altro` : `${first} e altri ${String(loans.length - 1)}`;
+	return loans.length === 2
+		? translate(lang, '{name} e un altro', { name: first })
+		: translate(lang, '{name} e altri {n}', { name: first, n: loans.length - 1 });
 }
 
 /** Il dettaglio accanto allo stato: chi ha il libro e quando torna. Niente, se è sullo scaffale. */
 export function statusNote(
 	{ book, loans, status }: Entry,
-	today: string
+	today: string,
+	lang: Lang
 ): { who: string; when: string; urgent: boolean } | null {
 	if (book.dueBack === null) return null;
-	const who = borrower(loans);
+	const who = borrower(loans, lang);
 	return status === 'late'
-		? { who, when: `doveva tornare il ${formatDay(book.dueBack)}`, urgent: true }
-		: { who, when: dueNote(book.dueBack, today), urgent: false };
+		? {
+				who,
+				when: translate(lang, 'doveva tornare il {day}', { day: formatDay(book.dueBack, lang) }),
+				urgent: true
+			}
+		: { who, when: dueNote(book.dueBack, today, lang), urgent: false };
 }
 
-const count = new Intl.NumberFormat('it-IT');
-
 /** Le due scorciatoie del banco, sotto la ricerca: cosa è fuori e chi richiamare. */
-export function deskShortcuts({ onLoan, late }: { onLoan: number; late: number }): readonly {
+export function deskShortcuts(
+	{ onLoan, late }: { onLoan: number; late: number },
+	lang: Lang
+): readonly {
 	status: 'loan' | 'late';
 	label: string;
 }[] {
 	return [
 		{
 			status: 'loan',
-			label: `${count.format(onLoan)} ${onLoan === 1 ? 'libro' : 'libri'} in prestito`
+			label: translate(lang, onLoan === 1 ? '{n} libro in prestito' : '{n} libri in prestito', {
+				n: formatNumber(lang, onLoan)
+			})
 		},
 		{
 			status: 'late',
-			label: `${count.format(late)} ${late === 1 ? 'prestito in ritardo' : 'prestiti in ritardo'}`
+			label: translate(lang, late === 1 ? '{n} prestito in ritardo' : '{n} prestiti in ritardo', {
+				n: formatNumber(lang, late)
+			})
 		}
 	] as const;
 }
 
 /** La scadenza di un prestito come la si dice al banco. */
-export function dueNote(dueOn: string, today: string): string {
-	if (dueOn < today) return `in ritardo dal ${formatDay(dueOn)}`;
-	if (dueOn === today) return 'scade oggi';
-	return `torna il ${formatDay(dueOn)}`;
+export function dueNote(dueOn: string, today: string, lang: Lang): string {
+	const day = formatDay(dueOn, lang);
+	if (dueOn < today) return translate(lang, 'in ritardo dal {day}', { day });
+	if (dueOn === today) return translate(lang, 'scade oggi');
+	return translate(lang, 'torna il {day}', { day });
 }

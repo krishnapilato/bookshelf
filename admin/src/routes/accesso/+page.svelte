@@ -1,6 +1,6 @@
 <!--
   L'accesso del personale, come quello di Google: un foglio bianco su due colonne, prima l'email e poi la password,
-  con "Avanti" in basso a destra. La passkey resta a un clic, accanto. Gli errori sono note sotto il campo, mai
+  con "Avanti" in basso a destra. Dietro, i libri sul tavolo con cui si apre anche l'app. La passkey resta a un clic, accanto. Gli errori sono note sotto il campo, mai
   allarmi: dicono cosa fare.
 -->
 <script lang="ts">
@@ -16,12 +16,16 @@
 	import Shown from '~icons/material-symbols/visibility-outline-rounded';
 	import Hidden from '~icons/material-symbols/visibility-off-outline-rounded';
 	import Mark from '#lib/components/Mark.svelte';
-	import { spatial } from '#lib/motion.ts';
+	import Settings from '#lib/components/Settings.svelte';
+	import BooksFromAbove from '#lib/components/BooksFromAbove.svelte';
+	import { lang, t, tAny } from '#lib/i18n/index.ts';
+	import { ms, spatial } from '#lib/motion.ts';
+	import { refuse } from '#lib/touch.ts';
 	import { isCancelled, passkeyMessage } from '#lib/library/passkey.ts';
 	import { browserClient } from '#lib/supabase.ts';
 	import type { PageProps } from './$types';
 
-	let { form }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 
 	const LEAVE_MS = 350;
 	const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -47,8 +51,7 @@
 
 	function leave(): Promise<void> {
 		leaving = true;
-		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		return new Promise((done) => setTimeout(done, reduced ? 0 : LEAVE_MS));
+		return new Promise((done) => setTimeout(done, ms(LEAVE_MS)));
 	}
 
 	// Il client già pronto: Safari e Firefox vogliono la richiesta della passkey subito dopo il clic.
@@ -61,9 +64,9 @@
 	async function next(): Promise<void> {
 		email = email.trim();
 		if (email === '') {
-			emailNote = 'Scrivi l’email con cui entri nel gestionale.';
+			emailNote = t('Scrivi l’email con cui entri nel gestionale.');
 		} else if (!EMAIL.test(email)) {
-			emailNote = 'Manca qualcosa nell’indirizzo: di solito è come nome@biblioteca.it.';
+			emailNote = t('Manca qualcosa nell’indirizzo: di solito è come nome@biblioteca.it.');
 		} else {
 			emailNote = '';
 			step = 'password';
@@ -72,6 +75,7 @@
 			return;
 		}
 		emailField?.focus();
+		refuse(emailField?.parentElement);
 	}
 
 	async function back(): Promise<void> {
@@ -85,7 +89,7 @@
 	async function signInWithPasskey(): Promise<void> {
 		const supabase = await browserClient();
 		if (!supabase) {
-			passkeyNote = 'Nella prova locale non c’è un accesso vero: la passkey funziona online.';
+			passkeyNote = t('Nella prova locale non c’è un accesso vero: la passkey funziona online.');
 			return;
 		}
 		busy = true;
@@ -96,8 +100,8 @@
 		if (error) {
 			busy = false;
 			passkeyNote = isCancelled(error)
-				? 'Nessuna passkey usata. Se non l’hai ancora, entra con la password e aggiungila dal tuo profilo.'
-				: passkeyMessage(error);
+				? t('Nessuna passkey usata. Se non l’hai ancora, entra con la password e aggiungila dal tuo profilo.')
+				: passkeyMessage(error, lang());
 			return;
 		}
 		await leave();
@@ -106,21 +110,22 @@
 </script>
 
 <svelte:head>
-	<title>Accesso — Gestionale</title>
+	<title>{t('Accesso')} — {t('Gestionale')}</title>
 </svelte:head>
 
 {#snippet note(id: string, text: string | undefined)}
 	{#if text}
 		<p class="note" {id} role="status">
 			<Info aria-hidden="true" />
-			{text}
+			{tAny(text)}
 		</p>
 	{/if}
 {/snippet}
 
 <main>
+	<BooksFromAbove />
 	<div class={['signin', { busy, leaving }]} aria-busy={busy}>
-		{#if busy}<span class="linear-progress" role="progressbar" aria-label="Accesso in corso"></span>{/if}
+		{#if busy}<span class="linear-progress" role="progressbar" aria-label={t('Accesso in corso')}></span>{/if}
 
 		<form
 			method="POST"
@@ -145,22 +150,23 @@
 					if (errors['email']) step = 'email';
 					if (step === 'email') await tick().then(() => emailField?.focus());
 					else passwordField?.focus();
+					refuse((step === 'email' ? emailField : passwordField)?.parentElement);
 				};
 			})}
 		>
 			{#key step}
-				<div class="columns" in:fly={{ x: 40, duration: 450, easing: spatial }}>
+				<div class="columns" in:fly={{ x: 40, duration: ms(450), easing: spatial }}>
 					<div class="intro">
 						<Mark size={40} />
 						{#if step === 'email'}
-							<h1>Accedi</h1>
-							<p>Usa l’account del gestionale di Bookshelf</p>
+							<h1>{t('Accedi')}</h1>
+							<p>{t('Usa l’account del gestionale di Bookshelf')}</p>
 						{:else}
-							<h1>Ciao!</h1>
+							<h1>{t('Ciao!')}</h1>
 							<button
 								type="button"
 								class="chip"
-								aria-label="Cambia email: {email}"
+								aria-label="{t('Cambia email')}: {email}"
 								onclick={() => void back()}
 							>
 								<Account aria-hidden="true" />
@@ -209,7 +215,7 @@
 									type={revealed ? 'text' : 'password'}
 									name="password"
 									autocomplete="current-password"
-									placeholder="La tua password"
+									placeholder={t('La tua password')}
 									maxlength="200"
 									required
 									aria-invalid={passwordError ? 'true' : undefined}
@@ -219,7 +225,7 @@
 								<button
 									type="button"
 									class="icon-btn reveal"
-									aria-label={revealed ? 'Nascondi la password' : 'Mostra la password'}
+									aria-label={revealed ? t('Nascondi la password') : t('Mostra la password')}
 									aria-pressed={revealed}
 									aria-controls="password"
 									onclick={() => {
@@ -236,18 +242,26 @@
 
 						<div class="actions">
 							<button type="button" class="btn text" disabled={busy} onclick={() => void signInWithPasskey()}>
-								Usa una passkey
+								{t('Usa una passkey')}
 							</button>
-							<button type="submit" class="btn filled" disabled={busy}>Avanti</button>
+							<button type="submit" class="btn filled" disabled={busy}>{t('Avanti')}</button>
 						</div>
 					</div>
 				</div>
 			{/key}
 		</form>
 	</div>
+	<div class="preferences">
+		<Settings theme={data.theme} />
+	</div>
 </main>
 
 <style>
+	/* Qui non si scorre: i libri arrivano fino al bordo, senza lo spazio per la barra. */
+	:global(html:has(.signin)) {
+		scrollbar-gutter: auto;
+	}
+
 	main {
 		display: flex;
 		flex-direction: column;
@@ -256,17 +270,49 @@
 		box-sizing: border-box;
 		min-height: 100dvh;
 		padding: 24px;
-		background: var(--md-surface-container);
 	}
 
 	.signin {
 		position: relative;
 		box-sizing: border-box;
-		width: min(1040px, 100%);
-		padding: 36px;
+		width: min(920px, 100%);
+		padding: 40px;
 		overflow: hidden;
 		border-radius: var(--md-shape-l);
 		background: var(--md-surface-container-lowest);
+		box-shadow: 0 16px 48px rgb(0 0 0 / 36%);
+	}
+
+	/* Come sotto l'accesso di Google: la lingua a sinistra, il resto a destra. Un fondo pieno, sopra i libri. */
+	.preferences {
+		position: relative;
+		display: flex;
+		justify-content: space-between;
+		width: min(920px, 100%);
+		margin-top: 12px;
+	}
+
+	.preferences :global(.line) {
+		gap: 0;
+		width: auto;
+		min-height: 40px;
+		padding: 0 4px;
+		border-radius: var(--md-shape-full);
+		background: var(--md-surface-container-lowest);
+	}
+
+	.preferences :global(.line > svg) {
+		display: none;
+	}
+
+	/* Il valore si spiega da sé: "Italiano". */
+	.preferences :global(.line:first-child .name) {
+		position: absolute;
+		clip-path: inset(50%);
+	}
+
+	.preferences :global(.line:last-child) {
+		padding-left: 16px;
 	}
 
 	.linear-progress {
@@ -308,8 +354,10 @@
 	h1 {
 		margin: 8px 0 0;
 		font-size: 36px;
-		font-weight: 400;
+		font-stretch: 112%;
+		font-weight: 500;
 		line-height: 44px;
+		letter-spacing: -0.4px;
 	}
 
 	.intro p {
@@ -380,8 +428,7 @@
 		height: 56px;
 		padding: 0 15px;
 		border: 1px solid var(--md-outline);
-		border-radius: 4px;
-		font: inherit;
+		border-radius: var(--md-shape-s);
 		font-size: 16px;
 		color: var(--md-on-surface);
 		background: transparent;
@@ -488,15 +535,15 @@
 		min-width: 88px;
 	}
 
-	/* Finestra stretta (o zoom al 200%): una colonna sola, senza foglio, come l'accesso di Google sul telefono. */
+	/* Finestra stretta (o zoom al 200%): una colonna sola, e i libri intorno come sul telefono. */
 	@media (width <= 840px) {
 		main {
-			justify-content: flex-start;
-			background: var(--md-surface-container-lowest);
+			padding: 16px;
 		}
 
 		.signin {
-			padding: 24px 0;
+			max-width: 480px;
+			padding: 24px;
 		}
 
 		.columns {
@@ -505,6 +552,10 @@
 
 		.fields {
 			padding-top: 0;
+		}
+
+		.preferences {
+			max-width: 480px;
 		}
 	}
 </style>

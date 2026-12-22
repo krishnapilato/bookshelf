@@ -5,11 +5,13 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { onClickOutside } from 'runed';
+	import { t } from '#lib/i18n/index.ts';
 	import Tune from '~icons/material-symbols/tune-rounded';
 	import ArrowDown from '~icons/material-symbols/arrow-drop-down-rounded';
 	import Next from '~icons/material-symbols/chevron-right-rounded';
 	import Back from '~icons/material-symbols/arrow-back-rounded';
 	import Check from '~icons/material-symbols/check-rounded';
+	import type { Text } from '#lib/i18n/translate.ts';
 	import {
 		activeFilters,
 		defaultCriteria,
@@ -39,7 +41,7 @@
 	}
 
 	const KEYS: Key[] = ['status', 'genre', 'letter', 'recent'];
-	const TITLE: Record<Key, string> = {
+	const TITLE: Record<Key, Text> = {
 		status: 'Stato',
 		genre: 'Genere',
 		letter: 'Lettera dell’autore',
@@ -82,14 +84,14 @@
 		switch (key) {
 			case 'status':
 				return STATUS_FILTERS.map(({ value, label }) => ({
-					label,
+					label: t(label),
 					changes: { status: value },
 					selected: criteria.status === value,
 					...(STATUS_DOT[value] ? { dot: STATUS_DOT[value] } : {})
 				}));
 			case 'genre':
 				return ['all', ...genres].map((genre) => ({
-					label: genre === 'all' ? 'Tutti' : genre,
+					label: genre === 'all' ? t('Tutti') : genre,
 					changes: { genre },
 					selected: criteria.genre === genre
 				}));
@@ -97,14 +99,14 @@
 				return [];
 			case 'recent':
 				return [
-					{ label: 'Sempre', changes: { recent: false }, selected: !criteria.recent },
-					{ label: 'Ultimi 30 giorni', changes: { recent: true }, selected: criteria.recent }
+					{ label: t('Sempre'), changes: { recent: false }, selected: !criteria.recent },
+					{ label: t('Ultimi 30 giorni'), changes: { recent: true }, selected: criteria.recent }
 				];
 		}
 	}
 
 	function valueOf(key: Key): string {
-		if (key === 'letter') return criteria.letter ?? 'Tutte';
+		if (key === 'letter') return criteria.letter ?? t('Tutte');
 		return optionsFor(key).find((option) => option.selected)?.label ?? '';
 	}
 
@@ -132,7 +134,7 @@
 	}
 
 	function apply(changes: Partial<Criteria>): void {
-		onchange({ ...criteria, ...changes, page: 1 });
+		onchange({ ...criteria, ...changes });
 		openKey = null;
 		open = false;
 	}
@@ -152,10 +154,10 @@
 		aria-haspopup="menu"
 		aria-expanded={open}
 		aria-pressed={count > 0}
-		aria-label={count > 0 ? `Filtri ${String(count)} attivi` : 'Filtri'}
+		aria-label={count > 0 ? t('Filtri {n} attivi', { n: count }) : t('Filtri')}
 	>
 		<Tune aria-hidden="true" />
-		Filtri
+		{t('Filtri')}
 		{#if count > 0}<span class="badge" aria-hidden="true">{count}</span>{/if}
 		<span class={['arrow', { flipped: open }]}><ArrowDown aria-hidden="true" /></span>
 	</button>
@@ -163,7 +165,7 @@
 	<span
 		class={['menu menu-surface', { open }]}
 		role="menu"
-		aria-label="Filtri"
+		aria-label={t('Filtri')}
 		style:height="{menuHeight}px"
 		inert={!open}
 	>
@@ -179,7 +181,7 @@
 						}}
 					>
 						<span class="text">
-							<span class="label">{TITLE[key]}</span>
+							<span class="label">{t(TITLE[key])}</span>
 							<span class={['value', { set: isSet(key) }]}>{valueOf(key)}</span>
 						</span>
 						<Next aria-hidden="true" />
@@ -187,7 +189,7 @@
 				{/each}
 				{#if count > 0}
 					<button type="button" role="menuitem" class="menu-item reset" onclick={reset}>
-						Azzera filtri
+						{t('Azzera filtri')}
 					</button>
 				{/if}
 			</span>
@@ -202,7 +204,7 @@
 					}}
 				>
 					<Back aria-hidden="true" />
-					{TITLE[shownKey]}
+					{t(TITLE[shownKey])}
 				</button>
 				{#if shownKey === 'letter'}
 					<button
@@ -214,7 +216,7 @@
 							apply({ letter: null });
 						}}
 					>
-						<span class="text">Tutte le lettere</span>
+						<span class="text">{t('Tutte le lettere')}</span>
 						{#if criteria.letter === null}<Check aria-hidden="true" />{/if}
 					</button>
 					<span class="letters">
@@ -223,7 +225,7 @@
 								type="button"
 								role="menuitemradio"
 								aria-checked={criteria.letter === letter}
-								aria-label="Autori con il cognome in {letter}"
+								aria-label={t('Autori con il cognome in {letter}', { letter })}
 								class={['letter', { selected: criteria.letter === letter }]}
 								disabled={!letters.includes(letter)}
 								onclick={() => {

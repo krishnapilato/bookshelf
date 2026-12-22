@@ -1,0 +1,38 @@
+name: Proxy
+
+# Solo quando cambia il proxy.
+# Il lunedì gira comunque: una dipendenza può rompersi anche se il codice non cambia.
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "proxy/**"
+      - ".github/workflows/proxy.yml"
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proxy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proxy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: proxy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: proxy/go.mod
+          cache-dependency-path: proxy/go.sum
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...
+      - run: go test ./...

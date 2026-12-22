@@ -166,12 +166,11 @@ export function supabaseStore(db: SupabaseClient): Store {
 			return result === true;
 		},
 
-		async renewLoan(loanId) {
-			const { error } = await db.rpc('renew_loan', { p_loan: Number(loanId) });
-			if (error?.message.includes('too_many_renewals')) return 'too_many_renewals';
-			if (error?.message.includes('no_loan')) return 'not_found';
+		async renewLoan(loanId, days) {
+			const { error } = await db.rpc('renew_loan', { p_loan: Number(loanId), p_days: days });
+			if (error?.message.includes('no_loan')) return false;
 			if (error) throw new Error(`Supabase: ${error.message}`);
-			return 'ok';
+			return true;
 		},
 
 		async updateBook({ id, title, author, genre, year, copies }) {
@@ -186,9 +185,9 @@ export function supabaseStore(db: SupabaseClient): Store {
 			return rows.length > 0;
 		},
 
-		async lend(bookId, name, phone) {
+		async lend(bookId, name, phone, days) {
 			const result: unknown = check(
-				await db.rpc('lend_book', { p_book: Number(bookId), p_name: name, p_phone: phone })
+				await db.rpc('lend_book', { p_book: Number(bookId), p_name: name, p_phone: phone, p_days: days })
 			);
 			return v.parse(v.picklist(['ok', 'taken', 'missing']), result);
 		},

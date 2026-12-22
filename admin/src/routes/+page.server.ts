@@ -1,5 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import * as v from 'valibot';
+import { translate } from '#lib/i18n/translate.ts';
 import { readCriteria } from '#lib/library/criteria.ts';
 import { todayIso } from '#lib/library/format.ts';
 import { bookForm, fieldErrors, formValues, idForm } from '#lib/library/forms.ts';
@@ -34,7 +35,7 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 		today,
 		...searchCatalog(snapshot, criteria, today),
 		summary: summary(snapshot, today),
-		letters: catalogLetters(snapshot),
+		initials: catalogLetters(snapshot),
 		genres,
 		genreList: { families: groupGenres(genreList), use: genreUse(snapshot.books) },
 		staff,
@@ -83,7 +84,10 @@ export const actions: Actions = {
 			return refuse(400, 'salva', result.output.id, { genre: 'Scegli un genere dall’elenco.' });
 		const out = await copiesOut(locals.store, result.output.id);
 		if (result.output.copies < out) {
-			const message = out === 1 ? 'Una copia è in prestito.' : `${String(out)} copie sono in prestito.`;
+			const message =
+				out === 1
+					? 'Una copia è in prestito.'
+					: translate(locals.lang, '{n} copie sono in prestito.', { n: out });
 			return refuse(409, 'salva', result.output.id, { copies: message });
 		}
 		if (!(await locals.store.updateBook(result.output)))

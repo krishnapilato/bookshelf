@@ -508,3 +508,25 @@ test('le richieste senza senso hanno una risposta, non un guasto', async () => {
 	assert.equal((await ask('POST', 'books', { token, body: 'solo testo' })).status, 400);
 	assert.equal((await ask('POST', 'books', { token, body: { title: 'x'.repeat(70_000) } })).status, 413);
 });
+
+test('la durata di un prestito la decide il banco, e i rinnovi non finiscono', async () => {
+	const { rows } = await db.query<{ id: string }>(`
+		with book as (insert into public.books (isbn, title, authors, copies, status) values ('9788800000001', 'Prova', '{Autore}', 2, 'ready') returning id)
+		select id::text from book`);
+	const book = rows[0]!.id;
+	const due = async () =>
+		(
+			await db.query<{ days: number }>(
+				`select due_on - public.library_today() as days from public.loans where book_id = $1 order by id`,
+				[book]
+			)
+		).rows.map((row) => row.days);
+	await db.query(`select public.lend_book($1, 'Maria Rossi', '3331234567', 12)`, [book]);
+	// Il gestionale già online non manda i giorni.
+	await db.query(`select public.lend_book($1, 'Luca Neri', '3331234568')`, [book]);
+	assert.deepEqual(await due(), [12, 30]);
+	const loan = await db.query<{ id: string }>(`select id::text from public.loans where book_id = $1 order by id`, [book]);
+	for (let time = 0; time < 7; time++) await db.query('select public.renew_loan($1, 3)', [loan.rows[0]!.id]);
+	assert.deepEqual(await due(), [33, 30]);
+	await assert.rejects(db.query('select public.renew_loan(999999, 3)'), /no_loan/);
+});

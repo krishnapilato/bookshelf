@@ -5,14 +5,15 @@
 import { fail, type ActionFailure, type RequestEvent } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { todayIso } from '#lib/library/format.ts';
-import { fieldErrors, formValues, lendForm, loanForm, type FieldErrors } from '#lib/library/forms.ts';
-import type { LendOutcome, RenewOutcome } from './store.ts';
-
-/** Ciò che si dice al banco quando un rinnovo non va. */
-const OUTCOME_MESSAGES: Record<Exclude<RenewOutcome, 'ok'>, string> = {
-	too_many_renewals: 'Questo prestito è già stato rinnovato due volte.',
-	not_found: 'Prestito non trovato.'
-};
+import {
+	fieldErrors,
+	formValues,
+	lendForm,
+	loanForm,
+	renewForm,
+	type FieldErrors
+} from '#lib/library/forms.ts';
+import type { LendOutcome } from './store.ts';
 
 /** Perché un libro non si può dare. */
 const LEND_REFUSED: Record<Exclude<LendOutcome, 'ok'>, { status: number; message: string }> = {
@@ -37,8 +38,8 @@ export const loanActions = {
 		if (!result.success) {
 			return fail(400, { action: 'presta', id: values['id'] ?? '', errors: fieldErrors(result.issues) });
 		}
-		const { id, name, phone } = result.output;
-		const outcome = await event.locals.store.lend(id, name, phone, todayIso());
+		const { id, name, phone, days } = result.output;
+		const outcome = await event.locals.store.lend(id, name, phone, days, todayIso());
 		if (outcome !== 'ok') {
 			const { status, message } = LEND_REFUSED[outcome];
 			return fail(status, { action: 'presta', id, errors: { form: message } });
@@ -57,12 +58,13 @@ export const loanActions = {
 	},
 
 	rinnova: async (event: RequestEvent): Outcome => {
-		const result = v.safeParse(loanForm, await read(event));
+		const result = v.safeParse(renewForm, await read(event));
 		if (!result.success)
 			return fail(400, { action: 'rinnova', id: '', errors: { form: 'Richiesta non valida.' } });
-		const outcome = await event.locals.store.renewLoan(result.output.loan, todayIso());
-		if (outcome !== 'ok')
-			return fail(409, { action: 'rinnova', id: '', errors: { form: OUTCOME_MESSAGES[outcome] } });
+		const { loan, days } = result.output;
+		if (!(await event.locals.store.renewLoan(loan, days, todayIso()))) {
+			return fail(404, { action: 'rinnova', id: '', errors: { form: 'Prestito già chiuso.' } });
+		}
 		return { action: 'rinnova', id: '' };
 	},
 

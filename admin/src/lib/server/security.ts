@@ -7,7 +7,8 @@ const ALLOWED_METHODS = new Set(['GET', 'HEAD', 'POST']);
 const SECURITY_HEADERS = {
 	'X-Content-Type-Options': 'nosniff',
 	'X-Frame-Options': 'DENY',
-	'Referrer-Policy': 'no-referrer',
+	/* Non `no-referrer`: un modulo inviato prima che la pagina sia pronta avrebbe Origin nullo e verrebbe rifiutato. */
+	'Referrer-Policy': 'same-origin',
 	'Permissions-Policy':
 		'camera=(), microphone=(), geolocation=(), payment=(), usb=(), publickey-credentials-create=(self), publickey-credentials-get=(self)',
 	'Cross-Origin-Opener-Policy': 'same-origin',

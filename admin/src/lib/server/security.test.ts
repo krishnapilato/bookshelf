@@ -24,7 +24,7 @@ describe('createHandle', () => {
 		const response = await call(false, 'GET', '/').response;
 		expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
 		expect(response.headers.get('Cache-Control')).toBe('no-store');
-		expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
+		expect(response.headers.get('Referrer-Policy')).toBe('same-origin');
 		expect(response.headers.get('X-Frame-Options')).toBe('DENY');
 	});
 

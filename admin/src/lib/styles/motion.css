@@ -4,7 +4,7 @@
  */
 .enter {
 	animation: md-enter var(--md-duration-spatial) var(--md-spring-spatial) backwards;
-	animation-delay: calc(var(--i, 0) * 70ms);
+	animation-delay: calc(var(--i, 0) * var(--md-cascade));
 }
 
 @keyframes md-enter {
@@ -83,4 +83,22 @@
 	.linear-progress::after {
 		display: none;
 	}
+}
+
+/* Il segno di spunta di una scelta appena fatta (PopIn nell'app). */
+.pop {
+	animation: pop var(--md-duration-effects) var(--md-spring-touch);
+}
+
+@keyframes pop {
+	from {
+		transform: scale(0.5);
+	}
+}
+
+/* Tema e lingua si aprono in cerchio dal centro (repaint.ts): il resto della transizione del browser è spento. */
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
 }

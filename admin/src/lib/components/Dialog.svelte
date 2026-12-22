@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { t } from '#lib/i18n/index.ts';
 	import Close from '~icons/material-symbols/close-rounded';
 
 	interface Props {
@@ -31,7 +32,7 @@
 </script>
 
 <dialog bind:this={dialog} aria-labelledby="{id}-title" aria-describedby="{id}-hint" {onclose}>
-	<button type="button" class="icon-btn close" aria-label="Chiudi" onclick={close}>
+	<button type="button" class="icon-btn close" aria-label={t('Chiudi')} onclick={close}>
 		<Close aria-hidden="true" />
 	</button>
 	<header>
@@ -51,6 +52,9 @@
 		border: 0;
 		border-radius: var(--md-shape-l);
 		color: var(--md-on-surface);
+
+		--field-ground: var(--md-surface-container-high);
+
 		background: var(--md-surface-container-high);
 		box-shadow: var(--md-elevation-3);
 	}
@@ -66,12 +70,6 @@
 		}
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		dialog[open] {
-			animation: none;
-		}
-	}
-
 	dialog::backdrop {
 		background: color-mix(in srgb, var(--md-surface) 70%, transparent);
 		backdrop-filter: blur(8px) saturate(0.8);
@@ -81,11 +79,6 @@
 		position: absolute;
 		top: 12px;
 		right: 12px;
-	}
-
-	.close:focus-visible {
-		outline: 2px solid var(--md-primary);
-		outline-offset: 2px;
 	}
 
 	header {

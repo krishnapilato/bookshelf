@@ -1,5 +1,6 @@
 /**
- * Il sollecito per un ritardo, già scritto. Si apre in WhatsApp o negli SMS: il gestionale non invia nulla
+ * Il sollecito per un ritardo, già scritto. Sempre in italiano, la lingua di chi legge,
+ * qualunque sia quella del gestionale. Si apre in WhatsApp o negli SMS: il gestionale non invia nulla
  * da solo, così non servono servizi a pagamento né numeri da verificare.
  */
 import { formatDay } from './format.ts';
@@ -22,7 +23,7 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? '';
 
 export function reminderMessage(name: string, title: string, dueOn: string): string {
 	return (
-		`Ciao ${firstName(name)}, è la ${LIBRARY.name}: «${title}» doveva tornare il ${formatDay(dueOn)}. ` +
+		`Ciao ${firstName(name)}, è la ${LIBRARY.name}: «${title}» doveva tornare il ${formatDay(dueOn, 'it')}. ` +
 		'Puoi riportarlo quando passi; se ti serve ancora, chiedi al banco.'
 	);
 }

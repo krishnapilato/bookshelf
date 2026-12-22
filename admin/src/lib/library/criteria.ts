@@ -1,7 +1,8 @@
 import * as v from 'valibot';
+import type { Text } from '../i18n/translate.ts';
 import { genreName, type Entry, type Status } from './types.ts';
 
-/** Ricerca, filtri e pagina: vivono nell'URL, così ricaricare o condividere un link non perde nulla. */
+/** Ricerca, filtri e gruppi: vivono nell'URL, così ricaricare o condividere un link non perde nulla. */
 export interface Criteria {
 	query: string;
 	status: Status | 'all';
@@ -13,13 +14,12 @@ export interface Criteria {
 	section: string | null;
 	/** "Nuovo prestito": si sceglie un libro e la scheda si apre sul nome di chi lo prende. */
 	lending: boolean;
-	page: number;
 }
 
-/** Sempre venti libri per pagina: una scelta in meno, e la pagina ha sempre la stessa forma. */
-export const PAGE_SIZE = 20;
+/** Quanti libri arrivano alla volta mentre si scorre: più di quanti ne stanno in uno schermo alto. */
+export const PAGE_SIZE = 60;
 
-export const STATUS_FILTERS: { value: Criteria['status']; label: string; param: string }[] = [
+export const STATUS_FILTERS: { value: Criteria['status']; label: Text; param: string }[] = [
 	{ value: 'all', label: 'Tutti', param: '' },
 	{ value: 'available', label: 'Disponibili', param: 'disponibili' },
 	{ value: 'loan', label: 'In prestito', param: 'prestito' },
@@ -79,7 +79,6 @@ export function sectionStatus(criteria: Criteria): Criteria['status'] {
 
 export const LETTERS = Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i));
 const MAX_QUERY_LENGTH = 80;
-const MAX_PAGE = 10_000;
 
 export function defaultCriteria(): Criteria {
 	return {
@@ -90,8 +89,7 @@ export function defaultCriteria(): Criteria {
 		recent: false,
 		group: 'none',
 		section: null,
-		lending: false,
-		page: 1
+		lending: false
 	};
 }
 
@@ -128,8 +126,6 @@ export function readCriteria(params: URLSearchParams): Criteria {
 	criteria.letter = LETTERS.find((l) => l === params.get('lettera')) ?? null;
 	criteria.recent = params.get('recenti') === '1';
 	Object.assign(criteria, readView(params));
-	const page = Number.parseInt(params.get('pagina') ?? '1', 10);
-	criteria.page = Number.isFinite(page) ? Math.min(Math.max(page, 1), MAX_PAGE) : 1;
 	return criteria;
 }
 
@@ -142,11 +138,10 @@ export function writeCriteria(criteria: Criteria): URLSearchParams {
 	if (criteria.letter) params.set('lettera', criteria.letter);
 	if (criteria.recent) params.set('recenti', '1');
 	writeView(params, criteria);
-	if (criteria.page > 1) params.set('pagina', String(criteria.page));
 	return params;
 }
 
-/** Quanti filtri sono attivi (ricerca, raggruppamento e pagina non contano). */
+/** Quanti filtri sono attivi (ricerca e raggruppamento non contano). */
 export function activeFilters(criteria: Criteria): number {
 	return [
 		criteria.status !== 'all',

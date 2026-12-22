@@ -1,0 +1,71 @@
+name: Public
+
+# Solo quando cambia il sito dei lettori, o ciò che le sue prove leggono altrove: i generi del gestionale e la mappa.
+# Il lunedì gira comunque: una dipendenza può rompersi anche se il codice non cambia.
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "public/**"
+      - "admin/src/lib/library/types.ts"
+      - "docs/mappa.md"
+      - ".editorconfig"
+      - ".github/workflows/public.yml"
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  public:
+    name: public ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Senza scheda grafica le prove dello scaffale 3D sono lente: si dividono su quattro macchine.
+        part: [1/4, 2/4, 3/4, 4/4]
+    defaults:
+      run:
+        working-directory: public
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: public/package-lock.json
+      - run: npm ci
+      - if: startsWith(matrix.part, '1/')
+        run: npm run verify && npm run build && npm run size
+      - run: npx playwright install --with-deps
+      - run: npm run test:e2e -- --shard=${{ matrix.part }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-public-${{ strategy.job-index }}
+          path: public/playwright-report
+          retention-days: 7
+
+  physics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: public/physics
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Le prove girano in WASI, eseguite da Node.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: rustup target add wasm32-wasip1
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test

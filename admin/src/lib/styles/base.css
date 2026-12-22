@@ -1,3 +1,13 @@
+/* Lo spazio della barra resta: aprendo una scheda la pagina sotto sta ferma, e nulla si sposta di lato. */
+html {
+	scrollbar-gutter: stable;
+	background: var(--md-surface);
+}
+
+html:has(.sheet, dialog[open]) {
+	overflow: hidden;
+}
+
 /* Esperienza da app: il testo non si seleziona per sbaglio cliccando. Nei campi si scrive e si seleziona. */
 input,
 textarea {

@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { t, tAny } from '#lib/i18n/index.ts';
 	import Add from '~icons/material-symbols/add-rounded';
 	import ArrowDown from '~icons/material-symbols/arrow-drop-down-rounded';
 	import Back from '~icons/material-symbols/arrow-back-rounded';
@@ -206,7 +207,7 @@
 </script>
 
 <div class="field">
-	<span id="{id}-label">Genere</span>
+	<span class="label" id="{id}-label">{t('Genere')}</span>
 	<input type="hidden" name="genre" {value} />
 	<button
 		bind:this={button}
@@ -219,10 +220,10 @@
 		aria-controls="{id}-menu"
 		onclick={show}
 	>
-		{value || 'Nessuno'}
+		{value || t('Nessuno')}
 		<ArrowDown aria-hidden="true" />
 	</button>
-	{#if error}<span class="error">{error}</span>{/if}
+	{#if error}<span class="error">{tAny(error)}</span>{/if}
 </div>
 
 <div
@@ -231,7 +232,7 @@
 	class="menu menu-surface"
 	role="menu"
 	tabindex="-1"
-	aria-label={shown ? `Genere: ${shown.name}` : 'Genere'}
+	aria-label={shown ? `${t('Genere')}: ${shown.name}` : t('Genere')}
 	popover="auto"
 	style:left="{place.left}px"
 	style:top={place.top}
@@ -260,7 +261,7 @@
 		{#each shown.genres as genre (genre)}
 			{#if editing === genre}
 				<GenreNameInput
-					label="Nuovo nome per {genre}"
+					label={t('Nuovo nome per {name}', { name: genre })}
 					initial={genre}
 					{busy}
 					{problem}
@@ -301,8 +302,8 @@
 							class="icon-btn"
 							role="menuitem"
 							tabindex="-1"
-							aria-label="Rinomina {genre}"
-							title="Rinomina"
+							aria-label={t('Rinomina {name}', { name: genre })}
+							title={t('Rinomina')}
 							onclick={() => {
 								start({ editing: genre });
 							}}
@@ -314,8 +315,8 @@
 							class="icon-btn danger"
 							role="menuitem"
 							tabindex="-1"
-							aria-label="Togli {genre}"
-							title="Togli"
+							aria-label={t('Togli {name}', { name: genre })}
+							title={t('Togli')}
 							onclick={() => {
 								start({ removing: genre });
 							}}
@@ -328,7 +329,7 @@
 		{/each}
 		{#if adding}
 			<GenreNameInput
-				label="Nuovo genere in {shown.name}"
+				label={t('Nuovo genere in {name}', { name: shown.name })}
 				initial=""
 				{busy}
 				{problem}
@@ -347,7 +348,7 @@
 				}}
 			>
 				<Add aria-hidden="true" />
-				Nuovo genere
+				{t('Nuovo genere')}
 			</button>
 		{/if}
 	{:else}
@@ -365,7 +366,7 @@
 			<span class="tick">
 				{#if value === ''}<Check aria-hidden="true" />{/if}
 			</span>
-			Nessuno
+			{t('Nessuno')}
 		</button>
 		{#each list.families as { name } (name)}
 			<button
@@ -389,10 +390,6 @@
 </div>
 
 <style>
-	.field {
-		margin: 0;
-	}
-
 	.select {
 		display: flex;
 		gap: 12px;
@@ -400,11 +397,10 @@
 		justify-content: space-between;
 		box-sizing: border-box;
 		width: 100%;
-		min-height: 48px;
-		padding: 0 12px 0 14px;
+		min-height: 56px;
+		padding: 0 12px 0 16px;
 		border: 1px solid var(--md-outline);
 		border-radius: var(--md-shape-s);
-		font: inherit;
 		font-size: 16px;
 		font-weight: 400;
 		text-align: left;

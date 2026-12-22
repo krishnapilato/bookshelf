@@ -1,36 +1,37 @@
 /*
- * Material 3 Expressive, come l'app Android (android/app/src/main/.../ui/theme/Theme.kt): stessi colori dal
- * seme #0B57D0, stesse forme molto arrotondate, stesso movimento a molla. Le misure sono quelle da computer.
+ * Material 3 Expressive, come l'app Android (android/app/src/main/.../ui/theme/Theme.kt): stessi colori,
+ * stesse forme molto arrotondate, stesso movimento a molla. Le misure sono quelle da computer.
  */
 :root {
-	/* Colori: uguali al tema Android, senza colori dinamici. */
-	--md-primary: #0b57d0;
-	--md-on-primary: #fff;
-	--md-primary-container: #d3e3fd;
-	--md-on-primary-container: #041e49;
-	--md-secondary: #00639b;
-	--md-secondary-container: #c2e7ff;
-	--md-on-secondary-container: #001d35;
-	--md-surface: #f8fafd;
-	--md-on-surface: #1f1f1f;
-	--md-on-surface-variant: #444746;
-	--md-surface-container-lowest: #fff;
-	--md-surface-container-low: #f3f6fc;
-	--md-surface-container: #f0f4f9;
-	--md-surface-container-high: #e9eef6;
-	--md-surface-container-highest: #dde3ea;
-	--md-outline: #747775;
-	--md-outline-variant: #c4c7c5;
-	--md-danger: #d93025;
-	--md-error: #b3261e;
-	--md-error-container: #f9dedc;
-	--md-on-error-container: #410e0b;
-	--md-success: #146c2e;
-	--md-success-container: #c4eed0;
-	--md-on-success-container: #072711;
+	/* Colori: uguali a LightColors e DarkColors del tema Android, prima il chiaro e poi lo scuro. */
+	--md-primary: light-dark(#325da8, #adc6ff);
+	--md-on-primary: light-dark(#fff, #102f60);
+	--md-primary-container: light-dark(#d8e2ff, #2b4678);
+	--md-on-primary-container: light-dark(#2b4678, #d8e2ff);
+	--md-secondary: light-dark(#575e71, #bfc6dc);
+	--md-secondary-container: light-dark(#dbe2f9, #3f4759);
+	--md-on-secondary-container: light-dark(#3f4759, #dbe2f9);
+	--md-surface: light-dark(#f3f3fa, #111318);
+	--md-on-surface: light-dark(#1a1b20, #e2e2e9);
+	--md-on-surface-variant: light-dark(#44474f, #c4c6d0);
+	--md-surface-container-lowest: light-dark(#fff, #1e1f25);
+	--md-surface-container: light-dark(#eeedf4, #282a2f);
+	--md-surface-container-high: light-dark(#e8e7ef, #282a2f);
+	--md-surface-container-highest: light-dark(#e2e2e9, #33353a);
+	--md-outline: light-dark(#75777f, #8e9099);
+	--md-outline-variant: light-dark(#c5c6d0, #44474f);
+	--md-error: light-dark(#ba1a1a, #ffb4ab);
+	--md-error-container: light-dark(#ffdad6, #93000a);
+	--md-on-error-container: light-dark(#93000a, #ffdad6);
+	--md-success: light-dark(#216a4d, #8ed5b1);
+	--md-success-container: light-dark(#a9f2cc, #005237);
+	--md-on-success-container: light-dark(#002114, #a9f2cc);
+	--md-danger: light-dark(#ba1a1a, #ffb4ab);
+	--md-on-danger: light-dark(#fff, #690005);
+	--md-danger-container: light-dark(#ffdad6, #72333c);
+	--md-on-danger-container: light-dark(#93000a, #ffd9dc);
 
 	/* Forme: come le Shapes del tema Android. */
-	--md-shape-xs: 8px;
 	--md-shape-s: 12px;
 	--md-shape-m: 20px;
 	--md-shape-l: 28px;
@@ -53,9 +54,22 @@
 	--md-duration-spatial: 700ms;
 	--md-duration-effects: 500ms;
 	--md-duration-state: 150ms;
+	--md-cascade: 70ms;
+
+	/* Ciò che cede sotto il dito e torna su (Touch.kt). */
+	--md-spring-touch: linear(0, 0.32 12%, 0.86 26%, 1.13 40%, 1.1 50%, 0.98 68%, 0.99 82%, 1);
 	--md-font: 'Roboto Flex Variable', system-ui, sans-serif;
 
+	/* Chiaro o scuro come il computer, finché chi lavora non sceglie (vedi preferences.ts). */
+	color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
 	color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
 }
 
 body {
@@ -67,4 +81,14 @@ body {
 	background: var(--md-surface);
 	-webkit-font-smoothing: antialiased;
 	user-select: none;
+}
+
+/* Chi ha chiesto meno movimento vede subito tutto al suo posto. */
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--md-duration-spatial: 1ms;
+		--md-duration-effects: 1ms;
+		--md-duration-state: 1ms;
+		--md-cascade: 0ms;
+	}
 }

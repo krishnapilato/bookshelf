@@ -1,5 +1,6 @@
 <!--
-  I dati del libro, in ordine di importanza: titolo, autore, genere; in fondo, su una riga, i dati brevi.
+  I dati del libro come in "Modifica il libro" dell'app: campi con l'etichetta sul bordo, in ordine di importanza;
+  in fondo, su una riga, i dati brevi.
   Una sola azione principale; l'eliminazione chiede conferma in una finestra sua.
 -->
 <script lang="ts">
@@ -9,11 +10,13 @@
 	import Check from '~icons/material-symbols/check-rounded';
 	import Delete from '~icons/material-symbols/delete-outline-rounded';
 	import { action } from '#lib/library/action.ts';
-	import { formatDate } from '#lib/library/format.ts';
+	import { t, tAny } from '#lib/i18n/index.ts';
 	import { onlyAuthors, onlyDigits, type FieldErrors } from '#lib/library/forms.ts';
 	import type { Book, GenreList } from '#lib/library/types.ts';
+	import { cascade, confirm, refuse } from '#lib/touch.ts';
 	import DeleteBookDialog from './DeleteBookDialog.svelte';
 	import GenreField from './GenreField.svelte';
+	import StepperField from './StepperField.svelte';
 
 	interface Props {
 		book: Book;
@@ -50,18 +53,27 @@
 	method="POST"
 	action={action('salva')}
 	class="editor"
+	{@attach cascade}
 	{@attach fromAction(enhance, () => () => {
 		saving = true;
 		return async ({ result, update }) => {
 			await update({ reset: false });
 			saving = false;
-			if (result.type === 'success') ondone();
+			if (result.type === 'success') {
+				ondone();
+				confirm(document.getElementById(`riga-${id}`));
+				return;
+			}
+			// Il primo campo da correggere fa cenno di no, e lì si riparte a scrivere.
+			const wrong = form?.querySelector<HTMLElement>('[aria-invalid="true"]');
+			wrong?.focus();
+			refuse(wrong?.closest('.field') ?? form);
 		};
 	})}
 >
 	<input type="hidden" name="id" value={id} />
 	<label class="field">
-		Titolo
+		<span class="label">{t('Titolo')}</span>
 		<input
 			name="title"
 			bind:value={title}
@@ -70,10 +82,10 @@
 			aria-invalid={errors['title'] ? 'true' : undefined}
 			aria-describedby={errors['title'] ? `${id}-title-error` : undefined}
 		/>
-		{#if errors['title']}<span class="error" id="{id}-title-error">{errors['title']}</span>{/if}
+		{#if errors['title']}<span class="error" id="{id}-title-error">{tAny(errors['title'])}</span>{/if}
 	</label>
 	<label class="field">
-		Autore
+		<span class="label">{t('Autore')}</span>
 		<input
 			name="author"
 			bind:value={() => author, (text: string) => (author = onlyAuthors(text))}
@@ -82,13 +94,17 @@
 			aria-invalid={errors['author'] ? 'true' : undefined}
 			aria-describedby={errors['author'] ? `${id}-author-error` : undefined}
 		/>
-		{#if errors['author']}<span class="error" id="{id}-author-error">{errors['author']}</span>{/if}
+		{#if errors['author']}
+			<span class="error" id="{id}-author-error">{tAny(errors['author'])}</span>
+		{:else}
+			<span class="hint">{t('Se sono più di uno, separali con una virgola')}</span>
+		{/if}
 	</label>
 	<GenreField bind:value={genre} list={genreList} error={errors['genre']} />
 
 	<div class="short">
 		<label class="field">
-			Anno di edizione
+			<span class="label">{t('Anno di edizione')}</span>
 			<input
 				name="year"
 				inputmode="numeric"
@@ -97,44 +113,36 @@
 				aria-invalid={errors['year'] ? 'true' : undefined}
 				aria-describedby={errors['year'] ? `${id}-year-error` : undefined}
 			/>
-			{#if errors['year']}<span class="error" id="{id}-year-error">{errors['year']}</span>{/if}
+			{#if errors['year']}<span class="error" id="{id}-year-error">{tAny(errors['year'])}</span>{/if}
 		</label>
-		<label class="field">
-			Copie
-			<input
-				name="copies"
-				inputmode="numeric"
-				bind:value={() => copies, (text: string) => (copies = onlyDigits(text))}
-				maxlength="2"
-				required
-				aria-invalid={errors['copies'] ? 'true' : undefined}
-				aria-describedby={errors['copies'] ? `${id}-copies-error` : undefined}
-			/>
-			{#if errors['copies']}<span class="error" id="{id}-copies-error">{errors['copies']}</span>{/if}
-		</label>
-		<!-- Si legge e basta: lo dice l'app quando registra il libro. -->
-		<label class="field">
-			Registrato il
-			<input value={formatDate(book.addedAt)} readonly class="readonly" />
-		</label>
+		<!-- Le copie sono quasi sempre una o due: si contano con più e meno, o si scrivono. -->
+		<StepperField
+			name="copies"
+			label={t('Copie')}
+			bind:value={copies}
+			max={99}
+			less={t('Una copia in meno')}
+			more={t('Una copia in più')}
+			error={errors['copies'] ? tAny(errors['copies']) : undefined}
+		/>
 	</div>
 
-	{#if errors['form']}<p class="error" role="alert">{errors['form']}</p>{/if}
+	{#if errors['form']}<p class="error" role="alert">{tAny(errors['form'])}</p>{/if}
 
 	<div class="actions">
-		<button type="button" class="btn text danger" onclick={() => (deleting = true)}>
+		<button type="button" class="btn remove" onclick={() => (deleting = true)}>
 			<Delete aria-hidden="true" />
-			Elimina
+			{t('Elimina')}
 		</button>
 		<span class="spacer"></span>
-		<button type="button" class="btn text" onclick={oncancel}>Annulla</button>
+		<button type="button" class="btn text" onclick={oncancel}>{t('Annulla')}</button>
 		<button type="submit" class="btn filled" disabled={saving}>
 			{#if saving}
 				<span class="loading-indicator small on-primary" aria-hidden="true"></span>
 			{:else}
 				<Check aria-hidden="true" />
 			{/if}
-			Salva
+			{t('Salva')}
 		</button>
 	</div>
 </form>
@@ -148,27 +156,17 @@
 		display: flex;
 		flex: 3 1 0;
 		flex-direction: column;
-		gap: 20px;
+		gap: 24px;
 		min-width: min(100%, 420px);
-	}
-
-	.field {
-		margin: 0;
 	}
 
 	.short {
 		display: grid;
-		grid-template-columns: 1fr 1fr 1.4fr;
+		grid-template-columns: 1fr 1fr;
 		gap: 16px;
 	}
 
-	.field .readonly {
-		border-color: transparent;
-		color: var(--md-on-surface-variant);
-		background: var(--md-surface-container);
-	}
-
-	.error {
+	p.error {
 		margin: 0;
 		color: var(--md-error);
 	}
@@ -180,9 +178,17 @@
 		align-items: center;
 	}
 
-	.actions .danger {
-		margin-left: -12px;
-		color: var(--md-danger);
+	.actions .btn {
+		min-height: 48px;
+	}
+
+	.remove {
+		color: var(--md-on-danger-container);
+		background: var(--md-danger-container);
+	}
+
+	.actions .filled {
+		min-width: 136px;
 	}
 
 	.spacer {

@@ -5,9 +5,11 @@
 .skeleton-row {
 	display: flex;
 	flex: none;
+	box-sizing: border-box;
 	gap: 20px;
 	align-items: center;
-	padding: 10px 12px;
+	height: 76px;
+	padding: 0 20px;
 }
 
 .spine-placeholder {
@@ -56,6 +58,8 @@
 
 .empty-title {
 	font-size: 22px;
+	font-stretch: 112%;
+	font-weight: 500;
 	line-height: 28px;
 	color: var(--md-on-surface);
 }
@@ -66,8 +70,8 @@
  */
 .btn.hero {
 	flex: none;
-	min-height: 44px;
-	padding: 0 22px 0 18px;
+	min-height: 48px;
+	padding: 0 24px 0 20px;
 	border-radius: var(--md-shape-full);
 
 	/* Tre respiri all'apertura per farsi notare, poi calma: un movimento continuo stancherebbe chi lavora. */

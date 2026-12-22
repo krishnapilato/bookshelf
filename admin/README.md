@@ -17,7 +17,7 @@ personale, su schermi da 13 pollici in su.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/tabella.png" alt="I libri raggruppati per stato, con la ricerca e le scorciatoie"></td>
+    <td width="50%"><img src="docs/tabella.png" alt="L'elenco dei libri che scorre tra due pile di schede, con la ricerca e le scorciatoie"></td>
     <td width="50%"><img src="docs/prestito.png" alt="Nuovo prestito: il libro scelto, nome e telefono di chi lo prende"></td>
   </tr>
   <tr>
@@ -30,15 +30,16 @@ personale, su schermi da 13 pollici in su.
 
 ## In breve
 
-| Cosa                   | Come                                                                                             |
-| ---------------------- | ------------------------------------------------------------------------------------------------ |
-| **Nuovo prestito**     | Libro, nome, telefono: 30 giorni. Una funzione SQL impedisce di dare due volte la stessa copia   |
-| **Nessuna anagrafe**   | I lettori non si gestiscono: nome e telefono vivono nel prestito                                 |
-| **Ricerca**            | Titolo, autore, ISBN o **nome di chi ha il libro**                                               |
-| **Viste**              | Gruppi per stato o genere, filtri, scorciatoie «in prestito» e «in ritardo», 20 righe per pagina |
-| **Prestito in corso**  | Rinnovo, sollecito (WhatsApp, SMS, chiamata), restituzione                                       |
-| **Tempo reale**        | Ciò che registra l'app compare da solo                                                           |
-| **Una sola schermata** | La pagina non scorre mai; scorre solo l'elenco. Regge lo zoom al 200%                            |
+| Cosa                  | Come                                                                                                      |
+| --------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Nuovo prestito**    | Libro, nome, telefono, giorni (30 proposti). Una funzione SQL impedisce di dare due volte la stessa copia |
+| **Nessuna anagrafe**  | I lettori non si gestiscono: nome e telefono vivono nel prestito                                          |
+| **Ricerca**           | Titolo, autore, ISBN o **nome di chi ha il libro**                                                        |
+| **Viste**             | Gruppi per stato o genere, filtri, scorciatoie «in prestito» e «in ritardo»; un solo elenco che scorre    |
+| **Prestito in corso** | Rinnovo dei giorni che servono, sollecito (WhatsApp, SMS, chiamata), restituzione                         |
+| **Tempo reale**       | Ciò che registra l'app compare da solo                                                                    |
+| **Come l'app**        | Stessi colori, caratteri e movimento (GSAP e Lenis); barra ferma, zoom al 200%                            |
+| **Tema e lingua**     | Chiaro o scuro, italiano o inglese, dal profilo o sotto l'accesso                                         |
 
 ## Architettura
 
@@ -100,7 +101,7 @@ codice.
 | Tipi          | `strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`             |
 | Lint          | ESLint `strictTypeChecked`, Stylelint, Prettier: zero avvisi; complessità ≤ 12 |
 | Codice morto  | knip: zero                                                                     |
-| Peso          | JS ≤ 145 kB, CSS ≤ 10 kB (brotli)                                              |
+| Peso          | JS ≤ 170 kB, CSS ≤ 11 kB (brotli)                                              |
 | Compatibilità | Chrome, Firefox, Safari, zoom al 200%                                          |
 | Accessibilità | axe WCAG 2.1 AA su elenco, filtri, menu e scheda                               |
 
@@ -108,7 +109,7 @@ codice.
 
 - **Accesso**: email e password o passkey; gli account li crea un amministratore. Chi non è del personale non legge nulla.
 - **Pagina**: CSP `default-src 'none'` con nonce, protezione CSRF, limiti su indirizzi e corpi, metodi ignoti rifiutati.
-- **Cache e motori di ricerca**: `no-store`, `noindex`, `no-referrer`.
+- **Cache e motori di ricerca**: `no-store`, `noindex`, `Referrer-Policy: same-origin`.
 - **Dati personali**: solo nome e telefono dei prestiti. Oggi restano anche dopo la restituzione: da decidere con la biblioteca.
 
 ## Pubblicazione

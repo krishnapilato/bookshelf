@@ -1,35 +1,65 @@
 name: Pages
 
+# Solo quando cambia la presentazione: la controlla su ogni ramo, la pubblica da main.
+# Il lunedì gira comunque: una dipendenza può rompersi anche se il codice non cambia.
 on:
   push:
-    branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    branches: ["**"]
+    paths:
+      - "site/**"
+      - ".editorconfig"
+      - ".github/workflows/pages.yml"
+  schedule:
+    - cron: "0 5 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency: pages
 
 jobs:
-  publish:
+  check:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    timeout-minutes: 15
+    concurrency:
+      group: site-${{ github.ref }}
+      cancel-in-progress: true
+    defaults:
+      run:
+        working-directory: site
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-      - run: npm ci --prefix site
-      # Si pubblica solo una pagina che passa tutti i controlli: lint, HTML, peso e prove nel browser.
-      - run: cd site && npx playwright install --with-deps chromium
-      - run: npm run ci --prefix site
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run ci
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-site
+          path: site/playwright-report
+          retention-days: 7
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
         with:
           path: site/dist
+
+  # Si pubblica proprio la pagina che ha passato tutti i controlli, senza ricostruirla.
+  publish:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: pages
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

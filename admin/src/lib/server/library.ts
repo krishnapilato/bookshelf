@@ -20,12 +20,18 @@ interface Group extends Section {
 	total: number;
 }
 
+export interface LetterPlace {
+	letter: string;
+	at: number;
+}
+
 export interface CatalogPage {
-	/** Con i gruppi, righe e pagine sono quelle della sezione aperta; `total` conta sempre tutti i risultati. */
+	/** Un blocco di righe; con i gruppi, quelle della sezione aperta. */
 	entries: Entry[];
+	/** Tutti i risultati, qualunque sezione sia aperta. */
 	total: number;
-	page: number;
-	pages: number;
+	/** Dove comincia ogni lettera nell'elenco che scorre; vuoto quando l'ordine non è quello degli scaffali. */
+	letters: LetterPlace[];
 	groups: Group[];
 }
 
@@ -73,25 +79,35 @@ function matchesQuery({ book, loans }: Entry, query: string): boolean {
 	return normalize(`${book.title} ${book.author} ${book.isbn ?? ''} ${names}`).includes(query);
 }
 
+/** Uno solo per tutti i confronti: crearlo a ogni confronto, su diecimila libri, si sente. */
+const shelf = new Intl.Collator('it');
+
 /** Ordine utile al banco: i ritardi più vecchi per primi, il resto come sugli scaffali. */
-function compare(criteria: Criteria): (a: Entry, b: Entry) => number {
+function compare(criteria: Criteria, list: Entry[]): (a: Entry, b: Entry) => number {
+	const letters = new Map(list.map((entry) => [entry, surnameLetter(entry.book.author)]));
 	const shelfOrder = (a: Entry, b: Entry) =>
-		surnameLetter(a.book.author).localeCompare(surnameLetter(b.book.author), 'it') ||
-		a.book.author.localeCompare(b.book.author, 'it') ||
-		a.book.title.localeCompare(b.book.title, 'it');
+		shelf.compare(letters.get(a) ?? '', letters.get(b) ?? '') ||
+		shelf.compare(a.book.author, b.book.author) ||
+		shelf.compare(a.book.title, b.book.title);
 	if (sectionStatus(criteria) === 'late') {
 		return (a, b) => (a.book.dueBack ?? '').localeCompare(b.book.dueBack ?? '') || shelfOrder(a, b);
 	}
 	return shelfOrder;
 }
 
-export function searchCatalog(snapshot: Snapshot, criteria: Criteria, today: string): CatalogPage {
+/** `from`: da quale riga, mentre si scorre. */
+export function searchCatalog(snapshot: Snapshot, criteria: Criteria, today: string, from = 0): CatalogPage {
 	const query = normalize(criteria.query.trim());
 	const recentFrom = addDays(today, -RECENT_DAYS);
-	const hits = entries(snapshot, today)
-		.filter((entry) => matchesFilters(entry, criteria, recentFrom) && matchesQuery(entry, query))
-		.toSorted(compare(criteria));
-	if (criteria.group === 'none') return { ...paginate(hits, criteria), total: hits.length, groups: [] };
+	const found = entries(snapshot, today).filter(
+		(entry) => matchesFilters(entry, criteria, recentFrom) && matchesQuery(entry, query)
+	);
+	const hits = found.toSorted(compare(criteria, found));
+	const slice = (list: Entry[]) => list.slice(from, from + PAGE_SIZE);
+	if (criteria.group === 'none') {
+		const letters = sectionStatus(criteria) === 'late' ? [] : letterPlaces(hits);
+		return { entries: slice(hits), total: hits.length, letters, groups: [] };
+	}
 
 	// Un libro con due generi sta in due sezioni: i conteggi delle sezioni possono superare il totale.
 	const groups = sectionsOf(criteria.group, catalogGenres(snapshot))
@@ -103,14 +119,16 @@ export function searchCatalog(snapshot: Snapshot, criteria: Criteria, today: str
 	const open = hits.filter((entry) =>
 		sectionsOfEntry(entry, criteria.group).includes(criteria.section ?? '')
 	);
-	return { ...paginate(open, criteria), total: hits.length, groups };
+	return { entries: slice(open), total: hits.length, letters: [], groups };
 }
 
-function paginate(list: Entry[], { page }: Criteria): Pick<CatalogPage, 'entries' | 'page' | 'pages'> {
-	const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
-	const current = Math.min(page, pages);
-	const start = (current - 1) * PAGE_SIZE;
-	return { entries: list.slice(start, start + PAGE_SIZE), page: current, pages };
+function letterPlaces(list: Entry[]): LetterPlace[] {
+	const places: LetterPlace[] = [];
+	for (const [at, { book }] of list.entries()) {
+		const letter = surnameLetter(book.author);
+		if (places.at(-1)?.letter !== letter) places.push({ letter, at });
+	}
+	return places;
 }
 
 /** La scheda aperta, letta dall'URL: resta disponibile anche quando il libro esce dai filtri. */

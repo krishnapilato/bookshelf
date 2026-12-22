@@ -6,7 +6,7 @@
 	display: flex;
 	flex-direction: column;
 	box-sizing: border-box;
-	width: min(1000px, calc(100% - 48px));
+	width: min(960px, calc(100% - 48px));
 	height: fit-content;
 	max-height: calc(100dvh - 48px);
 	margin: auto;
@@ -14,6 +14,9 @@
 	border-radius: var(--md-shape-l);
 	background: var(--md-surface-container-lowest);
 	box-shadow: var(--md-elevation-3);
+
+	/* Restituito il libro, la finestra si stringe insieme al riquadro del prestito (foldAside in motion.ts). */
+	transition: width var(--md-duration-spatial) var(--md-ease-effects);
 }
 
 .sheet-head {
@@ -30,9 +33,11 @@
 
 .sheet-heading h2 {
 	margin: 0;
-	font-size: 24px;
+	font-size: 28px;
+	font-stretch: 112%;
 	font-weight: 500;
-	line-height: 32px;
+	line-height: 36px;
+	letter-spacing: -0.4px;
 	overflow-wrap: anywhere;
 }
 
@@ -47,7 +52,7 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 24px;
-	padding: 8px 24px 24px;
+	padding: 16px 24px 24px;
 }
 
 /* Accanto ai dati del libro: i prestiti. */
@@ -70,6 +75,8 @@
 	padding: 20px;
 	border-radius: var(--md-shape-l);
 	background: var(--md-surface-container);
+
+	--field-ground: var(--md-surface-container);
 }
 
 .panel h3 {
@@ -113,7 +120,8 @@
 	margin: 0;
 }
 
-.panel .when::first-letter {
+.panel .when::first-letter,
+.panel .meta::first-letter {
 	text-transform: uppercase;
 }
 
@@ -129,7 +137,7 @@
 
 /* Solo il libro, senza nulla accanto. */
 .sheet.single {
-	width: min(640px, calc(100% - 48px));
+	width: min(600px, calc(100% - 48px));
 }
 
 .contents {
@@ -146,7 +154,10 @@
 	display: flex;
 	gap: 16px;
 	align-items: center;
-	margin: 12px 0 0;
+	box-sizing: border-box;
+
+	/* Con il suo margine è alto quanto una riga: l'elenco sotto scende di un posto esatto (BookList). */
+	min-height: calc(var(--row-step, 68px) - 12px);
 	padding: 8px 8px 8px 20px;
 	border-radius: var(--md-shape-l);
 	color: var(--md-on-primary-container);

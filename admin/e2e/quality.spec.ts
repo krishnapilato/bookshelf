@@ -8,7 +8,10 @@ const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 async function violations(page: Page, scope?: string): Promise<string[]> {
 	await settled(page);
-	const builder = new AxeBuilder({ page }).withTags(WCAG_AA);
+	// Le schede in pila non ricevono clic: per la misura dei bersagli non contano finché non escono.
+	const builder = new AxeBuilder({ page })
+		.withTags(WCAG_AA)
+		.exclude('[data-index][style*="pointer-events: none"]');
 	const { violations: found } = await (scope ? builder.include(scope) : builder).analyze();
 	return found.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(' ')).join(', ')}`);
 }
@@ -16,6 +19,14 @@ async function violations(page: Page, scope?: string): Promise<string[]> {
 test('the table meets WCAG 2.1 AA', async ({ page }) => {
 	await page.goto('/');
 	expect(await violations(page)).toStrictEqual([]);
+});
+
+test('the dark theme and the lending mode meet WCAG 2.1 AA', async ({ page }) => {
+	await page.emulateMedia({ colorScheme: 'dark' });
+	for (const path of ['/', '/?presta=1&stato=disponibili']) {
+		await page.goto(path);
+		expect(await violations(page), path).toStrictEqual([]);
+	}
 });
 
 test('an open row with its forms meets WCAG 2.1 AA', async ({ page }) => {
@@ -37,7 +48,7 @@ test('the admin stays out of search engines and caches, with a strict CSP', asyn
 	const headers = (await request.get('/')).headers();
 	expect(headers['x-robots-tag']).toBe('noindex, nofollow');
 	expect(headers['cache-control']).toBe('no-store');
-	expect(headers['referrer-policy']).toBe('no-referrer');
+	expect(headers['referrer-policy']).toBe('same-origin');
 	expect(headers['content-security-policy']).toContain("default-src 'none'");
 	expect(headers['content-security-policy']).toMatch(/script-src 'self' ('nonce-|'sha256-)/);
 });

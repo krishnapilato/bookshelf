@@ -1,0 +1,36 @@
+name: Supabase
+
+# Solo quando cambia il database o lo spazio privato.
+# Il lunedì gira comunque: una dipendenza può rompersi anche se il codice non cambia.
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase.yml"
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  private-space:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: supabase
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npm run check
+      - run: npm test

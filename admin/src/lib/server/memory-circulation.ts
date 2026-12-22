@@ -1,10 +1,10 @@
 /**
  * I prestiti del catalogo finto. Imita le regole del database (vedi le migrazioni `lettori_prestiti` e
- * `nuovo_prestito`): si dà solo una copia libera, e la data di rientro viene dai prestiti.
+ * `durata_libera`): si dà solo una copia libera, e la data di rientro viene dai prestiti.
  */
 import { addDays, normalize } from '#lib/library/format.ts';
-import { MAX_RENEWALS, type Book, type Loan, type Reader } from '#lib/library/types.ts';
-import { LOAN_DAYS, type Store } from './store.ts';
+import { LOAN_DAYS, type Book, type Loan, type Reader } from '#lib/library/types.ts';
+import type { Store } from './store.ts';
 
 type Circulation = Pick<Store, 'lend' | 'returnLoan' | 'renewLoan' | 'markReminded'>;
 
@@ -60,13 +60,13 @@ export function memoryCirculation(books: Map<string, Book>): MemoryCirculation {
 	}
 
 	let lastLoan = loans.length;
-	function newLoan(bookId: string, readerId: string, today: string): void {
+	function newLoan(bookId: string, readerId: string, days: number, today: string): void {
 		loans.push({
 			id: String(++lastLoan),
 			bookId,
 			readerId,
 			startedOn: today,
-			dueOn: addDays(today, LOAN_DAYS),
+			dueOn: addDays(today, days),
 			returnedOn: null,
 			renewals: 0,
 			remindedOn: null
@@ -97,17 +97,16 @@ export function memoryCirculation(books: Map<string, Book>): MemoryCirculation {
 			return Promise.resolve(true);
 		},
 
-		renewLoan(loanId, today) {
+		renewLoan(loanId, days, today) {
 			const loan = loans.find((item) => item.id === loanId && item.returnedOn === null);
-			if (!loan) return Promise.resolve('not_found');
-			if (loan.renewals >= MAX_RENEWALS) return Promise.resolve('too_many_renewals');
-			loan.dueOn = addDays(loan.dueOn > today ? loan.dueOn : today, LOAN_DAYS);
+			if (!loan) return Promise.resolve(false);
+			loan.dueOn = addDays(loan.dueOn > today ? loan.dueOn : today, days);
 			loan.renewals++;
 			sync(loan.bookId);
-			return Promise.resolve('ok');
+			return Promise.resolve(true);
 		},
 
-		lend(bookId, name, phone, today) {
+		lend(bookId, name, phone, days, today) {
 			const book = books.get(bookId);
 			if (!book) return Promise.resolve('missing');
 			if (active(bookId).length >= book.copies) return Promise.resolve('taken');
@@ -116,7 +115,7 @@ export function memoryCirculation(books: Map<string, Book>): MemoryCirculation {
 				readers.find(
 					(item) => digits(item.phone) === digits(phone) && normalize(item.name) === normalize(name)
 				)?.id ?? addReader(name, phone);
-			newLoan(bookId, reader, today);
+			newLoan(bookId, reader, days, today);
 			sync(bookId);
 			return Promise.resolve('ok');
 		},

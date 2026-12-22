@@ -124,7 +124,7 @@ its data**, with a real and a fake version, so it can be built and tested offlin
 1. **Find.** The page address holds the whole view. The server validates it, filters the catalog in memory and answers with
    HTML. The 3D comes later, if the device can draw it.
 2. **Lend.** In the back office: _New loan_ → book → name and phone. A SQL function locks the book's row, so two computers
-   never lend the same copy, and opens a 30-day loan.
+   never lend the same copy, and opens a loan for the days chosen at the desk (30 suggested).
 3. **Register.** The phone reads the ISBN; the proxy asks the sources in parallel, merges and cleans the data, and writes it
    in one atomic operation. The back office updates by itself.
 4. **Share.** A private person picks someone and some books. The other person sees them apart from their own and cannot
@@ -150,7 +150,7 @@ The reasoning, the context and what was rejected: [twelve decisions](docs/decisi
 | Requirement         | Goal                                                              | Check                                                     |
 | ------------------- | ----------------------------------------------------------------- | --------------------------------------------------------- |
 | **Accessibility**   | WCAG 2.1 AA; everything by keyboard; works without WebGL          | axe on pages and dialogs; spine contrast in the tests     |
-| **Performance**     | Compressed JS ≤ 220 kB (site) and ≤ 145 kB (back office)          | size-limit, in `npm run ci`                               |
+| **Performance**     | Compressed JS ≤ 220 kB (site) and ≤ 170 kB (back office)          | size-limit, in `npm run ci`                               |
 | **Security**        | CSP `default-src 'none'`, CSRF, RLS, input validated twice        | Tests on headers and methods; gosec on the proxy          |
 | **Privacy**         | The site collects nothing: no cookies, no tracking                | The site's security tests; only GET and HEAD are accepted |
 | **Devices**         | Site: phone first. Back office: 13 inches and up, a single screen | Playwright: phones, Chrome, Firefox, WebKit, 200% zoom    |
@@ -162,12 +162,12 @@ The reasoning, the context and what was rejected: [twelve decisions](docs/decisi
 | ----------- | -------------- | ---------------------------------------------------- |
 | `android/`  | 54             | 38 — Compose and Roborazzi                           |
 | `public/`   | 101 + 9 (Rust) | 87 — Playwright, desktop and phone                   |
-| `admin/`    | 53             | 103 — Playwright, Chrome, Firefox, WebKit, 200% zoom |
+| `admin/`    | 66             | 142 — Playwright, Chrome, Firefox, WebKit, 200% zoom |
 | `proxy/`    | 8              | Tried live after every release                       |
-| `supabase/` | —              | 14 — the private space's function on a real Postgres |
+| `supabase/` | —              | 15 — the private space and loans on a real Postgres  |
 
-[GitHub runs these checks](.github/workflows/checks.yml) on every push and every Monday, when dependency updates are
-proposed too. In the two web projects `npm run ci` runs everything, build and budgets included, and `npm run dev` **does not start** if a
+[GitHub runs these checks](.github/workflows) on every push, only for the folders it touches, and all of them every
+Monday, when dependency updates are proposed too. In the two web projects `npm run ci` runs everything, build and budgets included, and `npm run dev` **does not start** if a
 check fails.
 
 ## Security
@@ -179,7 +179,7 @@ check fails.
 | Malicious data                   | The same valibot schema in the browser and on the server; unknown URL values ignored           |
 | Huge requests                    | Limits on addresses and bodies; on the proxy, a limit per phone                                |
 | Access to the back office        | Email and password, or a passkey; only an administrator creates accounts; RLS on every table   |
-| Back office data in caches       | `no-store`, `noindex`, `no-referrer`                                                           |
+| Back office data in caches       | `no-store`, `noindex`, `Referrer-Policy: same-origin`                                          |
 | Keys stolen from the app         | There are none; each phone has a revocable token, stored only as SHA-256                       |
 | Theft of a private account       | Passkeys only, bound to the site and the app's signature; only the token's fingerprint is kept |
 | Tampered or vulnerable libraries | Pinned versions, no unused dependencies, Gradle verified by checksum                           |

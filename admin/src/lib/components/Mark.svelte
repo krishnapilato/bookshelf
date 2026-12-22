@@ -15,10 +15,10 @@
 	}
 
 	.ink {
-		fill: #201e1d;
+		fill: light-dark(#201e1d, #efe8d8);
 	}
 
 	.bookmark {
-		fill: #a85334;
+		fill: light-dark(#a85334, #d98a6a);
 	}
 </style>

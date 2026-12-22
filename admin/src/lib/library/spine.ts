@@ -12,7 +12,7 @@ interface Spine {
 }
 
 /** Le dieci tele, nell'ordine del sito: [tela, filetto]. */
-const CLOTHS = [
+export const CLOTHS = [
 	['#1e3a5f', '#c9a55a'],
 	['#1f4d3a', '#c9a55a'],
 	['#5e1f2b', '#c9a55a'],

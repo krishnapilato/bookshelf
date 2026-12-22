@@ -15,7 +15,7 @@
 	border: 0;
 	border-radius: var(--md-shape-full);
 	font-size: 14px;
-	font-weight: 600;
+	font-weight: 500;
 	line-height: 20px;
 	letter-spacing: 0.01em;
 	white-space: nowrap;
@@ -23,6 +23,7 @@
 	cursor: pointer;
 	transition:
 		border-radius var(--md-duration-spatial) var(--md-spring-spatial),
+		scale var(--md-duration-spatial) var(--md-spring-touch),
 		box-shadow var(--md-duration-effects) var(--md-ease-effects);
 }
 
@@ -102,6 +103,7 @@
 	background: transparent;
 	cursor: pointer;
 	text-decoration: none;
+	transition: scale var(--md-duration-spatial) var(--md-spring-touch);
 }
 
 .icon-btn::before {
@@ -128,28 +130,75 @@
 	flex: none;
 }
 
-/* Chip di filtro: selezionato diventa tonale con il segno di spunta, come in Compose. */
+/* Una voce per riga, tutte uguali: il segno, il nome e, se c'è, la scelta a destra. */
+.line {
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 48px;
+	padding: 0 16px;
+	border: 0;
+	border-radius: var(--md-shape-s);
+	font-size: 14px;
+	text-align: left;
+	background: none;
+}
+
+button.line {
+	cursor: pointer;
+	transition:
+		background-color var(--md-duration-effects) var(--md-ease-effects),
+		scale var(--md-duration-spatial) var(--md-spring-touch);
+}
+
+button.line:hover {
+	background: var(--md-surface-container-highest);
+}
+
+button.line:active {
+	scale: 0.98;
+}
+
+button.line:focus-visible {
+	outline-offset: -2px;
+}
+
+.line > svg {
+	width: 20px;
+	height: 20px;
+	color: var(--md-on-surface-variant);
+}
+
+/* Chip dell'app: una pillola tenue; selezionata è blu con il segno di spunta. */
 .chip {
 	position: relative;
 	display: inline-flex;
 	gap: 8px;
 	align-items: center;
-	min-height: 32px;
+	min-height: 40px;
 	padding: 0 16px;
 	overflow: hidden;
 	border: 0;
-	border-radius: var(--md-shape-xs);
+	border-radius: var(--md-shape-full);
 	font-size: 14px;
-	font-weight: 600;
-	color: var(--md-on-surface-variant);
+	font-weight: 500;
+	color: var(--md-on-surface);
 	white-space: nowrap;
-	background: transparent;
+	background: var(--md-surface-container-high);
 	text-decoration: none;
-	box-shadow: inset 0 0 0 1px var(--md-outline-variant);
 	cursor: pointer;
 	transition:
 		background-color var(--md-duration-effects) var(--md-ease-effects),
-		border-radius var(--md-duration-spatial) var(--md-spring-spatial);
+		color var(--md-duration-effects) var(--md-ease-effects),
+		scale var(--md-duration-spatial) var(--md-spring-touch);
+}
+
+.chip:active,
+.icon-btn:active,
+.btn:active {
+	scale: 0.96;
 }
 
 .chip::before {
@@ -168,9 +217,8 @@
 .chip[aria-pressed='true'],
 .chip[aria-current='true'],
 .chip[aria-current='page'] {
-	color: var(--md-on-secondary-container);
-	background: var(--md-secondary-container);
-	box-shadow: none;
+	color: var(--md-on-primary);
+	background: var(--md-primary);
 }
 
 .chip svg {
@@ -178,15 +226,36 @@
 	height: 18px;
 }
 
-/* Campo di testo "outlined": etichetta sopra, bordo che si ispessisce e diventa blu al focus. */
+/* Campo "outlined" dell'app: l'etichetta sta sul bordo, che si ispessisce e diventa blu al focus. */
 .field {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
 	min-width: 0;
 	font-size: 12px;
-	font-weight: 600;
+	font-weight: 400;
 	color: var(--md-on-surface-variant);
+}
+
+/* Il fondo dell'etichetta copre il bordo: è quello della superficie su cui sta il campo. */
+.field .label {
+	position: absolute;
+	top: -8px;
+	left: 12px;
+	z-index: 1;
+	padding: 0 4px;
+	line-height: 16px;
+	background: var(--field-ground, var(--md-surface-container-lowest));
+	transition: color var(--md-duration-state) var(--md-ease-effects);
+}
+
+.field:focus-within .label {
+	color: var(--md-primary);
+}
+
+.field .hint {
+	padding-left: 16px;
 }
 
 .field input,
@@ -194,10 +263,10 @@
 .field textarea {
 	box-sizing: border-box;
 	width: 100%;
-	height: 48px;
-	padding: 0 14px;
+	height: 56px;
+	padding: 0 16px;
 	border: 1px solid var(--md-outline);
-	border-radius: var(--md-shape-xs);
+	border-radius: var(--md-shape-s);
 	font-size: 16px;
 	font-weight: 400;
 	color: var(--md-on-surface);

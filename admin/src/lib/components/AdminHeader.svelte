@@ -1,28 +1,32 @@
 <!--
   Barra in alto come nelle app web di Google: logo e nome a sinistra, cerchio con le iniziali a destra. Il cerchio
-  apre il profilo come il pannello degli account Google: email in cima, iniziali grandi, saluto, poi le azioni.
+  apre il profilo: il saluto, chi è entrato, poi le voci in schede bianche.
 -->
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { fade, fly, scale, slide } from 'svelte/transition';
+	import { fade, scale } from 'svelte/transition';
 	import { applyAction, enhance } from '$app/forms';
 	import { fromAction } from 'svelte/attachments';
 	import { onClickOutside } from 'runed';
 	import Close from '~icons/material-symbols/close-rounded';
 	import Logout from '~icons/material-symbols/logout-rounded';
+	import Passkey from '~icons/material-symbols/passkey-outline-rounded';
 	import Phone from '~icons/material-symbols/phone-android-outline-rounded';
-	import Fingerprint from '~icons/material-symbols/fingerprint-rounded';
 	import { version } from '../../../package.json';
-	import { spatial } from '#lib/motion.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { ms, spatial } from '#lib/motion.ts';
+	import type { Theme } from '#lib/library/preferences.ts';
 	import type { FieldErrors } from '#lib/library/forms.ts';
 	import type { Staff } from '#lib/server/session.ts';
 	import type { Device } from '#lib/server/store.ts';
 	import DevicesDialog from './DevicesDialog.svelte';
 	import Mark from './Mark.svelte';
 	import PasskeyDialog from './PasskeyDialog.svelte';
+	import Settings from './Settings.svelte';
 
 	interface Props {
 		staff: Staff;
+		theme: Theme;
 		devices: Device[];
 		/** Il QR appena creato da "Associa un telefono": tiene aperta la finestra dei telefoni. */
 		pairing: { code: string; name: string } | null;
@@ -31,7 +35,7 @@
 		onpaired: () => void;
 	}
 
-	let { staff, devices, pairing, errors, onpaired }: Props = $props();
+	let { staff, theme, devices, pairing, errors, onpaired }: Props = $props();
 
 	let devicesOpen = $state(false);
 	/** Uscita in corso: la pagina sfuma sotto la striscia di avanzamento, poi compare l'accesso. */
@@ -76,8 +80,8 @@
 
 <header>
 	<div class="brand">
-		<Mark size={26} />
-		<span class="name"><span class="sr-only">Bookshelf, </span>Gestionale</span>
+		<Mark size={20} />
+		<span class="name">Bookshelf<span class="sr-only">, {t('Gestionale')}</span></span>
 	</div>
 
 	<div class="profile" bind:this={box}>
@@ -87,7 +91,7 @@
 			aria-haspopup="true"
 			aria-expanded={open}
 			aria-controls="profilo"
-			aria-label="{staff.initials}, profilo di {staff.name}"
+			aria-label="{staff.initials}, {t('profilo di {name}', { name: staff.name })}"
 			onclick={() => {
 				open = !open;
 			}}
@@ -100,15 +104,17 @@
 				id="profilo"
 				class="account"
 				role="dialog"
-				aria-label="Profilo di {staff.name}"
-				transition:scale={{ start: 0.9, duration: 500, easing: spatial }}
+				aria-label={t('Profilo di {name}', { name: staff.name })}
+				transition:scale={{ start: 0.9, duration: ms(500), easing: spatial }}
 			>
-				<div class="top">
-					<span class="email">{staff.email ?? 'Prova locale, senza accesso'}</span>
+				<div class="who">
+					<span class="avatar big" aria-hidden="true">{staff.initials}</span>
+					<p class="hello">{t('Ciao, {name}!', { name: firstName })}</p>
+					<p class="email">{staff.email ?? t('Prova locale, senza accesso')}</p>
 					<button
 						type="button"
 						class="icon-btn close"
-						aria-label="Chiudi"
+						aria-label={t('Chiudi')}
 						onclick={() => {
 							open = false;
 						}}
@@ -116,91 +122,74 @@
 						<Close aria-hidden="true" />
 					</button>
 				</div>
-				<span class="big-avatar" aria-hidden="true">{staff.initials}</span>
-				<p class="hello">Ciao, {firstName}!</p>
-				{#if staff.signedIn}
+
+				<div class="card"><Settings {theme} /></div>
+				<div class="card">
+					{#if staff.signedIn}
+						<button
+							type="button"
+							class="line"
+							onclick={() => {
+								open = false;
+								passkeysOpen = true;
+							}}
+						>
+							<Passkey aria-hidden="true" />{t('Gestisci le passkey')}
+						</button>
+					{/if}
 					<button
 						type="button"
-						class="manage"
+						class="line"
 						onclick={() => {
 							open = false;
-							passkeysOpen = true;
+							devicesOpen = true;
 						}}
 					>
-						<Fingerprint aria-hidden="true" />
-						Gestisci le passkey
+						<Phone aria-hidden="true" />{t('Telefoni')}
 					</button>
-				{/if}
+				</div>
 
-				<!--
-					"Esci" chiede conferma senza aprire nulla di nuovo: sopra scende la domanda, e le due metà della pillola
-					restano dove sono ma cambiano, "Telefoni" in "Annulla" ed "Esci" nell'uscita vera.
-				-->
-				<div
-					class="exit-area"
-					role={leaving ? 'group' : undefined}
-					aria-labelledby={leaving ? 'esci-domanda' : undefined}
-				>
+				<!-- "Esci" chiede conferma lì dov'è, senza aprire nulla di nuovo. -->
+				<div class="card">
 					{#if leaving}
-						<div class="question" transition:slide={{ duration: 350, easing: spatial }}>
-							<p id="esci-domanda"><strong>Vuoi uscire dal gestionale?</strong></p>
-							<p class="hint">
-								{staff.signedIn
-									? 'Per rientrare ti serviranno email e password, o la passkey.'
-									: 'Nella prova locale non sei entrato: non c’è da dove uscire.'}
-							</p>
-						</div>
-					{/if}
-					<form
-						method="POST"
-						action="/accesso?/esci"
-						class="split"
-						{@attach fromAction(enhance, () => () => {
-							open = false;
-							signingOut = true;
-							return async ({ result }) => {
-								const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-								await new Promise((done) => setTimeout(done, reduced ? 0 : 450));
-								await applyAction(result);
-							};
-						})}
-					>
-						<button
-							bind:this={stay}
-							type="button"
-							class="half"
-							onclick={() => {
-								if (leaving) {
-									leaving = false;
-									return;
-								}
+						<form
+							method="POST"
+							action="/accesso?/esci"
+							class="line question"
+							role="group"
+							aria-labelledby="esci-domanda"
+							{@attach fromAction(enhance, () => () => {
 								open = false;
-								devicesOpen = true;
-							}}
+								signingOut = true;
+								return async ({ result }) => {
+									await new Promise((done) => setTimeout(done, ms(450)));
+									await applyAction(result);
+								};
+							})}
 						>
-							{#key leaving}
-								<span class="label" in:fly={{ y: 8, duration: 350, easing: spatial }}>
-									{#if leaving}Annulla{:else}<Phone aria-hidden="true" />Telefoni{/if}
-								</span>
-							{/key}
+							<Logout aria-hidden="true" />
+							<span id="esci-domanda" class="pop">{t('Vuoi uscire?')}</span>
+							<div class="answers pop">
+								<button
+									bind:this={stay}
+									type="button"
+									class="btn text"
+									onclick={(event) => {
+										// Il pulsante sparisce con la domanda: non deve sembrare un clic fuori dal pannello.
+										event.stopPropagation();
+										leaving = false;
+									}}
+								>
+									{t('Annulla')}
+								</button>
+								<button type="submit" class="btn exit" disabled={!staff.signedIn}>{t('Esci')}</button>
+							</div>
+						</form>
+					{:else}
+						<button type="button" class="line" onclick={() => void askToLeave()}>
+							<Logout aria-hidden="true" />{t('Esci')}
 						</button>
-						<button
-							type={leaving ? 'submit' : 'button'}
-							class={['half end', { exit: leaving }]}
-							disabled={leaving && !staff.signedIn}
-							onclick={(event) => {
-								if (leaving) return;
-								event.preventDefault();
-								void askToLeave();
-							}}
-						>
-							{#key leaving}
-								<span class="label" in:fly={{ y: 8, duration: 350, easing: spatial }}>
-									<Logout aria-hidden="true" />Esci
-								</span>
-							{/key}
-						</button>
-					</form>
+					{/if}
 				</div>
 
 				<!-- Chi l'ha fatto e la versione: prima in fondo alla pagina, ora qui dove si cerca chi sei. -->
@@ -220,8 +209,8 @@
 </header>
 
 {#if signingOut}
-	<div class="signing-out" transition:fade={{ duration: 400 }}>
-		<span class="linear-progress" role="progressbar" aria-label="Uscita in corso"></span>
+	<div class="signing-out" transition:fade={{ duration: ms(400) }}>
+		<span class="linear-progress" role="progressbar" aria-label={t('Uscita in corso')}></span>
 	</div>
 {/if}
 
@@ -259,19 +248,20 @@
 		justify-content: space-between;
 		gap: 16px;
 		min-height: 64px;
-		padding: 0 16px 0 24px;
+		padding: 0 24px;
 	}
 
 	.brand {
 		display: flex;
-		gap: 12px;
+		gap: 10px;
 		align-items: center;
 	}
 
-	.name {
-		font-size: 22px;
-		font-weight: 400;
-		line-height: 28px;
+	.brand .name {
+		font-size: 18px;
+		font-stretch: 112%;
+		font-weight: 500;
+		line-height: 24px;
 		color: var(--md-on-surface-variant);
 	}
 
@@ -295,6 +285,14 @@
 		transition: box-shadow var(--md-duration-effects) var(--md-ease-effects);
 	}
 
+	.avatar.big {
+		width: 56px;
+		height: 56px;
+		margin: 0 auto 8px;
+		font-size: 22px;
+		cursor: default;
+	}
+
 	button.avatar:hover,
 	button.avatar[aria-expanded='true'] {
 		box-shadow: 0 0 0 4px var(--md-surface-container-highest);
@@ -306,197 +304,96 @@
 		top: calc(100% + 8px);
 		right: -8px;
 		z-index: 30;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
 		box-sizing: border-box;
-		width: min(410px, calc(100vw - 16px));
-		padding: 12px 16px 16px;
-		border-radius: var(--md-shape-l);
+		width: min(360px, calc(100vw - 16px));
+		max-height: calc(100dvh - 72px);
+		padding: 12px;
+		overflow-y: auto;
+		border-radius: 28px;
 		color: var(--md-on-surface);
 		background: var(--md-surface-container-high);
 		box-shadow: var(--md-elevation-3);
 		transform-origin: top right;
 	}
 
-	.top {
+	.who {
 		position: relative;
-		display: grid;
-		place-items: center;
-		align-self: stretch;
-		min-height: 40px;
+		padding: 8px 44px 16px;
+		text-align: center;
 	}
 
-	.email {
-		max-width: calc(100% - 96px);
+	.who p {
+		margin: 0;
 		overflow: hidden;
-		font-size: 14px;
-		font-weight: 500;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	.who .hello {
+		font-size: 22px;
+		line-height: 28px;
+	}
+
+	.who .email {
+		font-size: 13px;
+		line-height: 18px;
+		color: var(--md-on-surface-variant);
 	}
 
 	.close {
 		position: absolute;
 		top: 0;
-		right: -4px;
+		right: 0;
 	}
 
-	.big-avatar {
+	/* Le schede di Google: righe bianche quasi unite, tonde solo agli estremi. */
+	.card {
 		display: grid;
-		place-items: center;
-		width: 80px;
-		height: 80px;
-		margin-top: 16px;
-		border-radius: 50%;
-		font-size: 32px;
-		font-weight: 500;
-		color: var(--md-on-primary);
-		background: var(--md-primary);
+		gap: 2px;
+		margin-bottom: 8px;
 	}
 
-	.hello {
-		margin: 12px 0 0;
-		font-size: 22px;
-		font-weight: 400;
-		line-height: 28px;
-	}
-
-	.manage {
-		position: relative;
-		display: inline-flex;
-		gap: 8px;
-		align-items: center;
-		min-height: 40px;
-		margin-top: 16px;
-		padding: 0 24px;
-		overflow: hidden;
-		border: 1px solid var(--md-outline);
-		border-radius: var(--md-shape-full);
-		font-size: 14px;
-		font-weight: 500;
-		color: var(--md-primary);
-		background: transparent;
-		cursor: pointer;
-	}
-
-	/* Due metà di una stessa pillola, come "Aggiungi account | Esci" negli account Google. */
-	.split {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 3px;
-		align-self: stretch;
-	}
-
-	.half {
-		position: relative;
-		display: flex;
-		gap: 12px;
-		align-items: center;
-		justify-content: center;
-		min-height: 56px;
-		padding: 0 16px;
-		overflow: hidden;
-		border: 0;
-		font-size: 14px;
-		font-weight: 500;
-		color: var(--md-on-surface);
+	.card :global(.line) {
 		background: var(--md-surface-container-lowest);
-		cursor: pointer;
-		transition:
-			background-color var(--md-duration-effects) var(--md-ease-effects),
-			color var(--md-duration-effects) var(--md-ease-effects);
+		border-radius: 4px;
 	}
 
-	.half:first-child {
-		border-radius: var(--md-shape-l) 4px 4px var(--md-shape-l);
+	.card :global(.line:first-child) {
+		border-top-left-radius: 20px;
+		border-top-right-radius: 20px;
 	}
 
-	.half.end {
-		border-radius: 4px var(--md-shape-l) var(--md-shape-l) 4px;
+	.card :global(.line:last-child) {
+		border-bottom-right-radius: 20px;
+		border-bottom-left-radius: 20px;
 	}
 
-	.manage::before,
-	.half::before {
-		position: absolute;
-		inset: 0;
-		content: '';
-		background: currentcolor;
-		opacity: 0;
-		transition: opacity var(--md-duration-state) var(--md-ease-effects);
+	.card :global(.pick) {
+		margin: 0 -8px 0 auto;
 	}
 
-	.manage:hover::before,
-	.half:hover:not(:disabled)::before {
-		opacity: 0.08;
-	}
-
-	.manage :global(svg),
-	.half :global(svg) {
-		flex: none;
-		width: 20px;
-		height: 20px;
-	}
-
-	.half :global(svg) {
-		color: var(--md-on-surface-variant);
-	}
-
-	.manage:focus-visible,
-	.half:focus-visible,
-	.close:focus-visible {
-		outline: 2px solid var(--md-primary);
-		outline-offset: 2px;
-	}
-
-	.exit-area {
+	/* La domanda sta nella riga stessa, senza cambiarne l'altezza. */
+	.answers {
 		display: flex;
-		flex-direction: column;
-		align-self: stretch;
-		margin-top: 20px;
+		gap: 4px;
+		margin: 0 -8px 0 auto;
 	}
 
-	.question {
-		padding: 0 8px 12px;
-		text-align: center;
+	.answers .btn {
+		min-height: 32px;
+		padding: 0 12px;
 	}
 
-	.question p {
-		margin: 0;
-		font-size: 14px;
-	}
-
-	.question .hint {
-		margin-top: 2px;
-		color: var(--md-on-surface-variant);
-	}
-
-	/* Il clic arriva sempre al pulsante: l'etichetta cambia sotto il dito e non deve sembrare un clic fuori. */
-	.label {
-		display: inline-flex;
-		gap: 12px;
-		align-items: center;
-		pointer-events: none;
-	}
-
-	/* L'uscita vera: la metà destra si scalda nel rosso tenue dell'elimina dell'app. */
-	.half.exit {
+	/* L'uscita vera: il rosso tenue dell'elimina dell'app. */
+	.btn.exit {
 		color: var(--md-on-error-container);
 		background: var(--md-error-container);
 	}
 
-	.half.exit :global(svg) {
-		color: inherit;
-	}
-
-	.half:disabled {
-		opacity: 0.6;
-		cursor: default;
-	}
-
 	.foot {
-		margin: 16px 0 0;
+		margin: 12px 0 4px;
 		font-size: 12px;
+		text-align: center;
 		line-height: 16px;
 		color: var(--md-on-surface-variant);
 	}

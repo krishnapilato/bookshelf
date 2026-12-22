@@ -1,6 +1,6 @@
 /** Cosa accettano i moduli del gestionale. Le stesse regole valgono nel browser e sul server. */
 import * as v from 'valibot';
-import { bookId, FAMILY_NAMES } from './types.ts';
+import { bookId, FAMILY_NAMES, LOAN_DAYS, MAX_LOAN_DAYS } from './types.ts';
 
 /** I filtri dei campi: mentre si scrive (o si incolla), quello che non ci va non entra proprio. */
 const withoutPrefix = (text: string) => text.trim().replace(/^(?:\+|00)39/, '');
@@ -95,10 +95,21 @@ const phoneNumber = v.pipe(
 	v.regex(/^\d{9,10}$/, 'Un numero di 9 o 10 cifre.')
 );
 
-/** A chi si dà il libro: bastano nome e telefono. */
-export const lendForm = v.object({ id: bookId, name: personName, phone: phoneNumber });
+/** Una pagina aperta da prima non manda i giorni: valgono quelli proposti. */
+const loanDays = v.pipe(
+	v.optional(v.string(), String(LOAN_DAYS)),
+	v.trim(),
+	v.regex(/^\d{1,3}$/, 'Scrivi quanti giorni.'),
+	v.transform(Number),
+	v.minValue(1, 'Almeno un giorno.'),
+	v.maxValue(MAX_LOAN_DAYS, 'Al massimo un anno.')
+);
+
+/** A chi si dà il libro e per quanto: bastano nome e telefono. */
+export const lendForm = v.object({ id: bookId, name: personName, phone: phoneNumber, days: loanDays });
 
 export const loanForm = v.object({ loan: v.pipe(v.string(), v.regex(/^\d{1,18}$/)) });
+export const renewForm = v.object({ ...loanForm.entries, days: loanDays });
 
 /** Il nome che il personale dà a un telefono da associare, per riconoscerlo nell'elenco. */
 export const deviceForm = v.object({

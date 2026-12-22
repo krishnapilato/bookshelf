@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { defaultCriteria, type Criteria } from '#lib/library/criteria.ts';
-import { addDays } from '#lib/library/format.ts';
+import { defaultCriteria, PAGE_SIZE, type Criteria } from '#lib/library/criteria.ts';
+import { addDays, surnameLetter } from '#lib/library/format.ts';
 import { findEntry, searchCatalog, summary } from './library.ts';
 import { memoryStore } from './memory-store.ts';
 
 const TODAY = '2026-11-24';
 const store = memoryStore();
-const search = async (changes: Partial<Criteria>) =>
-	searchCatalog(await store.snapshot(), { ...defaultCriteria(), ...changes }, TODAY);
+const search = async (changes: Partial<Criteria>, from = 0) =>
+	searchCatalog(await store.snapshot(), { ...defaultCriteria(), ...changes }, TODAY, from);
 const counts = async () => summary(await store.snapshot(), TODAY);
 const entryOf = async (bookId: string) => findEntry(await store.snapshot(), bookId, TODAY);
 const firstAvailable = async () => {
@@ -17,19 +17,26 @@ const firstAvailable = async () => {
 };
 
 describe('searchCatalog', () => {
-	it('pages through every result exactly once', async () => {
-		const { total, pages } = await search({ status: 'loan' });
-		const seen = new Set<string>();
-		for (let page = 1; page <= pages; page++) {
-			for (const { book } of (await search({ status: 'loan', page })).entries) seen.add(book.id);
+	it('scrolls through every result exactly once, and stops at the end', async () => {
+		const { total } = await search({ status: 'loan' });
+		const seen: string[] = [];
+		for (let from = 0; from < total; from += PAGE_SIZE) {
+			for (const { book } of (await search({ status: 'loan' }, from)).entries) seen.push(book.id);
 		}
-		expect(seen.size).toBe(total);
+		expect(seen).toHaveLength(total);
+		expect(new Set(seen).size).toBe(total);
+		expect((await search({ status: 'loan' }, total)).entries).toStrictEqual([]);
 	});
 
-	it('clamps a page past the end to the last one', async () => {
-		const result = await search({ status: 'late', page: 9_999 });
-		expect(result.page).toBe(result.pages);
-		expect(result.entries.length).toBeGreaterThan(0);
+	it('knows where each letter starts, so the list can jump there without loading the rest', async () => {
+		const { letters } = await search({});
+		expect(letters[0]?.at).toBe(0);
+		for (const { letter, at } of letters) {
+			const [entry] = (await search({}, at)).entries;
+			expect(surnameLetter(entry?.book.author ?? '')).toBe(letter);
+		}
+		// I ritardi sono in ordine di data: le lettere non direbbero nulla.
+		expect((await search({ status: 'late' })).letters).toStrictEqual([]);
 	});
 
 	it('lists the oldest overdue loans first', async () => {
@@ -47,12 +54,11 @@ describe('searchCatalog', () => {
 		expect(entries).toStrictEqual([]);
 	});
 
-	it('pages the open group on its own and sorts it like the matching filter', async () => {
-		const open = await search({ group: 'status', section: 'ritardo', page: 2 });
-		const filter = await search({ status: 'late', page: 2 });
+	it('scrolls the open group on its own and sorts it like the matching filter', async () => {
+		const open = await search({ group: 'status', section: 'prestito' }, PAGE_SIZE);
+		const filter = await search({ status: 'loan' }, PAGE_SIZE);
+		expect(open.entries.length).toBeGreaterThan(0);
 		expect(open.entries.map((e) => e.book.id)).toStrictEqual(filter.entries.map((e) => e.book.id));
-		expect(open.pages).toBe(filter.pages);
-		expect(open.page).toBe(2);
 	});
 
 	it('drops empty groups and keeps filters inside the groups', async () => {
@@ -93,41 +99,45 @@ describe('circulation', () => {
 		expect(saved?.book).toMatchObject({ id: book.id, genres: ['Gialli'], copies: 3 });
 	});
 
-	it('lends a free copy for 30 days, to one person per copy', async () => {
+	it('lends a free copy for the days asked, to one person per copy', async () => {
 		const book = await firstAvailable();
 		const before = (await counts()).onLoan;
-		expect(await store.lend(book.id, 'Maria Rossi', '333 123 4567', TODAY)).toBe('ok');
-		expect(await store.lend(book.id, 'Rita Galli', '02 8765 4321', TODAY)).toBe('taken');
-		expect(await store.lend('non-esiste', 'Rita Galli', '02 8765 4321', TODAY)).toBe('missing');
+		expect(await store.lend(book.id, 'Maria Rossi', '333 123 4567', 12, TODAY)).toBe('ok');
+		expect(await store.lend(book.id, 'Rita Galli', '02 8765 4321', 30, TODAY)).toBe('taken');
+		expect(await store.lend('non-esiste', 'Rita Galli', '02 8765 4321', 30, TODAY)).toBe('missing');
 		expect((await counts()).onLoan).toBe(before + 1);
 		const entry = await entryOf(book.id);
 		expect(entry?.status).toBe('loan');
-		expect(entry?.book.dueBack).toBe(addDays(TODAY, 30));
+		expect(entry?.book.dueBack).toBe(addDays(TODAY, 12));
 	});
 
 	it('keeps a book available until its last copy is out', async () => {
 		const book = await firstAvailable();
 		await store.updateBook({ ...book, genre: 'Gialli', copies: 2 });
-		expect(await store.lend(book.id, 'Maria Rossi', '333 123 4567', TODAY)).toBe('ok');
+		expect(await store.lend(book.id, 'Maria Rossi', '333 123 4567', 30, TODAY)).toBe('ok');
 		expect((await entryOf(book.id))?.status).toBe('available');
-		expect(await store.lend(book.id, 'Rita Galli', '02 8765 4321', TODAY)).toBe('ok');
+		expect(await store.lend(book.id, 'Rita Galli', '02 8765 4321', 30, TODAY)).toBe('ok');
 		expect((await entryOf(book.id))?.status).toBe('loan');
 	});
 
-	it('renews twice at most, and puts the book back on the shelf when it returns', async () => {
+	it('renews for the days asked, as often as needed, and puts the book back on the shelf when it returns', async () => {
 		const book = await firstAvailable();
-		await store.lend(book.id, 'Anna Bianchi', '333 765 4321', TODAY);
+		await store.lend(book.id, 'Anna Bianchi', '333 765 4321', 30, TODAY);
 		const loan = (await entryOf(book.id))?.loans[0]?.loan.id ?? '';
-		expect(await store.renewLoan(loan, TODAY)).toBe('ok');
-		expect(await store.renewLoan(loan, TODAY)).toBe('ok');
-		expect(await store.renewLoan(loan, TODAY)).toBe('too_many_renewals');
-		expect(await store.returnLoan(loan, TODAY)).toBe(true);
+		for (const days of [7, 30, 1]) expect(await store.renewLoan(loan, days, TODAY)).toBe(true);
+		expect((await entryOf(book.id))?.book.dueBack).toBe(addDays(TODAY, 30 + 38));
+		// Già scaduto: i giorni partono da oggi, non dalla vecchia scadenza.
+		const later = addDays(TODAY, 100);
+		expect(await store.renewLoan(loan, 7, later)).toBe(true);
+		expect((await entryOf(book.id))?.book.dueBack).toBe(addDays(later, 7));
+		expect(await store.returnLoan(loan, later)).toBe(true);
+		expect(await store.renewLoan(loan, 7, later)).toBe(false);
 		expect((await entryOf(book.id))?.book.dueBack).toBeNull();
 	});
 
 	it('keeps name and phone of who has a book, and finds it by that name', async () => {
 		const book = await firstAvailable();
-		await store.lend(book.id, 'Sara Vattelapesca', '348 222 3344', TODAY);
+		await store.lend(book.id, 'Sara Vattelapesca', '348 222 3344', 30, TODAY);
 		expect((await entryOf(book.id))?.loans.map((view) => view.reader)).toMatchObject([
 			{ name: 'Sara Vattelapesca', phone: '348 222 3344' }
 		]);
@@ -138,14 +148,14 @@ describe('circulation', () => {
 	it('does not mix up two people who share a phone number', async () => {
 		for (const name of ['Carlo Fumagalli', 'Dora Fumagalli']) {
 			const book = await firstAvailable();
-			await store.lend(book.id, name, '0383 11 22 33', TODAY);
+			await store.lend(book.id, name, '0383 11 22 33', 30, TODAY);
 			expect((await entryOf(book.id))?.loans[0]?.reader?.name).toBe(name);
 		}
 	});
 
 	it('removes a book together with its loans', async () => {
 		const book = await firstAvailable();
-		await store.lend(book.id, 'Elena Sala', '02 7788 9900', TODAY);
+		await store.lend(book.id, 'Elena Sala', '02 7788 9900', 30, TODAY);
 		expect(await store.removeBook(book.id)).toBe(true);
 		const snapshot = await store.snapshot();
 		expect(snapshot.books.some((item) => item.id === book.id)).toBe(false);

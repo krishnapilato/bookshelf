@@ -8,7 +8,9 @@
 	import { enhance } from '$app/forms';
 	import { fromAction } from 'svelte/attachments';
 	import Check from '~icons/material-symbols/check-rounded';
-	import { spatial } from '#lib/motion.ts';
+	import { formatInstant } from '#lib/i18n/translate.ts';
+	import { lang, t, tAny } from '#lib/i18n/index.ts';
+	import { ms, spatial } from '#lib/motion.ts';
 	import { PROXY_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '$app/env/public';
 	import Phone from '~icons/material-symbols/phone-android-outline-rounded';
 	import Add from '~icons/material-symbols/add-rounded';
@@ -32,12 +34,8 @@
 	let adding = $state(false);
 	/** Il telefono di cui si sta chiedendo conferma prima di revocarlo. */
 	let revoking: string | null = $state(null);
-	const when = new Intl.DateTimeFormat('it-IT', {
-		day: 'numeric',
-		month: 'long',
-		hour: '2-digit',
-		minute: '2-digit'
-	});
+	const when = (instant: string) =>
+		formatInstant(lang(), instant, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
 	/** Tutto quello che serve al telefono, nel QR: nessun indirizzo scritto dentro l'app. */
 	const payload = $derived(
@@ -64,27 +62,28 @@
 	);
 </script>
 
-<Dialog title="Telefoni" hint="Registrano i libri con l’app Bookshelf, senza password." {onclose}>
+<Dialog title={t('Telefoni')} hint={t('Registrano i libri con l’app Bookshelf, senza password.')} {onclose}>
 	{#snippet icon()}<Phone />{/snippet}
 	{#snippet children(close: () => void)}
 		{#if pairing && paired}
 			<div class="pairing" role="status">
-				<span class="check" in:scale={{ start: 0.4, duration: 600, easing: spatial }}>
+				<span class="check" in:scale={{ start: 0.4, duration: ms(600), easing: spatial }}>
 					<Check aria-hidden="true" />
 				</span>
-				<p><strong>{paired.name}</strong> è associato.</p>
-				<p class="hint">Da ora registra i libri, che compaiono qui da soli.</p>
-				<button type="button" class="btn filled" onclick={close}>Fatto</button>
+				<p><strong>{paired.name}</strong> {t('è associato.')}</p>
+				<p class="hint">{t('Da ora registra i libri, che compaiono qui da soli.')}</p>
+				<button type="button" class="btn filled" onclick={close}>{t('Fatto')}</button>
 			</div>
 		{:else if pairing}
 			<!-- Con il QR a schermo si fa una cosa sola: inquadrarlo. -->
 			<div class="pairing">
-				<QrCode text={payload} label="Codice per associare {pairing.name}" />
-				<p>Apri l’app Bookshelf su <strong>{pairing.name}</strong> e inquadra questo codice.</p>
-				<p class="hint">Vale 10 minuti e una volta sola.</p>
+				<QrCode text={payload} label={t('Codice per associare {name}', { name: pairing.name })} />
+				<p><strong>{pairing.name}</strong></p>
+				<p>{t('Apri l’app Bookshelf su questo telefono e inquadra il codice.')}</p>
+				<p class="hint">{t('Vale 10 minuti e una volta sola.')}</p>
 				{#if !PROXY_URL}
 					<p class="error">
-						Manca l’indirizzo del proxy (PROXY_URL): il telefono non saprà dove registrare i libri.
+						{t('Manca l’indirizzo del proxy (PROXY_URL): il telefono non saprà dove registrare i libri.')}
 					</p>
 				{/if}
 			</div>
@@ -98,23 +97,27 @@
 								<strong>{device.name}</strong>
 								<span>
 									{device.lastSeenAt
-										? `usato il ${when.format(new Date(device.lastSeenAt))}`
-										: `associato il ${when.format(new Date(device.createdAt))}`}
+										? t('usato il {day}', { day: when(device.lastSeenAt) })
+										: t('associato il {day}', { day: when(device.createdAt) })}
 								</span>
 							</span>
 							{#if revoking === device.id}
 								<form method="POST" action={action('revoca')} {@attach fromAction(enhance)}>
 									<input type="hidden" name="device" value={device.id} />
-									<button type="submit" class="btn filled remove">Revoca</button>
+									<button type="submit" class="btn filled remove">{t('Revoca')}</button>
 								</form>
-								<button type="button" class="btn text" onclick={() => (revoking = null)}>Annulla</button>
+								<button type="button" class="btn text" onclick={() => (revoking = null)}>
+									{t('Annulla')}
+								</button>
 							{:else}
-								<button type="button" class="btn text" onclick={() => (revoking = device.id)}>Revoca</button>
+								<button type="button" class="btn text" onclick={() => (revoking = device.id)}>
+									{t('Revoca')}
+								</button>
 							{/if}
 						</li>
 					{/each}
 				</ul>
-				{#if revoking}<p class="hint">Per usarlo di nuovo andrà associato da capo.</p>{/if}
+				{#if revoking}<p class="hint">{t('Per usarlo di nuovo andrà associato da capo.')}</p>{/if}
 			{/if}
 
 			{#if adding || devices.length === 0 || errors['name']}
@@ -132,28 +135,28 @@
 					})}
 				>
 					<label class="field">
-						Come lo chiami?
+						<span class="label">{t('Come lo chiami?')}</span>
 						<!-- svelte-ignore a11y_autofocus -->
 						<input
 							name="name"
 							maxlength="40"
-							placeholder="Telefono del banco"
+							placeholder={t('Telefono del banco')}
 							required
 							autofocus
 							autocomplete="off"
 							aria-invalid={errors['name'] ? 'true' : undefined}
 						/>
-						{#if errors['name']}<span class="error">{errors['name']}</span>{/if}
+						{#if errors['name']}<span class="error">{tAny(errors['name'])}</span>{/if}
 					</label>
 					<button type="submit" class="btn filled" disabled={busy}>
 						<Add aria-hidden="true" />
-						Associa un telefono
+						{t('Associa un telefono')}
 					</button>
 				</form>
 			{:else}
 				<button type="button" class="btn filled" onclick={() => (adding = true)}>
 					<Add aria-hidden="true" />
-					Associa un telefono
+					{t('Associa un telefono')}
 				</button>
 			{/if}
 		{/if}
@@ -170,6 +173,10 @@
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
+	}
+
+	.add {
+		padding-top: 8px;
 	}
 
 	.pairing {

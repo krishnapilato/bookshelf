@@ -23,9 +23,6 @@ type AddGenreOutcome = 'ok' | 'exists';
 /** Come per l'aggiunta; 'missing': il genere da rinominare non c'è (più). */
 type RenameGenreOutcome = 'ok' | 'exists' | 'missing';
 
-/** Come è andato un rinnovo: se no, perché. */
-export type RenewOutcome = 'ok' | 'too_many_renewals' | 'not_found';
-
 /** Un telefono associato all'app Android. */
 export interface Device {
 	id: string;
@@ -45,13 +42,13 @@ export interface Store {
 	/** Toglie il genere dall'elenco e dai libri: quanti libri ne restano senza, o null se non c'era. */
 	removeGenre(name: string): Promise<number | null>;
 	updateBook(form: BookForm): Promise<boolean>;
-	/** Dà una copia libera a una persona per trenta giorni: bastano nome e telefono. */
-	lend(bookId: string, name: string, phone: string, today: string): Promise<LendOutcome>;
+	/** Dà una copia libera a una persona per quei giorni: bastano nome e telefono. */
+	lend(bookId: string, name: string, phone: string, days: number, today: string): Promise<LendOutcome>;
 	/** Il personale ha sollecitato un prestito in ritardo. */
 	markReminded(loanId: string, today: string): Promise<boolean>;
 	returnLoan(loanId: string, today: string): Promise<boolean>;
-	/** Altri trenta giorni, al massimo due volte. */
-	renewLoan(loanId: string, today: string): Promise<RenewOutcome>;
+	/** Altri giorni, dalla scadenza o da oggi se è già passata. */
+	renewLoan(loanId: string, days: number, today: string): Promise<boolean>;
 	removeBook(id: string): Promise<boolean>;
 	/** I telefoni associati e non revocati, dal più recente. */
 	devices(): Promise<Device[]>;
@@ -59,8 +56,6 @@ export interface Store {
 	pairingCode(name: string): Promise<string>;
 	revokeDevice(id: string): Promise<boolean>;
 }
-
-export const LOAN_DAYS = 30;
 
 /** «Mario Rossi, Anna Bianchi» → ['Mario Rossi', 'Anna Bianchi']. */
 export function splitAuthors(text: string): string[] {

@@ -8,6 +8,7 @@
 	import Chat from '~icons/material-symbols/chat-outline-rounded';
 	import Sms from '~icons/material-symbols/sms-outline-rounded';
 	import Call from '~icons/material-symbols/call-outline-rounded';
+	import { t } from '#lib/i18n/index.ts';
 	import { action } from '#lib/library/action.ts';
 	import { internationalNumber } from '#lib/library/messages.ts';
 
@@ -50,7 +51,7 @@
 		</a>
 		<a class="btn tonal" href={`tel:${internationalNumber(phone)}`} onclick={recordContact}>
 			<Call aria-hidden="true" />
-			Chiama
+			{t('Chiama')}
 		</a>
 	{/if}
 </div>

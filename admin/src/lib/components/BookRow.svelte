@@ -6,6 +6,7 @@
 	import { resolve } from '$app/paths';
 	import Next from '~icons/material-symbols/chevron-right-rounded';
 	import Spine from './Spine.svelte';
+	import { lang, t } from '#lib/i18n/index.ts';
 	import { STATUS_LABEL, statusNote } from '#lib/library/format.ts';
 	import type { Entry } from '#lib/library/types.ts';
 
@@ -20,7 +21,7 @@
 
 	let { entry, today, query, open, onopen }: Props = $props();
 
-	const note = $derived(statusNote(entry, today));
+	const note = $derived(statusNote(entry, today, lang()));
 </script>
 
 <a
@@ -35,25 +36,32 @@
 	<Spine book={entry.book} />
 	<span class="book">
 		<span class="title">{entry.book.title}</span>
-		<span class="byline">{entry.book.author || 'Autore da completare'}</span>
+		<span class="byline">{entry.book.author || t('Autore da completare')}</span>
 	</span>
-	<span class="year">{entry.book.year ?? ''}</span>
-	{#if entry.book.state !== 'completing'}
-		<span class="genre">{entry.book.genres.join(' · ') || '—'}</span>
+	{#if entry.status !== 'available'}
+		<span class="status">
+			{#if note}
+				<!-- Prima chi, in evidenza; sotto, quando. -->
+				<span class={['note', { urgent: note.urgent }]}>
+					{#if note.who}<strong>{note.who}</strong>{/if}
+					<span>{note.when}</span>
+				</span>
+			{/if}
+			<span class="status-pill {entry.status}">{t(STATUS_LABEL[entry.status])}</span>
+		</span>
 	{:else}
-		<!-- Appena registrato dall'app: il proxy completa i dati. -->
-		<span class="state-pill">In arrivo…</span>
+		<!-- Sullo scaffale è la norma: si dice solo a chi ascolta. -->
+		<span class="sr-only">{t('Disponibile')}</span>
 	{/if}
-	<span class="status">
-		<span class="status-pill {entry.status}">{STATUS_LABEL[entry.status]}</span>
-		{#if note}
-			<!-- Prima chi o che cosa, in evidenza; sotto, quando. -->
-			<span class={['note', { urgent: note.urgent }]}>
-				{#if note.who}<strong>{note.who}</strong>{/if}
-				<span>{note.when}</span>
-			</span>
-		{/if}
-	</span>
+	{#if entry.book.state === 'completing'}
+		<!-- Appena registrato dall'app: il proxy completa i dati. -->
+		<span class="meta"><span class="state-pill">{t('In arrivo…')}</span></span>
+	{:else}
+		<span class="meta">
+			<span class="genre">{entry.book.genres.join(' · ')}</span>
+			<span class="year">{entry.book.year ?? ''}</span>
+		</span>
+	{/if}
 	<Next class="next" aria-hidden="true" />
 </a>
 
@@ -61,11 +69,13 @@
 	.row {
 		position: relative;
 		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) 48px 120px 320px 24px;
+		grid-template-columns: auto minmax(0, 1fr) auto 132px 24px;
 		gap: 20px;
 		align-items: center;
 		width: 100%;
-		padding: 10px 16px 10px 20px;
+		height: 100%;
+		min-height: 60px;
+		padding: 0 16px 0 20px;
 		overflow: hidden;
 		border: 0;
 		box-sizing: border-box;
@@ -75,7 +85,12 @@
 		cursor: pointer;
 		transition:
 			box-shadow var(--md-duration-effects) var(--md-ease-effects),
-			border-radius var(--md-duration-spatial) var(--md-spring-spatial);
+			scale var(--md-duration-spatial) var(--md-spring-touch);
+	}
+
+	/* Coperta per metà, di una scheda in pila resta solo il bordo. */
+	.row > :global(*) {
+		opacity: calc(2 - 2 * var(--deep, 0));
 	}
 
 	.row::before {
@@ -95,12 +110,22 @@
 		opacity: 0.04;
 	}
 
+	/* Cede un poco sotto il dito e torna su, come nell'app. */
 	.row:active {
-		border-radius: var(--md-shape-m);
+		scale: 0.98;
 	}
 
 	.row.open {
 		box-shadow: inset 0 0 0 2px var(--md-primary);
+	}
+
+	.row :global(.place) {
+		transition: transform var(--md-duration-spatial) var(--md-spring-spatial);
+	}
+
+	/* Il dorso si sporge dallo scaffale. */
+	.row:hover :global(.place) {
+		transform: translateY(-3px) rotate(-3deg);
 	}
 
 	.book {
@@ -113,10 +138,20 @@
 	.title {
 		overflow: hidden;
 		font-size: 16px;
-		font-weight: 600;
+		font-weight: 500;
 		line-height: 24px;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	/* Genere e anno, uno sotto l'altro: i due dati con cui si riconosce un'edizione. */
+	.meta {
+		display: flex;
+		grid-column: 4;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+		text-align: right;
 	}
 
 	.year {
@@ -134,7 +169,7 @@
 	}
 
 	.state-pill {
-		justify-self: start;
+		align-self: end;
 		padding: 2px 10px;
 		border-radius: var(--md-shape-full);
 		font-size: 12px;
@@ -163,6 +198,8 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
+		max-width: 220px;
+		text-align: right;
 		font-size: 13px;
 		line-height: 18px;
 		color: var(--md-on-surface-variant);
@@ -188,6 +225,7 @@
 	}
 
 	.row :global(.next) {
+		grid-column: 5;
 		width: 24px;
 		height: 24px;
 		color: var(--md-on-surface-variant);
@@ -198,25 +236,26 @@
 		transform: translateX(4px);
 	}
 
-	/* Finestra stretta o zoom al 200%: prima il titolo; l'anno si legge nella scheda, la nota va sotto lo stato. */
+	/* Finestra stretta o zoom al 200%: prima il titolo; quando torna si legge nella scheda. */
 	@media (width <= 900px) {
 		.row {
-			grid-template-columns: auto minmax(0, 1fr) 80px 150px 24px;
+			grid-template-columns: auto minmax(0, 1fr) auto 96px 24px;
 			gap: 12px;
 		}
 
-		.year {
+		.note {
+			display: none;
+		}
+	}
+
+	@media (width <= 560px) {
+		.meta {
 			display: none;
 		}
 
-		.status {
-			flex-direction: column;
-			gap: 2px;
-			align-items: flex-start;
-		}
-
-		.note {
-			max-width: 100%;
+		.row {
+			grid-template-columns: auto minmax(0, 1fr) auto 0 24px;
+			gap: 8px;
 		}
 	}
 </style>

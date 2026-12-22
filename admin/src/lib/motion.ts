@@ -34,9 +34,6 @@ export function effects(t: number): number {
 	return settle(t) / settle(1);
 }
 
-/** Tra un elemento e il successivo di una lista che entra a cascata (Motion.CASCADE_STEP_MS). */
-export const CASCADE_STEP_MS = 70;
-
 interface GrowParams {
 	/** Il rettangolo da cui nasce (e in cui rientra) l'elemento; null se non c'è, per esempio da un link. */
 	from: DOMRect | null;
@@ -52,7 +49,7 @@ export function growFrom(node: Element, { from, duration = 700 }: GrowParams): T
 	const to = node.getBoundingClientRect();
 	if (!from || to.width === 0 || to.height === 0) {
 		return {
-			duration,
+			duration: ms(duration),
 			easing: container,
 			css: (t, u) => `opacity: ${String(t)}; transform: translateY(${String(16 * u)}px)`
 		};
@@ -64,7 +61,7 @@ export function growFrom(node: Element, { from, duration = 700 }: GrowParams): T
 	const left = Math.max(from.left - to.left, 0);
 	const px = (value: number) => `${value.toFixed(1)}px`;
 	return {
-		duration,
+		duration: ms(duration),
 		easing: container,
 		css: (t, u) => {
 			// La molla supera la meta di un soffio: il ritaglio si ferma a zero invece di diventare negativo.
@@ -85,14 +82,14 @@ export function growFrom(node: Element, { from, duration = 700 }: GrowParams): T
 export function morphFrom(node: Element, { from, duration = 650 }: GrowParams): TransitionConfig {
 	const to = node.getBoundingClientRect();
 	if (!from || to.width === 0 || to.height === 0) {
-		return { duration: 300, easing: effects, css: (t) => `opacity: ${String(t)}` };
+		return { duration: ms(300), easing: effects, css: (t) => `opacity: ${String(t)}` };
 	}
 	const dx = from.left - to.left;
 	const dy = from.top - to.top;
 	const sx = from.width / to.width;
 	const sy = from.height / to.height;
 	return {
-		duration,
+		duration: ms(duration),
 		easing: container,
 		css: (t, u) => {
 			const k = Math.min(Math.max(u, 0), 1);
@@ -106,4 +103,37 @@ export function morphFrom(node: Element, { from, duration = 650 }: GrowParams): 
 			);
 		}
 	};
+}
+
+/**
+ * Il riquadro accanto alla scheda se ne va: si stringe e lascia il posto ai campi, che si allargano con lui.
+ * Il suo contenuto tiene la misura di prima, così non va a capo mentre si chiude.
+ */
+export function foldAside(node: HTMLElement): TransitionConfig {
+	const before = node.previousElementSibling;
+	// Su uno schermo stretto sta sotto, non accanto: si chiude in altezza.
+	const below = before !== null && node.getBoundingClientRect().top >= before.getBoundingClientRect().bottom;
+	const width = node.offsetWidth;
+	const height = node.offsetHeight;
+	const inner = node.firstElementChild;
+	if (inner instanceof HTMLElement) inner.style.minWidth = `${String(width)}px`;
+	return {
+		duration: ms(550),
+		easing: effects,
+		css: (t, u) =>
+			`overflow: hidden; opacity: ${String(t)}; min-width: 0; ` +
+			(below
+				? `height: ${String(height * t)}px; margin-top: ${String(-24 * u)}px`
+				: `flex: 0 0 ${String(width * t)}px; margin-left: ${String(-24 * u)}px`)
+	};
+}
+
+/** Chi ha chiesto meno movimento. */
+export function calm(): boolean {
+	return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** Una durata, oppure nulla per chi ha chiesto meno movimento. */
+export function ms(duration: number): number {
+	return calm() ? 0 : duration;
 }

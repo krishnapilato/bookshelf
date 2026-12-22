@@ -6,9 +6,7 @@ const read = (query: string) => readCriteria(new URLSearchParams(query));
 describe('readCriteria', () => {
 	it('reads every filter from Italian parameter names', () => {
 		expect(
-			read(
-				'q=rossi&stato=ritardo&genere=Storia&lettera=C&recenti=1&gruppi=stato&sezione=ritardo&presta=1&pagina=3'
-			)
+			read('q=rossi&stato=ritardo&genere=Storia&lettera=C&recenti=1&gruppi=stato&sezione=ritardo&presta=1')
 		).toStrictEqual({
 			query: 'rossi',
 			status: 'late',
@@ -17,20 +15,17 @@ describe('readCriteria', () => {
 			recent: true,
 			group: 'status',
 			section: 'ritardo',
-			lending: true,
-			page: 3
+			lending: true
 		});
 	});
 
 	it('ignores values the interface could never produce instead of failing', () => {
-		expect(read('stato=late&genere=%3Cb%3E&lettera=c&gruppi=autore&sezione=x&pagina=-4')).toStrictEqual(
+		expect(read('stato=late&genere=%3Cb%3E&lettera=c&gruppi=autore&sezione=x&pagina=4')).toStrictEqual(
 			defaultCriteria()
 		);
-		expect(read('pagina=abc').page).toBe(1);
 		// Una sezione vale solo per il proprio raggruppamento: un genere non apre un gruppo di stato.
 		expect(read('gruppi=stato&sezione=Storia').section).toBeNull();
 		expect(read('sezione=ritardo').section).toBeNull();
-		expect(read('pagina=99999999').page).toBe(10_000);
 	});
 
 	it('caps the search at 80 characters and drops control characters', () => {
@@ -47,8 +42,7 @@ describe('writeCriteria', () => {
 			status: 'loan' as const,
 			group: 'genre' as const,
 			section: 'Cucina',
-			lending: true,
-			page: 2
+			lending: true
 		};
 		expect(readCriteria(writeCriteria(criteria))).toStrictEqual(criteria);
 		expect(writeCriteria(defaultCriteria()).toString()).toBe('');
@@ -57,14 +51,13 @@ describe('writeCriteria', () => {
 });
 
 describe('activeFilters', () => {
-	it('counts filters but not the search text, the grouping or the page', () => {
+	it('counts filters but not the search text or the grouping', () => {
 		expect(
 			activeFilters({
 				...defaultCriteria(),
 				query: 'x',
 				group: 'genre',
-				section: 'Storia',
-				page: 4
+				section: 'Storia'
 			})
 		).toBe(0);
 		expect(activeFilters({ ...defaultCriteria(), status: 'late', letter: 'B', recent: true })).toBe(3);

@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { t, tAny } from '#lib/i18n/index.ts';
 	import Delete from '~icons/material-symbols/delete-outline-rounded';
 
 	interface Props {
@@ -23,10 +24,10 @@
 
 	const usage = $derived(
 		books === 0
-			? 'Nessun libro lo usa.'
+			? t('Nessun libro lo usa.')
 			: books === 1
-				? 'Un libro resterà senza genere.'
-				: `${String(books)} libri resteranno senza genere.`
+				? t('Un libro resterà senza genere.')
+				: t('{n} libri resteranno senza genere.', { n: books })
 	);
 
 	onMount(() => {
@@ -43,10 +44,10 @@
 
 <div class="confirm" role="group" aria-labelledby="{id}-question">
 	<p id="{id}-question">
-		<strong>Togli «{genre}»?</strong>
+		<strong>{t('Togli «{name}»?', { name: genre })}</strong>
 		<span>{usage}</span>
 	</p>
-	{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+	{#if problem}<p class="problem" role="alert">{tAny(problem)}</p>{/if}
 	<div class="actions">
 		<button
 			bind:this={keep}
@@ -57,7 +58,7 @@
 			onclick={oncancel}
 			{onkeydown}
 		>
-			Annulla
+			{t('Annulla')}
 		</button>
 		<button type="button" class="btn text danger" data-item disabled={busy} onclick={onconfirm} {onkeydown}>
 			{#if busy}
@@ -65,7 +66,7 @@
 			{:else}
 				<Delete aria-hidden="true" />
 			{/if}
-			Togli
+			{t('Togli')}
 		</button>
 	</div>
 </div>
@@ -103,7 +104,6 @@
 	}
 
 	.btn:focus-visible {
-		outline: 2px solid var(--md-primary);
 		outline-offset: -2px;
 	}
 </style>

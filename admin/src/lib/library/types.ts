@@ -102,7 +102,7 @@ export const readerSchema = v.object({
 });
 export type Reader = v.InferOutput<typeof readerSchema>;
 
-/** Un prestito: in corso finché `returnedOn` è null. Al massimo due rinnovi. */
+/** Un prestito: in corso finché `returnedOn` è null. */
 export const loanSchema = v.object({
 	id: bookId,
 	bookId,
@@ -110,13 +110,16 @@ export const loanSchema = v.object({
 	startedOn: isoDate,
 	dueOn: isoDate,
 	returnedOn: v.nullable(isoDate),
-	renewals: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(5)),
+	renewals: v.pipe(v.number(), v.integer(), v.minValue(0)),
 	/** L'ultimo sollecito mandato per un ritardo. */
 	remindedOn: v.nullable(isoDate)
 });
 export type Loan = v.InferOutput<typeof loanSchema>;
 
-export const MAX_RENEWALS = 2;
+/** La durata proposta; quella vera la sceglie chi sta al banco. */
+export const LOAN_DAYS = 30;
+/** Oltre un anno è quasi certamente un errore di battitura. */
+export const MAX_LOAN_DAYS = 365;
 
 /** Un prestito come lo mostra il gestionale: con chi ha il libro. */
 export interface LoanView {

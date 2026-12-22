@@ -2,6 +2,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Fingerprint from '~icons/material-symbols/fingerprint-rounded';
+	import { formatInstant } from '#lib/i18n/translate.ts';
+	import { lang, t } from '#lib/i18n/index.ts';
 	import { passkeyMessage } from '#lib/library/passkey.ts';
 	import { browserClient } from '#lib/supabase.ts';
 	import Dialog from './Dialog.svelte';
@@ -21,13 +23,14 @@
 	let failure = $state('');
 	/** La passkey di cui si sta chiedendo conferma prima di toglierla. */
 	let removing: string | null = $state(null);
-	const when = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+	const when = (instant: string) =>
+		formatInstant(lang(), instant, { day: 'numeric', month: 'long', year: 'numeric' });
 
 	/** Anche per avere il client già pronto: al clic il browser vuole la passkey subito, senza attese. */
 	async function load(): Promise<void> {
 		const supabase = await browserClient();
 		const { data, error } = (await supabase?.auth.passkey.list()) ?? { data: [], error: null };
-		if (error) failure = passkeyMessage(error);
+		if (error) failure = passkeyMessage(error, lang());
 		passkeys = data ?? [];
 	}
 
@@ -41,11 +44,11 @@
 			const supabase = await browserClient();
 			if (!supabase) return;
 			const { error } = await supabase.auth.registerPasskey();
-			if (error) failure = passkeyMessage(error);
-			else note = 'Fatto: la prossima volta entri senza password.';
+			if (error) failure = passkeyMessage(error, lang());
+			else note = t('Fatto: la prossima volta entri senza password.');
 			await load();
 		} catch (error) {
-			failure = passkeyMessage(error instanceof Error ? error : { message: 'errore' });
+			failure = passkeyMessage(error instanceof Error ? error : { message: 'errore' }, lang());
 		} finally {
 			busy = false;
 		}
@@ -57,17 +60,21 @@
 		failure = '';
 		const supabase = await browserClient();
 		const { error } = (await supabase?.auth.passkey.delete({ passkeyId: id })) ?? { error: null };
-		if (error) failure = passkeyMessage(error);
+		if (error) failure = passkeyMessage(error, lang());
 		removing = null;
 		await load();
 		busy = false;
 	}
 </script>
 
-<Dialog title="Passkey" hint="Entra con impronta, volto o PIN di questo computer, senza password." {onclose}>
+<Dialog
+	title="Passkey"
+	hint={t('Entra con impronta, volto o PIN di questo computer, senza password.')}
+	{onclose}
+>
 	{#snippet icon()}<Fingerprint />{/snippet}
 	{#if passkeys === null}
-		<span class="loading-indicator small" role="progressbar" aria-label="Carico le passkey"></span>
+		<span class="loading-indicator small" role="progressbar" aria-label={t('Carico le passkey')}></span>
 	{:else if passkeys.length > 0}
 		<ul class="items">
 			{#each passkeys as passkey (passkey.id)}
@@ -77,8 +84,8 @@
 						<strong>{passkey.friendly_name ?? 'Passkey'}</strong>
 						<span>
 							{passkey.last_used_at
-								? `usata il ${when.format(new Date(passkey.last_used_at))}`
-								: `aggiunta il ${when.format(new Date(passkey.created_at))}`}
+								? t('usata il {day}', { day: when(passkey.last_used_at) })
+								: t('aggiunta il {day}', { day: when(passkey.created_at) })}
 						</span>
 					</span>
 					{#if removing === passkey.id}
@@ -88,17 +95,19 @@
 							disabled={busy}
 							onclick={() => void remove(passkey.id)}
 						>
-							Togli
+							{t('Togli')}
 						</button>
-						<button type="button" class="btn text" onclick={() => (removing = null)}>Annulla</button>
+						<button type="button" class="btn text" onclick={() => (removing = null)}>{t('Annulla')}</button>
 					{:else}
-						<button type="button" class="btn text" onclick={() => (removing = passkey.id)}>Togli</button>
+						<button type="button" class="btn text" onclick={() => (removing = passkey.id)}>
+							{t('Togli')}
+						</button>
 					{/if}
 				</li>
 			{/each}
 		</ul>
 	{:else}
-		<p class="empty">Non ne hai ancora nessuna.</p>
+		<p class="empty">{t('Non ne hai ancora nessuna.')}</p>
 	{/if}
 
 	{#if failure}<p class="error" role="alert">{failure}</p>{/if}
@@ -110,7 +119,7 @@
 		{:else}
 			<Fingerprint aria-hidden="true" />
 		{/if}
-		Aggiungi una passkey
+		{t('Aggiungi una passkey')}
 	</button>
 </Dialog>
 

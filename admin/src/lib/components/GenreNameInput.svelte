@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import { t, tAny } from '#lib/i18n/index.ts';
 	import Check from '~icons/material-symbols/check-rounded';
 	import Close from '~icons/material-symbols/close-rounded';
 
@@ -56,7 +57,7 @@
 		data-item
 		maxlength="40"
 		aria-label={label}
-		placeholder={initial || 'Nuovo genere'}
+		placeholder={initial || t('Nuovo genere')}
 		readonly={busy}
 		aria-invalid={problem ? 'true' : undefined}
 		aria-describedby={problem ? `${id}-problem` : undefined}
@@ -65,7 +66,7 @@
 	<button
 		type="button"
 		class="icon-btn"
-		aria-label="Salva"
+		aria-label={t('Salva')}
 		disabled={busy}
 		onclick={() => {
 			onconfirm(draft);
@@ -77,11 +78,11 @@
 			<Check aria-hidden="true" />
 		{/if}
 	</button>
-	<button type="button" class="icon-btn" aria-label="Annulla" disabled={busy} onclick={oncancel}>
+	<button type="button" class="icon-btn" aria-label={t('Annulla')} disabled={busy} onclick={oncancel}>
 		<Close aria-hidden="true" />
 	</button>
 </div>
-{#if problem}<p class="problem" id="{id}-problem" role="alert">{problem}</p>{/if}
+{#if problem}<p class="problem" id="{id}-problem" role="alert">{tAny(problem)}</p>{/if}
 
 <style>
 	.inline {
@@ -101,7 +102,6 @@
 		border: 1px solid var(--md-primary);
 		border-radius: var(--md-shape-s);
 		outline: 1px solid var(--md-primary);
-		font: inherit;
 		font-size: 14px;
 		color: var(--md-on-surface);
 		background: transparent;
@@ -113,7 +113,6 @@
 	}
 
 	.icon-btn:focus-visible {
-		outline: 2px solid var(--md-primary);
 		outline-offset: -2px;
 	}
 

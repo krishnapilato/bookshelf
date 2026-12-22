@@ -47,14 +47,14 @@ describe('notes next to the status', () => {
 			loans: [loan('Maria Rossi', '2026-12-02')],
 			status: 'loan' as const
 		};
-		expect(statusNote(entry, TODAY)).toStrictEqual({
+		expect(statusNote(entry, TODAY, 'it')).toStrictEqual({
 			who: 'Maria Rossi',
 			when: 'torna il 2 dicembre',
 			urgent: false
 		});
 		const two = { ...entry, loans: [...entry.loans, loan('Luca Neri', '2026-12-09')] };
-		expect(statusNote(two, TODAY)?.who).toBe('Maria Rossi e un altro');
-		expect(statusNote({ book: book(), loans: [], status: 'available' }, TODAY)).toBeNull();
+		expect(statusNote(two, TODAY, 'it')?.who).toBe('Maria Rossi e un altro');
+		expect(statusNote({ book: book(), loans: [], status: 'available' }, TODAY, 'it')).toBeNull();
 	});
 
 	it('marks a late book as urgent', () => {
@@ -63,11 +63,12 @@ describe('notes next to the status', () => {
 			loans: [loan('Maria Rossi', '2026-11-20')],
 			status: 'late' as const
 		};
-		expect(statusNote(entry, TODAY)).toStrictEqual({
+		expect(statusNote(entry, TODAY, 'it')).toStrictEqual({
 			who: 'Maria Rossi',
 			when: 'doveva tornare il 20 novembre',
 			urgent: true
 		});
+		expect(statusNote(entry, TODAY, 'en')?.when).toBe('was due back on 20 November');
 	});
 
 	it('shelves by surname, ignoring accents', () => {

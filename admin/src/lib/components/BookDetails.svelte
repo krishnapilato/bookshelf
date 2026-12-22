@@ -2,6 +2,7 @@
 <script lang="ts">
 	import type { FieldErrors } from '#lib/library/forms.ts';
 	import type { Entry, GenreList } from '#lib/library/types.ts';
+	import { foldAside } from '#lib/motion.ts';
 	import BookEditor from './BookEditor.svelte';
 	import LendPanel from './LendPanel.svelte';
 	import LoansPanel from './LoansPanel.svelte';
@@ -36,6 +37,7 @@
 	{#if asking}
 		<LendPanel
 			bookId={entry.book.id}
+			{today}
 			errors={errorsFor(entry.book.id, ['presta'])}
 			onlent={() => {
 				lent = true;
@@ -44,12 +46,16 @@
 		/>
 	{:else if entry.loans.length > 0}
 		<!-- Anche da "Nuovo prestito": appena dato, si vede chi lo ha e fino a quando. -->
-		<div class={lending ? 'contents' : 'sheet-side'}>
+		<div class={lending ? 'contents' : 'sheet-side'} out:foldAside>
 			<LoansPanel
 				book={entry.book}
 				loans={entry.loans}
 				{today}
 				errors={errorsFor('', ['restituito', 'rinnova', 'sollecitato'])}
+				onreturned={() => {
+					// Da "Nuovo prestito" c'è solo questo riquadro: senza, la finestra resterebbe vuota.
+					if (lending && entry.loans.length === 1) onclose();
+				}}
 			/>
 		</div>
 	{/if}

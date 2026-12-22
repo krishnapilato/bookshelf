@@ -10,6 +10,11 @@ export function slot(testInfo: TestInfo): number {
 	return Math.max(PROJECTS.indexOf(testInfo.project.name), 0);
 }
 
+/** Gli autori su cui lavora ogni browser: un pezzo di catalogo che gli altri non toccano. */
+export function shelf(testInfo: TestInfo): string {
+	return ['Albani', 'Bellini', 'Ferri', 'Greco'][slot(testInfo)] ?? 'Albani';
+}
+
 export function rows(page: Page): Locator {
 	return page.getByRole('region', { name: 'Libri' }).locator('[id^="riga-"]');
 }
@@ -19,14 +24,16 @@ export function rows(page: Page): Locator {
  * pulsante principale): contrasto e testo si controllano sulla pagina ferma, non a metà dissolvenza.
  */
 export async function settled(page: Page): Promise<void> {
-	await page.waitForFunction(() =>
-		document.getAnimations().every(
-			(animation) =>
-				animation.playState !== 'running' ||
-				animation.effect?.getTiming().iterations === Infinity ||
-				// I respiri di "Nuovo prestito": un richiamo, non un'entrata da aspettare.
-				(animation as CSSAnimation).animationName === 'breathe'
-		)
+	await page.waitForFunction(
+		() =>
+			document.querySelector('[data-moving]') === null &&
+			document.getAnimations().every(
+				(animation) =>
+					animation.playState !== 'running' ||
+					animation.effect?.getTiming().iterations === Infinity ||
+					// I respiri di "Nuovo prestito": un richiamo, non un'entrata da aspettare.
+					(animation as CSSAnimation).animationName === 'breathe'
+			)
 	);
 }
 
