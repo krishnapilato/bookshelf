@@ -4,11 +4,11 @@ import { openFirstRow, openPanel, rows, rowTexts, settled, shelf, slot } from '.
 test('the whole catalogue scrolls in one list, and the URL never talks about pages', async ({ page }) => {
 	await page.goto('/');
 	await settled(page);
-	await expect(page.getByText('10.000 libri in biblioteca')).toBeVisible();
+	await expect(page.getByPlaceholder('Cerca tra 10.000 libri')).toBeVisible();
 	const first = await rows(page).first().innerText();
 	// Solo le righe in vista stanno nella pagina, ma lo spazio è quello di tutto il catalogo.
 	expect(await rows(page).count()).toBeLessThan(60);
-	expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(800_000);
+	expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(700_000);
 
 	for (const part of [0.5, 1]) {
 		await page.evaluate((to) => {

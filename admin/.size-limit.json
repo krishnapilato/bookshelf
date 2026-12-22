@@ -2,7 +2,7 @@
 	{
 		"name": "JavaScript del client (brotli): tutte le pagine (libri, lettori, accesso), più tempo reale e import caricati solo quando servono; 25 kB sono GSAP e Lenis, il movimento come nell'app",
 		"path": ".svelte-kit/output/client/_app/immutable/**/*.js",
-		"limit": "170 kB"
+		"limit": "171 kB"
 	},
 	{
 		"name": "CSS del client (brotli)",

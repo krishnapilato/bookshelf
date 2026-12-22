@@ -80,17 +80,20 @@ export function deskShortcuts(
 	lang: Lang
 ): readonly {
 	status: 'loan' | 'late';
+	count: string;
 	label: string;
 }[] {
 	return [
 		{
 			status: 'loan',
+			count: formatNumber(lang, onLoan),
 			label: translate(lang, onLoan === 1 ? '{n} libro in prestito' : '{n} libri in prestito', {
 				n: formatNumber(lang, onLoan)
 			})
 		},
 		{
 			status: 'late',
+			count: formatNumber(lang, late),
 			label: translate(lang, late === 1 ? '{n} prestito in ritardo' : '{n} prestiti in ritardo', {
 				n: formatNumber(lang, late)
 			})

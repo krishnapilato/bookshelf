@@ -150,7 +150,7 @@ The reasoning, the context and what was rejected: [twelve decisions](docs/decisi
 | Requirement         | Goal                                                              | Check                                                     |
 | ------------------- | ----------------------------------------------------------------- | --------------------------------------------------------- |
 | **Accessibility**   | WCAG 2.1 AA; everything by keyboard; works without WebGL          | axe on pages and dialogs; spine contrast in the tests     |
-| **Performance**     | Compressed JS ≤ 220 kB (site) and ≤ 170 kB (back office)          | size-limit, in `npm run ci`                               |
+| **Performance**     | Compressed JS ≤ 220 kB (site) and ≤ 171 kB (back office)          | size-limit, in `npm run ci`                               |
 | **Security**        | CSP `default-src 'none'`, CSRF, RLS, input validated twice        | Tests on headers and methods; gosec on the proxy          |
 | **Privacy**         | The site collects nothing: no cookies, no tracking                | The site's security tests; only GET and HEAD are accepted |
 | **Devices**         | Site: phone first. Back office: 13 inches and up, a single screen | Playwright: phones, Chrome, Firefox, WebKit, 200% zoom    |

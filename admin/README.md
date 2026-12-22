@@ -101,7 +101,7 @@ codice.
 | Tipi          | `strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`             |
 | Lint          | ESLint `strictTypeChecked`, Stylelint, Prettier: zero avvisi; complessità ≤ 12 |
 | Codice morto  | knip: zero                                                                     |
-| Peso          | JS ≤ 170 kB, CSS ≤ 11,5 kB (brotli)                                            |
+| Peso          | JS ≤ 171 kB, CSS ≤ 11,5 kB (brotli)                                            |
 | Compatibilità | Chrome, Firefox, Safari, zoom al 200%                                          |
 | Accessibilità | axe WCAG 2.1 AA su elenco, filtri, menu e scheda                               |
 

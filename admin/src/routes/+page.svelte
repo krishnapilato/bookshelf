@@ -21,7 +21,7 @@
 		writeCriteria,
 		type Criteria
 	} from '#lib/library/criteria.ts';
-	import { deskShortcuts, formatDate } from '#lib/library/format.ts';
+	import { formatDate } from '#lib/library/format.ts';
 	import type { FieldErrors } from '#lib/library/forms.ts';
 	import { formatNumber } from '#lib/i18n/translate.ts';
 	import { lang, t, tAny } from '#lib/i18n/index.ts';
@@ -29,6 +29,7 @@
 	import { holdScroll, jumpTo, smoothScroll } from '#lib/scroll.ts';
 	import type { Entry } from '#lib/library/types.ts';
 	import AdminHeader from '#lib/components/AdminHeader.svelte';
+	import DeskShortcuts from '#lib/components/DeskShortcuts.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import FilterPanel from '#lib/components/FilterPanel.svelte';
 	import Spine from '#lib/components/Spine.svelte';
@@ -74,13 +75,10 @@
 	const anyOpen = $derived(opened !== null);
 	const filtered = $derived(data.criteria.query !== '' || activeFilters(data.criteria) > 0);
 	const format = (value: number): string => formatNumber(lang(), value);
+	/** Quanti libri trovati; senza ricerca né filtri il totale sta già nel campo di ricerca. */
 	const countText = $derived(
-		filtered
-			? t(data.total === 1 ? '{n} libro trovato' : '{n} libri trovati', { n: format(data.total) })
-			: t('{n} libri in biblioteca', { n: format(data.summary.total) })
+		filtered ? t(data.total === 1 ? '{n} libro trovato' : '{n} libri trovati', { n: format(data.total) }) : ''
 	);
-
-	const shortcuts = $derived(deskShortcuts(data.summary, lang()));
 
 	// L'elenco di prima si vela, senza sparire, solo se sta per cambiare davvero (non aprendo o chiudendo una scheda).
 	$effect(() => {
@@ -247,7 +245,12 @@
 			{@render header()}
 			<div role="search" class="tools" data-sveltekit-replacestate data-sveltekit-reset="false">
 				<!-- L'azione principale dentro la ricerca, in fondo: si presta partendo da un libro. -->
-				<SearchBar bind:value={search}>
+				<SearchBar
+					bind:value={search}
+					placeholder={t(data.summary.total === 1 ? 'Cerca tra {n} libro' : 'Cerca tra {n} libri', {
+						n: format(data.summary.total)
+					})}
+				>
 					{#snippet action()}
 						<a
 							class="btn filled hero"
@@ -295,20 +298,7 @@
 							show({ ...criteria, query: search.trim() });
 						}}
 					/>
-					{#each shortcuts as shortcut (shortcut.status)}
-						{const active = $derived(wanted.status === shortcut.status)}
-						<!-- Toccata di nuovo, la scorciatoia attiva toglie il suo filtro; ricerca e altri filtri restano. -->
-						<a
-							class="chip"
-							href={resolve(
-								`/?${query(active ? { ...data.criteria, status: 'all' } : { ...defaultCriteria(), status: shortcut.status })}`
-							)}
-							aria-current={active ? 'true' : undefined}
-						>
-							<span class="dot {shortcut.status}" aria-hidden="true"></span>
-							{shortcut.label}
-						</a>
-					{/each}
+					<DeskShortcuts summary={data.summary} criteria={data.criteria} status={wanted.status} />
 				</div>
 
 				{#if lending}
@@ -447,15 +437,20 @@
 		gap: 8px;
 		align-items: center;
 		justify-content: center;
-		margin-top: 16px;
+		margin-top: 12px;
+	}
+
+	.chips :global(.chip) {
+		min-height: 36px;
+		padding: 0 14px;
 	}
 
 	.banner-slot {
 		padding-top: 12px;
 	}
 
-	.bare {
-		padding: 0 11px;
+	.chips .chip.bare {
+		padding: 0 9px;
 	}
 
 	.chip-group {
@@ -470,7 +465,7 @@
 		background: var(--md-outline-variant);
 	}
 
-	/* Quanti libri, in cima all'elenco come nell'app: scorre via con lui. È alto quanto lo spazio della pila
+	/* Quanti libri trovati, in cima all'elenco come nell'app: scorre via con lui. È alto quanto lo spazio della pila
 	   (pile.ts, ROOM_ABOVE), a filo dei titoli: a sinistra sporge la linguetta della lettera. */
 	.count {
 		height: 24px;
@@ -529,6 +524,12 @@
 
 	.count.apart {
 		margin: 0 0 12px 24px;
+	}
+
+	/* Sopra i gruppi non c'è la pila: senza conteggio non serve spazio. */
+	.count.apart:empty {
+		height: 0;
+		margin: 0;
 	}
 
 	.group-count {

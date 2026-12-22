@@ -48,21 +48,6 @@
 	background: var(--md-surface-container-lowest);
 }
 
-/* Il pallino delle scorciatoie del banco. */
-.dot {
-	width: 10px;
-	height: 10px;
-	border-radius: 50%;
-}
-
-.dot.loan {
-	background: var(--md-secondary);
-}
-
-.dot.late {
-	background: var(--md-error);
-}
-
 /* Pillola dello stato con il pallino, come "Da controllare" nell'app. */
 .status-pill {
 	display: inline-flex;

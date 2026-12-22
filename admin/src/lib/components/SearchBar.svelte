@@ -10,10 +10,11 @@
 
 	interface Props {
 		value: string;
+		placeholder: string;
 		action: Snippet;
 	}
 
-	let { value = $bindable(), action }: Props = $props();
+	let { value = $bindable(), placeholder, action }: Props = $props();
 </script>
 
 <div class="search enter">
@@ -24,7 +25,7 @@
 		name="q"
 		bind:value
 		aria-label={t('Cerca per titolo, autore o nome di chi ha il libro')}
-		placeholder={t('Cerca nella biblioteca')}
+		{placeholder}
 		autocomplete="off"
 		spellcheck="false"
 		maxlength="80"
