@@ -7,7 +7,7 @@
 		"test": "node --test \"functions/**/*.test.ts\""
 	},
 	"devDependencies": {
-		"@electric-sql/pglite": "0.6.3",
+		"@electric-sql/pglite": "0.6.4",
 		"@simplewebauthn/server": "14.2.1",
 		"@types/node": "26.6.12",
 		"typescript": "7.1.2"
