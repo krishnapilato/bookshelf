@@ -33,8 +33,8 @@ si inclinano, urti, ricerca dal vivo. Da decidere: se tenerlo a parte, e il nome
   Usura, ombre calibrate, dettagli molto più fini.
 - **Ricerca dal vivo.** Chi visita scrive un titolo, un autore o un ISBN; un proxy nuovo in Go lo cerca insieme su più
   fonti, unisce le risposte e manda i metadati man mano che arrivano (flusso SSE): il primo libro compare subito e si
-  completa sotto gli occhi. Si riparte da `proxy/sources.go` (Open Library e Google Books, 4 secondi al massimo per
-  fonte), senza telefoni, scritture né database di Bookshelf.
+  completa sotto gli occhi. Si riparte da `proxy/sources.go` (OPAC SBN, poi altre cinque fonti, 6 secondi al
+  massimo), senza telefoni, scritture né database di Bookshelf.
 - **Metadati per la fisica.** Pagine, formato, misure e peso quando la fonte li ha; altrimenti stimati, sempre uguali
   per quel libro, e segnati come stimati. Da verificare fonte per fonte: quali campi, condizioni d'uso, limiti di
   richieste, e se le copertine si possono mostrare (altrimenti solo i colori).

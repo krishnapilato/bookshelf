@@ -7,7 +7,7 @@ su Supabase con la chiave segreta, custodita in Secret Manager.
 ```mermaid
 flowchart LR
     app([App Android]) -- "gettone del telefono" --> fn["Proxy Go<br/>Cloud Run functions · Milano"]
-    fn -- "in parallelo" --> src["Open Library · Google Books"]
+    fn -- "SBN, poi le altre" --> src["OPAC SBN · swisscovery · DNB<br/>Libris · Open Library · Google Books"]
     fn -- "chiave segreta" --> db[(Supabase · Francoforte)]
 ```
 
@@ -26,6 +26,35 @@ flowchart LR
 
 Tutte tranne `/v1/pair` vogliono `Authorization: Bearer <gettone>`. Un telefono revocato nel gestionale riceve
 `401` e l'app torna alla schermata di associazione.
+
+## Le fonti
+
+Per un ISBN si va a tappe, e ci si ferma appena si sa tutto: titolo, autore, editore, anno, pagine e argomento.
+
+1. Si chiede a OPAC SBN, prima con le 13 cifre e poi con le 10 stampate sui libri fino al 2006: molti vecchi libri sono
+   a catalogo solo con quelle. Se la scheda è completa, si risponde subito.
+2. Se manca qualcosa, se SBN non conosce il libro o è guasta, si chiede insieme ai cataloghi
+   svizzero, tedesco e svedese.
+3. Se manca ancora qualcosa, si chiede a Open Library e Google Books. Sono ultime perché mescolano le edizioni: per un
+   libro tedesco Open Library può dare editore e anno di quello americano.
+
+Un gruppo che tarda più di un secondo non blocca il successivo. Dopo 4 secondi per fonte (6 in tutto) si risponde con
+quello che c'è. Un libro incompleto resta in cache solo se tutte le fonti hanno risposto.
+
+Il testo di un frontespizio si cerca invece in tutte le fonti insieme.
+
+- **Precedenza fissa, campo per campo:** [OPAC SBN](https://opac.sbn.it), [swisscovery](https://swisscovery.slsp.ch),
+  [Deutsche Nationalbibliothek](https://www.dnb.de), [Libris](https://libris.kb.se), Open Library, Google Books. Ognuna
+  riempie ciò che manca alle precedenti. I cataloghi delle biblioteche si usano solo con l'ISBN, non con il testo del
+  frontespizio.
+- **Libri stranieri:** i cataloghi svizzero, tedesco e svedese sono gratuiti, senza chiave, e parlano tutti MARC 21:
+  li legge un file solo, `marc.go`. Un altro catalogo MARC 21 è una riga in `function.go`.
+- **Genere:** da questi cataloghi si prendono la classe Dewey, uguale in ogni lingua, e i soggetti in inglese.
+- **Ristampe:** per lo stesso ISBN SBN può avere molte schede; si tengono quelle con l'autore più
+  frequente e si prende l'anno mediano, così una scheda catalogata male non vince.
+- **Accordo:** due titoli (o due autori) coincidono se hanno in comune più di metà delle parole del più corto. Se le
+  fonti non sono d'accordo, il libro va controllato.
+- SBN risponde dall'indirizzo della sua app, che non è documentato: può cambiare senza preavviso.
 
 ## Sicurezza
 

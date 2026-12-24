@@ -313,3 +313,19 @@ func TestImportNeedsStaffAndKeepsEveryRow(t *testing.T) {
 		}
 	}
 }
+
+func TestMergeAgreesWhenAnotherSourceAddsTheAuthor(t *testing.T) {
+	const isbn = "9780262033848"
+	nameless := candidate{ISBN: isbn, Title: "Algorithms"}
+	named := candidate{ISBN: isbn, Title: "Algorithms", Authors: []string{"Thomas H. Cormen"}}
+	other := candidate{ISBN: isbn, Title: "Cucina toscana"}
+	if got := merge([]candidate{nameless, named}); !got[0].Agree {
+		t.Error("l'autore è arrivato dalla seconda fonte: non c'è disaccordo")
+	}
+	if got := merge([]candidate{nameless}); got[0].Agree {
+		t.Error("senza autore il libro va controllato")
+	}
+	if got := merge([]candidate{nameless, other, named}); got[0].Agree {
+		t.Error("un titolo diverso resta un disaccordo")
+	}
+}

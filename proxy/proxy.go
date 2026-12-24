@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -21,7 +22,7 @@ import (
 // server tiene insieme database, fonti e limiti. Con un server per test si sostituiscono database e fonti.
 type server struct {
 	DB      database
-	Sources []source
+	Sources [][]source
 	// Quante richieste al minuto per telefono, e quanti tentativi di associazione per indirizzo ogni 10 minuti.
 	PerDevice  *limiter
 	PerStaff   *limiter
@@ -189,20 +190,12 @@ func (s *server) findISBN(ctx context.Context, isbn string) []candidate {
 	if cached {
 		return candidates
 	}
-	found := lookup(ctx, s.Sources, func(src source, ctx context.Context) ([]candidate, error) {
-		return src.ByISBN(ctx, isbn)
-	})
-	// Solo i risultati con questo ISBN: una fonte può rispondere con edizioni vicine.
-	kept := found[:0]
-	for _, c := range found {
-		if c.ISBN == isbn {
-			kept = append(kept, c)
-		}
+	found, settled := lookupISBN(ctx, s.Sources, isbn)
+	// Con una fonte guasta un libro incompleto non si tiene da parte: la prossima volta può andare meglio.
+	if len(found) > 0 && settled {
+		s.DB.StoreLookup(ctx, isbn, found)
 	}
-	if len(kept) > 0 {
-		s.DB.StoreLookup(ctx, isbn, kept)
-	}
-	return kept
+	return found
 }
 
 func (s *server) byISBN(w http.ResponseWriter, r *http.Request) {
@@ -232,9 +225,7 @@ func (s *server) byText(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "bad_text")
 		return
 	}
-	candidates := lookup(r.Context(), s.Sources, func(src source, ctx context.Context) ([]candidate, error) {
-		return src.ByText(ctx, text)
-	})
+	candidates := lookupText(r.Context(), slices.Concat(s.Sources...), text)
 	if len(candidates) > 5 {
 		candidates = candidates[:5]
 	}

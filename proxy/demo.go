@@ -4,6 +4,7 @@ import (
 	"context"
 	"math/rand/v2"
 	"net/http"
+	"slices"
 )
 
 // Parole comuni nei titoli italiani: una a caso, una pagina a caso, e le fonti propongono un libro diverso ogni
@@ -37,7 +38,7 @@ func randomISBN(ctx context.Context, sources []source, pick func(n int) int) str
 }
 
 func (s *server) randomISBN(w http.ResponseWriter, r *http.Request) {
-	sources := append([]source(nil), s.Sources...)
+	sources := slices.Concat(s.Sources...)
 	// Fonti, parola e libro a caso per la prova: nessun segreto dipende da questi numeri.
 	rand.Shuffle(len(sources), func(i, j int) { sources[i], sources[j] = sources[j], sources[i] }) //nolint:gosec // casualità non crittografica, voluta
 	isbn := randomISBN(r.Context(), sources, rand.IntN)

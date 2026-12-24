@@ -30,10 +30,21 @@ func newServer() *server {
 	}
 	return &server{
 		DB: database{Client: client, URL: url, Key: key},
-		Sources: []source{
+		// In ordine di precedenza, un gruppo alla volta.
+		Sources: [][]source{{
+			sbn{Client: client, Base: "https://opac.sbn.it"},
+		}, {
+			// Per i libri stranieri: cataloghi di biblioteche, gratis e senza chiave.
+			marc{Client: client, Label: "swisscovery", Address: "https://swisscovery.slsp.ch/view/sru/41SLSP_NETWORK" +
+				"?version=1.2&operation=searchRetrieve&recordSchema=marcxml&maximumRecords=5&query=alma.isbn="},
+			marc{Client: client, Label: "Deutsche Nationalbibliothek", Address: "https://services.dnb.de/sru/dnb" +
+				"?version=1.1&operation=searchRetrieve&recordSchema=MARC21-xml&maximumRecords=5&query=isbn%3D"},
+			marc{Client: client, Label: "Libris", Address: "https://libris.kb.se/xsearch?format=marcxml&n=5&query=isbn:"},
+		}, {
+			// Per ultime: hanno quasi tutto, ma mescolano le edizioni di un libro.
 			openLibrary{Client: client, Base: "https://openlibrary.org"},
 			googleBooks{Client: client, Base: "https://www.googleapis.com", Key: strings.TrimSpace(os.Getenv("GOOGLE_BOOKS_KEY"))},
-		},
+		}},
 		PerDevice:  newLimiter(60, time.Minute),
 		PerAddress: newLimiter(10, 10*time.Minute),
 		// Un import di diecimila libri sono quattrocento gruppi: abbastanza, senza lasciare porte aperte.

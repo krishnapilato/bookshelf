@@ -150,8 +150,8 @@ access and slower reading.
 **Problem.** An APK can be opened in minutes: any key inside the app has to be considered public.
 
 **Decision.** To register library books, the phone talks only to a Go function on Cloud Run functions (Milan). The function
-searches the sources (Open Library, Google Books), cleans the data and writes to Supabase with the secret key, held in
-Secret Manager.
+searches the sources (OPAC SBN first, then the Swiss, German and Swedish library catalogs, Open Library and Google Books to
+fill the gaps), cleans the data and writes to Supabase with the secret key, held in Secret Manager.
 
 **Why.** Go starts quickly, its standard library covers HTTP, JSON and cryptography (the only external dependency is
 `golang.org/x/text`), and it reads fast. The proxy validates everything again and limits requests per phone.

@@ -35,6 +35,21 @@ func normalizeISBN(raw string) string {
 	return ""
 }
 
+// isbn10 è la forma a dieci cifre di un ISBN-13, quella stampata sui libri fino al 2006, o "" per i 979, che non l'hanno.
+func isbn10(isbn string) string {
+	body, ok := strings.CutPrefix(isbn, "978")
+	if !ok {
+		return ""
+	}
+	body = body[:9]
+	for _, check := range "0123456789X" {
+		if code := body + string(check); isbn10Valid(code) {
+			return code
+		}
+	}
+	return ""
+}
+
 func isbn13Check(first12 string) byte {
 	sum := 0
 	for i := range 12 {
