@@ -18,6 +18,12 @@ object Isbn {
         }
     }
 
+    /** The ten digits printed on a book until 2006, for a valid ISBN-13; null for a 979, which has none. */
+    fun ten(isbn: String): String? {
+        val body = isbn.takeIf { it.startsWith("978") }?.substring(3, 12) ?: return null
+        return "0123456789X".map { body + it }.first(::isValid10)
+    }
+
     private fun isValid10(code: String): Boolean {
         if (!code.take(9).all(Char::isDigit) || !(code.last().isDigit() || code.last() == 'X')) return false
         val sum = code.withIndex().sumOf { (index, char) ->

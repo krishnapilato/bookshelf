@@ -177,6 +177,8 @@ private fun TextStyle.flex(size: Int, line: Int, weight: Int = MEDIUM, width: Fl
     fontWeight = FontWeight(weight),
     fontSize = size.sp,
     lineHeight = line.sp,
+    // Material spaces letters for its own smaller sizes: at these ones the words would come apart.
+    letterSpacing = if (size <= SMALL) 0.1.sp else 0.sp,
 )
 
 private fun TextStyle.display(size: Int, line: Int) =
@@ -184,6 +186,7 @@ private fun TextStyle.display(size: Int, line: Int) =
 
 private const val REGULAR = 400
 private const val MEDIUM = 500
+private const val SMALL = 14
 private const val DISPLAY_WIDTH = 112f
 
 private val BookshelfTypography = Typography(

@@ -128,14 +128,14 @@ volutamente dal terracotta del sito e del gestionale; in comune con loro ha il m
 
 | Ruolo                | Colore    | Uso                                         |
 | -------------------- | --------- | ------------------------------------------- |
-| Colore base          | `#0B57D0` | Pulsanti principali, "Scansiona libro"      |
-| Contenitore primario | `#D3E3FD` | Elementi selezionati, chip attivi           |
-| Sfondo               | `#F8FAFD` | Sfondo leggermente azzurrato                |
-| Superficie           | `#F0F4F9` | Barra di ricerca, schede                    |
-| Testo                | `#1F1F1F` | Quasi nero, mai grigio chiaro               |
-| Successo             | `#146C2E` | Libro registrato                            |
-| Errore               | `#B3261E` | Lettura non riuscita                        |
-| Elimina              | `#D93025` | Il solo pulsante che non si può annullare   |
+| Colore base          | `#325DA8` | Pulsanti principali, "Scansiona libro"      |
+| Contenitore primario | `#D8E2FF` | Elementi selezionati, chip attivi           |
+| Sfondo               | `#F3F3FA` | Sfondo leggermente azzurrato                |
+| Superficie           | `#FFFFFF` | Schede e righe                              |
+| Testo                | `#1A1B20` | Quasi nero, mai grigio chiaro               |
+| Successo             | `#216A4D` | Libro registrato                            |
+| Errore               | `#BA1A1A` | Lettura non riuscita                        |
+| Elimina              | `#BA1A1A` | Il solo pulsante che non si può annullare   |
 
 - **Colori dinamici di Android disattivati**: il pulsante blu è blu su ogni telefono, così si può dire
   "tocca il pulsante blu".
@@ -161,7 +161,7 @@ volutamente dal terracotta del sito e del gestionale; in comune con loro ha il m
 ```mermaid
 flowchart LR
     app([App Android]) -- "ISBN o testo letto<br/>+ permesso del telefono" --> fn["Funzione in Go<br/>valida · limita · ripulisce"]
-    fn -- "in parallelo, chiavi solo qui" --> src["OPAC SBN · Open Library<br/>Google Books · Wikidata"]
+    fn -- "SBN, poi le altre; chiavi solo qui" --> src["OPAC SBN · swisscovery · DNB<br/>Libris · Open Library · Google Books"]
     fn -- "candidati ripuliti" --> app
     app -- "conferma del libro" --> fn
     fn -- "scrive" --> db[(Supabase · Postgres)]
@@ -192,7 +192,7 @@ Due varianti, con la stessa interfaccia:
 | Lettura di codice e frontespizio       | ✅ Vera, sul telefono (ML Kit, modelli da Google Play services)             |
 | Associazione con il QR del gestionale  | ✅ Una volta per telefono; una revoca riporta al QR in pochi secondi        |
 | Catalogo                               | ✅ Supabase, si aggiorna da solo (controllo ogni 3 secondi mentre è aperta) |
-| Ricerca nelle fonti e registrazione    | ✅ Tramite il proxy: Open Library e Google Books                            |
+| Ricerca nelle fonti e registrazione    | ✅ Tramite il proxy: OPAC SBN, poi altre cinque fonti                       |
 | Elimina                                | ✅ Swipe a destra o dalla scheda, con conferma (non si può annullare)       |
 | Inserimento a mano                     | ✅ Titolo e autori, il resto facoltativo; serve anche senza ISBN            |
 | Spazio dei privati                     | ✅ Server a parte, già pubblicato (vedi docs/da-fare.md)                    |

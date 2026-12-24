@@ -237,6 +237,7 @@ internal fun UsernameField(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         },
+        shape = MaterialTheme.shapes.medium,
         modifier = modifier.fillMaxWidth(),
     )
 }
@@ -259,6 +260,7 @@ internal fun EmailField(email: String, onChange: (String) -> Unit, modifier: Mod
             keyboardType = KeyboardType.Email,
             imeAction = ImeAction.Done,
         ),
+        shape = MaterialTheme.shapes.medium,
         modifier = modifier.fillMaxWidth(),
     )
 }

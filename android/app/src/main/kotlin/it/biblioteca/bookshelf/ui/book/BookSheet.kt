@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,8 +29,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -47,6 +48,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -62,8 +64,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -144,7 +144,8 @@ fun BookSheet(
         modifier = modifier,
         sheetState = sheet,
         sheetMaxWidth = SHEET_MAX_WIDTH,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        // The grey of every page, so that the facts are white on it like any other group of rows.
+        containerColor = MaterialTheme.colorScheme.background,
         // Closer than Material's own: right below it there are two buttons with their own room.
         dragHandle = {
             Surface(
@@ -194,8 +195,12 @@ internal fun BookCard(
 }
 
 private val LOADING_HEIGHT = 420.dp
+private val CARD_BUTTON_HEIGHT = 48.dp
 
-/** "Modifica", for one's own books, and "Elimina": side by side, or one above the other with large text. */
+/**
+ * "Modifica", for one's own books, takes the room; "Elimina" only what its name needs, at the edge. One above the
+ * other with large text.
+ */
 @Composable
 private fun BookActions(onEdit: (() -> Unit)?, onDelete: () -> Unit, busy: Boolean, modifier: Modifier = Modifier) {
     val edit = @Composable { place: Modifier ->
@@ -203,7 +208,7 @@ private fun BookActions(onEdit: (() -> Unit)?, onDelete: () -> Unit, busy: Boole
             CardButton(
                 stringResource(R.string.action_edit),
                 R.drawable.ic_edit,
-                ButtonDefaults.filledTonalButtonColors(),
+                with(MaterialTheme.colorScheme) { ButtonDefaults.buttonColors(primaryContainer, onPrimaryContainer) },
                 onEdit,
                 busy,
                 place,
@@ -211,12 +216,14 @@ private fun BookActions(onEdit: (() -> Unit)?, onDelete: () -> Unit, busy: Boole
         }
     }
     val delete = @Composable { place: Modifier ->
-        // A soft red, not the full one: clearly the dangerous button, without being the loudest thing here.
-        val status = LocalStatusColors.current
+        // Red words on the white of the facts: clearly the dangerous one, never the one the eye goes to first.
         CardButton(
             stringResource(R.string.action_delete),
             R.drawable.ic_delete,
-            ButtonDefaults.buttonColors(status.dangerContainer, status.onDangerContainer),
+            ButtonDefaults.buttonColors(
+                MaterialTheme.colorScheme.surfaceContainerLowest,
+                LocalStatusColors.current.danger,
+            ),
             onDelete,
             busy,
             place,
@@ -225,12 +232,12 @@ private fun BookActions(onEdit: (() -> Unit)?, onDelete: () -> Unit, busy: Boole
     if (onEdit != null && LocalDensity.current.fontScale <= MAX_PAIRED_FONT_SCALE) {
         Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             edit(Modifier.weight(1f))
-            delete(Modifier.weight(1f))
+            delete(Modifier)
         }
     } else {
         Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            edit(Modifier)
-            delete(Modifier)
+            edit(Modifier.fillMaxWidth())
+            delete(Modifier.fillMaxWidth())
         }
     }
 }
@@ -250,15 +257,16 @@ private fun CardButton(
 ) {
     Button(
         onClick = onClick,
+        shapes = ButtonDefaults.shapesFor(CARD_BUTTON_HEIGHT),
         enabled = !busy,
         colors = colors,
-        contentPadding = PaddingValues(horizontal = 28.dp),
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        modifier = modifier.heightIn(min = CARD_BUTTON_HEIGHT),
     ) {
         Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
         Text(
             label,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(start = 8.dp),
         )
     }
@@ -272,14 +280,11 @@ private fun CardButton(
 private fun BookDetails(book: Book, onDelete: () -> Unit, busy: Boolean, onEdit: (() -> Unit)?) {
     BoxWithConstraints(Modifier.verticalScroll(rememberScrollState())) {
         val twoColumns = maxWidth >= TWO_COLUMNS_FROM
-        Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
             if (twoColumns) {
                 Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                        BookHeading(book)
-                        BookNumbers(book)
-                    }
-                    BookFactList(book, Modifier.weight(1f))
+                    BookHeading(book, Modifier.weight(1f))
+                    BookFacts(book, Modifier.weight(1f))
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -289,7 +294,7 @@ private fun BookDetails(book: Book, onDelete: () -> Unit, busy: Boolean, onEdit:
             }
             // Someone else's books are only there to be looked at.
             if (book.owner == null) {
-                BookActions(onEdit, onDelete, busy, Modifier.padding(top = 24.dp))
+                BookActions(onEdit, onDelete, busy, Modifier.padding(top = 16.dp))
             } else {
                 Spacer(Modifier.height(16.dp))
             }
@@ -298,24 +303,25 @@ private fun BookDetails(book: Book, onDelete: () -> Unit, busy: Boolean, onEdit:
 }
 
 @Composable
-private fun BookHeading(book: Book) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun BookHeading(book: Book, modifier: Modifier = Modifier) {
+    // In line with the text of the facts below.
+    Column(modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MiniSpine(book.id, book.title)
+            MiniSpine(book.id, book.title, height = 88.dp)
             Column(Modifier.weight(1f)) {
                 OneLine(
                     book.title,
-                    MaterialTheme.typography.titleMedium,
+                    MaterialTheme.typography.headlineSmall,
                     MaterialTheme.colorScheme.onSurface,
                     Modifier.semantics { heading() },
                 )
                 if (book.authors.isNotEmpty()) {
                     OneLine(
                         book.authors.joinToString(", "),
-                        MaterialTheme.typography.bodyMedium,
+                        MaterialTheme.typography.bodyLarge,
                         MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -367,112 +373,72 @@ private val TWO_COLUMNS_FROM = 600.dp
 /** Above this system font size two facts no longer fit side by side. */
 private const val MAX_PAIRED_FONT_SCALE = 1.3f
 
-/** The facts the server fills in; while it is still working they pulse, then appear. Short numbers first. */
+/**
+ * What there is to know about the book, as a group of the settings: white tiles a hair apart, rounded only at its ends.
+ * Those that belong together share a line, and every line is full (one by one with large text). While the server is
+ * still working the missing ones pulse, then appear.
+ */
 @Composable
 fun BookFacts(book: Book, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        BookNumbers(book)
-        BookFactList(book)
-    }
-}
-
-/** Year, pages and copies: three small tiles to take in at a glance. */
-@Composable
-private fun BookNumbers(book: Book, modifier: Modifier = Modifier) {
     val completing = book.status == BookStatus.Completing
-    val numbers = listOf(
-        stringResource(R.string.book_year) to book.year?.toString(),
-        stringResource(R.string.book_pages) to book.pages?.toString(),
-        stringResource(R.string.book_copies) to book.copies.toString(),
+    val lines = listOfNotNull(
+        listOf(
+            stringResource(R.string.grouping_genre) to book.genre,
+            stringResource(R.string.book_publisher) to book.publisher,
+        ),
+        listOf(
+            stringResource(R.string.book_year) to book.year?.toString(),
+            stringResource(R.string.book_pages) to book.pages?.toString(),
+            stringResource(R.string.book_copies) to book.copies.toString(),
+        ),
+        listOf(
+            stringResource(R.string.book_isbn) to (book.isbn ?: stringResource(R.string.book_no_isbn)),
+            stringResource(R.string.book_added_on) to book.addedOn.format(DATE),
+        ),
+        book.owner?.let { listOf(stringResource(R.string.book_owner) to "@$it") },
     )
-    Row(modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        numbers.forEach { (label, value) ->
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.small,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+    val paired = LocalDensity.current.fontScale <= MAX_PAIRED_FONT_SCALE
+    Column(
+        modifier.fillMaxWidth().clip(MaterialTheme.shapes.large),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+    ) {
+        (if (paired) lines else lines.flatten().map { listOf(it) }).forEach { line ->
+            // As tall as its tallest tile, when a long publisher takes two lines.
+            Row(
+                Modifier.height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    // Read together by TalkBack: "1980, Anno".
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp).semantics(mergeDescendants = true) {
-                    },
-                ) {
-                    FactValue(label, value, completing, MaterialTheme.typography.bodyMedium)
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
+                line.forEach { (label, value) ->
+                    Fact(label, value, completing, Modifier.weight(1f).fillMaxHeight())
                 }
             }
         }
     }
 }
 
-/** The rest, one per line: what it is on the left, its value on the right (below it with large text). */
 @Composable
-private fun BookFactList(book: Book, modifier: Modifier = Modifier) {
-    val completing = book.status == BookStatus.Completing
-    val facts = listOfNotNull(
-        stringResource(R.string.grouping_genre) to book.genre,
-        stringResource(R.string.book_publisher) to book.publisher,
-        stringResource(R.string.book_isbn) to (book.isbn ?: stringResource(R.string.book_no_isbn)),
-        stringResource(R.string.book_added_on) to book.addedOn.format(DATE),
-        book.owner?.let { stringResource(R.string.book_owner) to "@$it" },
-    )
-    val sideBySide = LocalDensity.current.fontScale <= MAX_PAIRED_FONT_SCALE
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.medium,
-        modifier = modifier.fillMaxWidth(),
+private fun Fact(label: String, value: String?, completing: Boolean, modifier: Modifier = Modifier) {
+    // Read together by TalkBack: "Editore, Einaudi".
+    Column(
+        modifier
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest, MaterialTheme.shapes.extraSmall)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-            facts.forEachIndexed { index, (label, value) ->
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                FactLine(label, value, completing, sideBySide)
-            }
-        }
-    }
-}
-
-@Composable
-private fun FactLine(label: String, value: String?, completing: Boolean, sideBySide: Boolean) {
-    val name = @Composable {
         Text(
             label,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-    }
-    // Read together by TalkBack: "Editore, Einaudi".
-    val line = Modifier.fillMaxWidth().padding(vertical = 14.dp).semantics(mergeDescendants = true) {}
-    if (sideBySide) {
-        Row(line, horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            name()
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                FactValue(label, value, completing, MaterialTheme.typography.bodyMedium, TextAlign.End)
-            }
-        }
-    } else {
-        Column(line) {
-            name()
-            FactValue(label, value, completing, MaterialTheme.typography.bodyLarge)
-        }
+        FactValue(label, value, completing)
     }
 }
 
 /** A value, its pulsing place while the server completes it, or "N.D." when nobody knows it. */
 @Composable
-private fun FactValue(
-    label: String,
-    value: String?,
-    completing: Boolean,
-    style: TextStyle,
-    align: TextAlign = TextAlign.Start,
-) {
+private fun FactValue(label: String, value: String?, completing: Boolean) {
+    val style = MaterialTheme.typography.labelMedium
     val unknown = stringResource(R.string.book_unknown)
     val unknownSpoken = stringResource(R.string.book_unknown_spoken)
     AnimatedContent(
@@ -490,11 +456,10 @@ private fun FactValue(
                 shown,
                 style = style,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = align,
                 modifier = Modifier.semantics { contentDescription = unknownSpoken },
             )
 
-            else -> Text(shown, style = style.copy(fontWeight = FontWeight.SemiBold), textAlign = align)
+            else -> Text(shown, style = style)
         }
     }
 }

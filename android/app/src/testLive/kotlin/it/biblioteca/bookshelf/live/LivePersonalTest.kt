@@ -65,7 +65,8 @@ class LivePersonalTest {
                 try {
                     server.accept().use { socket ->
                         val lines = socket.getInputStream().bufferedReader()
-                        val request = lines.readLine().orEmpty().substringBeforeLast(' ').substringBefore('?')
+                        val whole = lines.readLine().orEmpty().substringBeforeLast(' ')
+                        val request = whole.substringBefore('?')
                         var length = 0
                         while (true) {
                             val line = lines.readLine().orEmpty()
@@ -77,7 +78,7 @@ class LivePersonalTest {
                         }
                         val sent = String(CharArray(length) { lines.read().toChar() })
                         asked += "$request $sent".trim()
-                        val (status, body) = answers[request] ?: (204 to "")
+                        val (status, body) = answers[whole] ?: answers[request] ?: (204 to "")
                         val bytes = body.toByteArray()
                         val head = "HTTP/1.1 $status X\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n"
                         socket.getOutputStream().write(head.toByteArray() + bytes)
@@ -97,7 +98,7 @@ class LivePersonalTest {
 
     private val address = "http://127.0.0.1:${server.localPort}"
 
-    private fun personal() = LivePersonal(address, passkeys, OpenSources(address, address), stored, {
+    private fun personal() = LivePersonal(address, passkeys, OpenSources(address, address, address), stored, {
         stored = it
     }, scope, Dispatchers.Default)
 
@@ -191,9 +192,48 @@ class LivePersonalTest {
     fun oneSourceIsEnoughAndNoneIsAnError() {
         answers["GET /search.json"] = 500 to ""
         answers["GET /books/v1/volumes"] = 200 to """{"items":[{"volumeInfo":{"title":"Uno"}}]}"""
-        val sources = OpenSources(address, address)
+        val sources = OpenSources(address, address, address)
         assertEquals(listOf("Uno"), soon { sources.byText("uno") }.map { it.title })
         answers["GET /books/v1/volumes"] = 429 to ""
         assertTrue(runCatching { soon { sources.byText("uno") } }.exceptionOrNull() is IOException)
+    }
+
+    @Test
+    fun anOldBookIsAlsoLookedUpByItsTenDigits() {
+        answers["GET /opacmobilegw/search.json"] = 200 to """{"briefRecords":[]}"""
+        answers["GET /opacmobilegw/search.json?isbn=880781028X"] =
+            200 to """{"briefRecords":[{"codiceIdentificativo":"1","isbn":"88-07-81028-X","tipo":"Testo a stampa",
+            "titolo":"Vecchio","autorePrincipale":"Levi, Primo","pubblicazione":"Milano : Feltrinelli, 1988",
+            "descrizioneFisica":"200 p."}]}"""
+        val book = soon { OpenSources(address, address, address).byIsbn("9788807810282") }.single()
+        assertEquals("Vecchio" to "9788807810282", book.title to book.isbn)
+    }
+
+    @Test
+    fun italysCatalogComesFirstAndTheOthersFillItsGaps() {
+        fun card(id: Int, year: Int, author: String = "Levi, Primo <1919-1987>") =
+            """{"codiceIdentificativo":"$id","isbn":"978-88-07-90038-9","tipo":"Testo a stampa",
+            "titolo":"\u00881: \u0089Se questo è un uomo : romanzo / P. Levi","autorePrincipale":"$author",
+            "pubblicazione":"Torino : Einaudi, $year"}"""
+        answers["GET /opacmobilegw/search.json"] =
+            200 to
+            """{"briefRecords":[${card(
+                1,
+                2019,
+            )},${card(2, 2016)},${card(3, 1914)},${card(4, 2017, "Primo, Levi")}]}"""
+        answers["GET /opacmobilegw/full.json"] =
+            200 to card(2, 2016).replace("}", ""","descrizioneFisica":"XII, 300 p. ; 21 cm"}""")
+        assertEquals(300, soon { OpenSources(address, address, address).byIsbn("9788807900389") }.single().pages)
+        // Nothing was missing, so nobody else was asked.
+        assertEquals(listOf("GET /opacmobilegw/search.json", "GET /opacmobilegw/full.json"), asked.toList())
+
+        answers["GET /opacmobilegw/full.json"] = 500 to ""
+        answers["GET /search.json"] =
+            200 to """{"docs":[{"title":"Altro","first_publish_year":1947,"number_of_pages_median":219}]}"""
+        val book = soon { OpenSources(address, address, address).byIsbn("9788807900389") }.single()
+        assertEquals(
+            listOf("Se questo è un uomo", listOf("Primo Levi"), "Einaudi", 2016, 219),
+            book.run { listOf(title, authors, publisher, year, pages) },
+        )
     }
 }

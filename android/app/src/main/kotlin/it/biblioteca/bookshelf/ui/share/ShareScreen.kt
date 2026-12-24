@@ -202,6 +202,7 @@ private fun PersonField(typed: String, person: String?, onType: (String) -> Unit
             keyboardType = KeyboardType.Ascii,
             imeAction = ImeAction.Done,
         ),
+        shape = MaterialTheme.shapes.medium,
         modifier = modifier.fillMaxWidth(),
     )
 }

@@ -249,6 +249,20 @@ class PersonalScreensTest : UiTest() {
         screenshot("impostazioni-privato")
     }
 
+    @Test
+    fun theLibrariesOpenFromTheBottomOfTheSettings() {
+        var opened = false
+        show {
+            SettingsScreen(Choices(compose.activity), null, onLeave = {}, onBack = {}, onLicenses = {
+                opened = true
+            }, onSharing = {})
+        }
+        compose.onNodeWithText("Versione", substring = true).performScrollTo()
+        screenshot("impostazioni-fondo")
+        compose.onNodeWithText("Librerie open source").performClick()
+        assertTrue(opened)
+    }
+
     private fun waitFor(text: String) = compose.waitUntil(timeoutMillis = 5_000) {
         compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
     }

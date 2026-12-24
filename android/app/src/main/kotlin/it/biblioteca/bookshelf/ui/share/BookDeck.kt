@@ -66,6 +66,7 @@ import it.biblioteca.bookshelf.data.bookByline
 import it.biblioteca.bookshelf.ui.components.MiniSpine
 import it.biblioteca.bookshelf.ui.components.givesWay
 import it.biblioteca.bookshelf.ui.components.toggled
+import it.biblioteca.bookshelf.ui.library.SHADOW
 import it.biblioteca.bookshelf.ui.theme.Motion
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -183,6 +184,7 @@ private class Deck(start: Int) {
         // Only where cards lie on each other does one cast a shadow on the next.
         val onNext = (place - lowest + 1f).coerceIn(0f, 1f)
         val onGone = (1f - place).coerceIn(0f, 1f) * position.coerceAtMost(1f)
+        spotShadowColor = SHADOW
         shadowElevation = 3.dp.toPx() * maxOf(onNext, onGone) * alpha
     }
 

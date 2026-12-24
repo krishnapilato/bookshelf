@@ -175,17 +175,7 @@ fun SettingsScreen(
             }
         }
 
-        Section(R.string.settings_section_info) {
-            SettingRow(
-                R.drawable.ic_code,
-                Tone.Sage,
-                stringResource(R.string.about_licenses),
-                onClick = onLicenses,
-            )
-            SettingRow(R.drawable.ic_info, Tone.Blue, stringResource(R.string.about_version), version)
-        }
-
-        Author(Modifier.padding(top = 32.dp))
+        Author(version, onLicenses, Modifier.padding(top = 32.dp))
     }
     val close = { open = null }
     when (open) {
@@ -387,7 +377,7 @@ private fun EmailDialog(personal: Personal, onClose: () -> Unit, onSave: (Profil
 }
 
 private enum class Language(val tag: String, @StringRes val label: Int) {
-    System("", R.string.settings_language_system),
+    System("", R.string.settings_as_phone),
     Italian("it", R.string.language_italian),
     English("en", R.string.language_english),
 }
@@ -406,7 +396,7 @@ private fun Context.speak(language: Language) {
 
 @StringRes
 private fun ThemeChoice.label(): Int = when (this) {
-    ThemeChoice.System -> R.string.settings_theme_system
+    ThemeChoice.System -> R.string.settings_as_phone
     ThemeChoice.Light -> R.string.settings_theme_light
     ThemeChoice.Dark -> R.string.settings_theme_dark
 }
@@ -427,10 +417,13 @@ private enum class Link(
     Catalog(R.drawable.ic_launcher_foreground, R.string.public_catalog, "https://bookshelf-catalog.vercel.app/", 46.dp),
 }
 
-/** At the very end, the author in small type and only marks, as in Plico: every page opens inside the app. */
+/**
+ * At the very end, the author in small type and only marks, as in Plico: every page opens inside the app. Below them the
+ * open source libraries and the version, for the few who look for them.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Author(modifier: Modifier = Modifier) {
+private fun Author(version: String, onLicenses: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Column(modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
@@ -457,5 +450,15 @@ private fun Author(modifier: Modifier = Modifier) {
                 }
             }
         }
+        TextButton(
+            onClick = onLicenses,
+            Modifier.padding(top = 8.dp),
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+        ) { Text(stringResource(R.string.about_licenses), style = MaterialTheme.typography.bodySmall) }
+        Text(
+            stringResource(R.string.about_version, version),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -14,9 +15,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,6 +62,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -137,8 +141,12 @@ import it.biblioteca.bookshelf.ui.components.DeleteDialog
 import it.biblioteca.bookshelf.ui.components.MiniSpine
 import it.biblioteca.bookshelf.ui.components.MiniSpinePlace
 import it.biblioteca.bookshelf.ui.components.Placeholder
+import it.biblioteca.bookshelf.ui.components.PopIn
 import it.biblioteca.bookshelf.ui.components.StatusBadge
+import it.biblioteca.bookshelf.ui.components.givesWay
+import it.biblioteca.bookshelf.ui.components.picked
 import it.biblioteca.bookshelf.ui.components.rememberFeedback
+import it.biblioteca.bookshelf.ui.components.toggled
 import it.biblioteca.bookshelf.ui.components.toneOf
 import it.biblioteca.bookshelf.ui.share.CatalogSheet
 import it.biblioteca.bookshelf.ui.theme.LocalStatusColors
@@ -407,6 +415,7 @@ fun LibraryScreen(
         }
     }
 
+    val haptics = LocalHapticFeedback.current
     val rowActions = remember(viewModel, onOpenBook, showing) {
         RowActions(open = onOpenBook, delete = { confirmDelete = it }, showOwner = showing == Showing.Everyone)
     }
@@ -446,11 +455,16 @@ fun LibraryScreen(
                     val open = group.key == openGroup
                     val key = "group-${group.key}"
                     item(key, contentType = "group") {
+                        val touch = remember { MutableInteractionSource() }
                         GroupHeader(
                             group,
                             open,
-                            onClick = { viewModel.toggleGroup(group.key) },
-                            Modifier.animateItem().underTheLast(pile, key).inPile(pile, key),
+                            onClick = {
+                                haptics.toggled(!open)
+                                viewModel.toggleGroup(group.key)
+                            },
+                            touch,
+                            Modifier.animateItem().underTheLast(pile, key).givesWay(touch).inPile(pile, key),
                         )
                     }
                     if (open) {
@@ -482,7 +496,13 @@ fun LibraryScreen(
                 title = stringResource(R.string.library_error_title),
                 body = stringResource(R.string.library_error_body),
                 modifier = Modifier.align(Alignment.Center),
-            ) { BigButton(stringResource(R.string.action_retry), onClick = viewModel::refresh) }
+            ) {
+                BigButton(
+                    stringResource(R.string.action_retry),
+                    onClick = viewModel::refresh,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
 
             grouping == Grouping.None && refresh is LoadState.Loading && books.itemCount == 0 ->
                 Loading(Modifier.align(Alignment.Center))
@@ -635,9 +655,14 @@ private fun quickActionMessage(resources: Resources, result: QuickActionResult):
  * opens.
  */
 @Composable
-private fun SwipeableBookRow(book: Book, actions: RowActions, modifier: Modifier = Modifier) {
+private fun SwipeableBookRow(
+    book: Book,
+    actions: RowActions,
+    touch: MutableInteractionSource,
+    modifier: Modifier = Modifier,
+) {
     if (book.owner != null) {
-        BookRow(book, onClick = { actions.open(book.id) }, modifier, showOwner = actions.showOwner)
+        BookRow(book, onClick = { actions.open(book.id) }, touch, modifier, showOwner = actions.showOwner)
         return
     }
     val scope = rememberCoroutineScope()
@@ -666,7 +691,7 @@ private fun SwipeableBookRow(book: Book, actions: RowActions, modifier: Modifier
             )
         },
     ) {
-        BookRow(book = book, onClick = { actions.open(book.id) })
+        BookRow(book, onClick = { actions.open(book.id) }, touch)
     }
 }
 
@@ -737,6 +762,7 @@ private fun LazyListScope.bookItems(
             PlaceholderRow(card)
             return@items
         }
+        val touch = remember { MutableInteractionSource() }
         val cascade = remember {
             index < CASCADE_MAX_ITEMS && SystemClock.uptimeMillis() - shownAt < CASCADE_WINDOW_MS
         }
@@ -744,9 +770,10 @@ private fun LazyListScope.bookItems(
             modifier = Modifier
                 .animateItem()
                 .underTheLast(pile, key)
-                .cascadeIn(if (cascade) index else null),
+                .cascadeIn(if (cascade) index else null)
+                .givesWay(touch),
         ) {
-            SwipeableBookRow(book, actions, card)
+            SwipeableBookRow(book, actions, touch, card)
             books.letterAt(index)?.takeIf { letters }?.let { letter ->
                 Letter(
                     letter,
@@ -817,6 +844,7 @@ private fun GroupingChips(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit = {},
 ) {
+    val haptics = LocalHapticFeedback.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -829,7 +857,10 @@ private fun GroupingChips(
             val isSelected = grouping == selected
             FilterChip(
                 selected = isSelected,
-                onClick = { onSelect(grouping) },
+                onClick = {
+                    if (!isSelected) haptics.picked()
+                    onSelect(grouping)
+                },
                 label = { Text(stringResource(grouping.label()), style = MaterialTheme.typography.labelLarge) },
                 leadingIcon = if (isSelected) {
                     { Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(20.dp)) }
@@ -837,11 +868,12 @@ private fun GroupingChips(
                     null
                 },
                 shape = CircleShape,
+                // Pale: the only full blue on the page is the scan button.
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ),
                 border = null,
                 modifier = Modifier.heightIn(min = CHIP_HEIGHT),
@@ -890,7 +922,13 @@ private fun Grouping.label(): Int = when (this) {
 
 /** A section title with its count; tapping opens it (and closes the one that was open). */
 @Composable
-private fun GroupHeader(group: BookGroup, open: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun GroupHeader(
+    group: BookGroup,
+    open: Boolean,
+    onClick: () -> Unit,
+    touch: MutableInteractionSource,
+    modifier: Modifier = Modifier,
+) {
     val rotation by animateFloatAsState(if (open) 180f else 0f, Motion.spatial(), label = "chevron")
     val container by animateColorAsState(
         if (open) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -901,6 +939,7 @@ private fun GroupHeader(group: BookGroup, open: Boolean, onClick: () -> Unit, mo
     val action = stringResource(if (open) R.string.action_collapse else R.string.action_expand)
     Surface(
         onClick = onClick,
+        interactionSource = touch,
         shape = MaterialTheme.shapes.large,
         color = container,
         modifier = modifier
@@ -973,7 +1012,7 @@ private fun SearchPill(
                 painterResource(R.drawable.ic_search),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(24.dp),
             )
             Spacer(Modifier.size(16.dp))
             BasicTextField(
@@ -999,17 +1038,19 @@ private fun SearchPill(
                 },
             )
             if (query.text.isNotEmpty()) {
-                IconButton(onClick = onClear, modifier = Modifier.size(56.dp)) {
-                    Icon(
-                        painterResource(R.drawable.ic_close),
-                        contentDescription = stringResource(R.string.action_clear_search),
-                    )
+                PopIn {
+                    IconButton(onClick = onClear, shapes = IconButtonDefaults.shapes(), Modifier.size(56.dp)) {
+                        Icon(
+                            painterResource(R.drawable.ic_close),
+                            contentDescription = stringResource(R.string.action_clear_search),
+                        )
+                    }
                 }
             }
             // Settings at the end of the search bar, where Google's apps keep the account. While searching, like the
             // scan button, they step aside.
             AnimatedVisibility(!WindowInsets.isImeVisible && query.text.isEmpty()) {
-                IconButton(onClick = onSettings, modifier = Modifier.size(56.dp)) {
+                IconButton(onClick = onSettings, shapes = IconButtonDefaults.shapes(), Modifier.size(56.dp)) {
                     Icon(
                         painterResource(R.drawable.ic_tune),
                         contentDescription = stringResource(R.string.action_settings),
@@ -1029,20 +1070,35 @@ private fun CountLine(count: LibraryCount, modifier: Modifier = Modifier) {
     } else {
         pluralStringResource(R.plurals.search_count, count.count, number, count.query)
     }
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier
-            .padding(horizontal = 8.dp, vertical = 8.dp)
-            .semantics { heading() },
-    )
+    // The old number dissolves into the new one while searching, instead of flickering at every letter.
+    AnimatedContent(
+        text,
+        transitionSpec = { fadeIn(Motion.effects()) togetherWith fadeOut(Motion.effects()) },
+        label = "count",
+        modifier = modifier,
+    ) {
+        Text(
+            it,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(horizontal = 8.dp, vertical = 8.dp)
+                .semantics { heading() },
+        )
+    }
 }
 
 @Composable
-private fun BookRow(book: Book, onClick: () -> Unit, modifier: Modifier = Modifier, showOwner: Boolean = false) {
+private fun BookRow(
+    book: Book,
+    onClick: () -> Unit,
+    touch: MutableInteractionSource,
+    modifier: Modifier = Modifier,
+    showOwner: Boolean = false,
+) {
     Surface(
         onClick = onClick,
+        interactionSource = touch,
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         modifier = modifier.fillMaxWidth(),
@@ -1133,18 +1189,20 @@ private fun Message(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(96.dp)
-                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painterResource(icon),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(48.dp),
-            )
+        PopIn {
+            Box(
+                modifier = Modifier
+                    .size(96.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painterResource(icon),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(40.dp),
+                )
+            }
         }
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(

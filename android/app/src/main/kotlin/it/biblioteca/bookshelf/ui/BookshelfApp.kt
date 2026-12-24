@@ -9,6 +9,8 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -205,7 +207,7 @@ private fun Books(
             screen<ScanRoute>(this@SharedTransitionLayout) {
                 ScanScreen(onClose = { navController.navigateUp() }, personal = personal != null)
             }
-            screen<SettingsRoute>(this@SharedTransitionLayout) {
+            page<SettingsRoute>(this@SharedTransitionLayout) {
                 SettingsScreen(
                     choices,
                     personal,
@@ -220,7 +222,7 @@ private fun Books(
                 )
             }
             if (personal != null) {
-                screen<EditRoute>(this@SharedTransitionLayout) { entry ->
+                page<EditRoute>(this@SharedTransitionLayout) { entry ->
                     val id = entry.toRoute<EditRoute>().id
                     EditScreen(
                         id,
@@ -232,7 +234,7 @@ private fun Books(
                         },
                     )
                 }
-                screen<SharingRoute>(this@SharedTransitionLayout) {
+                page<SharingRoute>(this@SharedTransitionLayout) {
                     SharingScreen(
                         personal,
                         onBack = { navController.navigateUp() },
@@ -240,7 +242,7 @@ private fun Books(
                         onOpenCatalog = { navController.popBackStack(LibraryRoute, inclusive = false) },
                     )
                 }
-                screen<ShareRoute>(this@SharedTransitionLayout) {
+                page<ShareRoute>(this@SharedTransitionLayout) {
                     ShareScreen(
                         personal,
                         onBack = { navController.navigateUp() },
@@ -254,7 +256,7 @@ private fun Books(
                     )
                 }
             }
-            screen<LicensesRoute>(this@SharedTransitionLayout) {
+            page<LicensesRoute>(this@SharedTransitionLayout) {
                 CreditsScreen(onBack = { navController.navigateUp() })
             }
         }
@@ -280,6 +282,29 @@ private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.screen(
     crossinline content: @Composable (NavBackStackEntry) -> Unit,
 ) {
     composable<T> { entry ->
+        CompositionLocalProvider(LocalSharedScopes provides SharedScopes(transition, this)) {
+            content(entry)
+        }
+    }
+}
+
+/** How far to the side a page starts from, as a share of the screen: enough to say which way, not a whole journey. */
+private const val PAGE_SHIFT = 12
+
+/**
+ * A page one step deeper: it comes in from the side and goes back there, so the way back is where it came from. The
+ * one underneath only dissolves, both ways.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.page(
+    transition: SharedTransitionScope,
+    crossinline content: @Composable (NavBackStackEntry) -> Unit,
+) {
+    composable<T>(
+        enterTransition = { fadeIn(Motion.effects()) + slideInHorizontally(Motion.spatial()) { it / PAGE_SHIFT } },
+        popEnterTransition = { fadeIn(Motion.effects()) },
+        popExitTransition = { fadeOut(Motion.effects()) + slideOutHorizontally(Motion.spatial()) { it / PAGE_SHIFT } },
+    ) { entry ->
         CompositionLocalProvider(LocalSharedScopes provides SharedScopes(transition, this)) {
             content(entry)
         }

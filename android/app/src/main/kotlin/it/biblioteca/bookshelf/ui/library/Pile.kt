@@ -124,6 +124,7 @@ internal class Pile(
         } else {
             0f
         }
+        spotShadowColor = SHADOW
         if (!flat) shadowElevation = LIFT.toPx() * maxOf(onGone, onNext).coerceIn(0f, 1f) * alpha
     }
 
@@ -140,6 +141,7 @@ internal class Pile(
         translationY = if (above) top() else bottom() - size.height
         tuck(depth * sign, last)
         alpha = (last + 1 - depth).coerceIn(0f, 1f)
+        spotShadowColor = SHADOW
         shadowElevation = LIFT.toPx() * alpha
     }
 
@@ -171,6 +173,9 @@ internal class Pile(
 }
 
 private val LIFT = 3.dp
+
+/** Android's full black draws a hard line under every card: at half strength the pile still reads as one. */
+internal val SHADOW = Color.Black.copy(alpha = 0.5f)
 
 /**
  * For the whole row: the ones under the last go below it, the deepest lowest, while the list would put them above. It

@@ -134,6 +134,7 @@ fun SettingsPage(
 fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
     FilledTonalIconButton(
         onClick = onBack,
+        shapes = IconButtonDefaults.shapes(),
         modifier = modifier,
         colors = IconButtonDefaults.filledTonalIconButtonColors(
             MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -144,7 +145,7 @@ fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** A small colored label, if it needs one, then its rows, a hair apart: the first and the last round off the group. */
+/** A small quiet label, if it needs one, then its rows, a hair apart: the first and the last round off the group. */
 @Composable
 internal fun Section(@StringRes title: Int? = null, content: @Composable ColumnScope.() -> Unit) {
     Column {
@@ -152,7 +153,7 @@ internal fun Section(@StringRes title: Int? = null, content: @Composable ColumnS
             Text(
                 stringResource(title),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .padding(start = 32.dp, end = 32.dp, top = 24.dp, bottom = 8.dp)
                     .semantics { heading() },
@@ -326,6 +327,7 @@ internal fun ChoiceDialog(
     onSelect: (Int) -> Unit,
     onClose: () -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(title) },
@@ -337,6 +339,7 @@ internal fun ChoiceDialog(
                             .fillMaxWidth()
                             .heightIn(min = 56.dp)
                             .selectable(index == selected, role = Role.RadioButton) {
+                                haptics.picked()
                                 onClose()
                                 onSelect(index)
                             },

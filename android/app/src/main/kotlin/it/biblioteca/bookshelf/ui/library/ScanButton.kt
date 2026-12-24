@@ -1,5 +1,6 @@
 package it.biblioteca.bookshelf.ui.library
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -7,12 +8,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import it.biblioteca.bookshelf.R
 import it.biblioteca.bookshelf.ui.SharedKeys
+import it.biblioteca.bookshelf.ui.components.givesWay
 import it.biblioteca.bookshelf.ui.sharedElement
 
 /**
@@ -21,8 +24,10 @@ import it.biblioteca.bookshelf.ui.sharedElement
  */
 @Composable
 internal fun ScanButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val touch = remember { MutableInteractionSource() }
     ExtendedFloatingActionButton(
         onClick = onClick,
+        interactionSource = touch,
         icon = {
             // Material hides the button's text from TalkBack and reads the icon instead.
             Icon(
@@ -37,6 +42,7 @@ internal fun ScanButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         shape = MaterialTheme.shapes.large,
         modifier = modifier
             .heightIn(min = 72.dp)
+            .givesWay(touch)
             .sharedElement(SharedKeys.SCAN),
     )
 }

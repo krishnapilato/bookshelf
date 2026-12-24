@@ -19,6 +19,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -81,6 +83,7 @@ import it.biblioteca.bookshelf.ui.components.BigOutlinedButton
 import it.biblioteca.bookshelf.ui.components.MiniSpine
 import it.biblioteca.bookshelf.ui.components.StatusBadge
 import it.biblioteca.bookshelf.ui.components.UnboundSpine
+import it.biblioteca.bookshelf.ui.components.givesWay
 import it.biblioteca.bookshelf.ui.components.rememberFeedback
 import it.biblioteca.bookshelf.ui.sharedElement
 import it.biblioteca.bookshelf.ui.theme.LocalStatusColors
@@ -427,7 +430,7 @@ private fun ColumnScope.SavedPanel(step: ScanStep.Saved, book: Book?, actions: S
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
-                .heightIn(max = 340.dp)
+                .heightIn(max = 364.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
             BookSummary(saved)
@@ -489,7 +492,15 @@ private fun CandidateCard(candidate: Candidate, onClick: (() -> Unit)? = null) {
     val shape = MaterialTheme.shapes.large
     val color = MaterialTheme.colorScheme.surfaceContainer
     if (onClick != null) {
-        Surface(onClick = onClick, shape = shape, color = color, modifier = Modifier.fillMaxWidth(), content = content)
+        val touch = remember { MutableInteractionSource() }
+        Surface(
+            onClick = onClick,
+            interactionSource = touch,
+            shape = shape,
+            color = color,
+            modifier = Modifier.givesWay(touch).fillMaxWidth(),
+            content = content,
+        )
     } else {
         Surface(shape = shape, color = color, modifier = Modifier.fillMaxWidth(), content = content)
     }
@@ -533,6 +544,7 @@ internal fun Busy(text: String, detail: String? = null) {
 private fun SecondaryButton(text: String, icon: Int? = null, onClick: () -> Unit) {
     TextButton(
         onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp),

@@ -94,7 +94,7 @@ internal fun ManualEntry(
             Text(
                 stringResource(R.string.manual_optional),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 16.dp).semantics { heading() },
             )
             // A library's genre is chosen in the back office.
@@ -166,7 +166,11 @@ private fun GenreField(genre: String, onChange: (String) -> Unit) {
             Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
             menuOpen = open,
         )
-        ExposedDropdownMenu(open && options.isNotEmpty(), onDismissRequest = { open = false }) {
+        ExposedDropdownMenu(
+            open && options.isNotEmpty(),
+            onDismissRequest = { open = false },
+            shape = MaterialTheme.shapes.medium,
+        ) {
             options.forEach { option ->
                 DropdownMenuItem(
                     text = { Text(option, style = MaterialTheme.typography.bodyLarge) },
@@ -207,6 +211,7 @@ private fun Field(
             keyboardType = keyboard,
             imeAction = if (last) ImeAction.Done else ImeAction.Next,
         ),
+        shape = MaterialTheme.shapes.medium,
         modifier = modifier.fillMaxWidth(),
     )
 }

@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -36,6 +37,7 @@ import it.biblioteca.bookshelf.data.Personal
 import it.biblioteca.bookshelf.data.Showing
 import it.biblioteca.bookshelf.ui.components.Avatar
 import it.biblioteca.bookshelf.ui.components.BigOutlinedButton
+import it.biblioteca.bookshelf.ui.components.picked
 import it.biblioteca.bookshelf.ui.theme.Tone
 
 /** Which catalog to look at, like the account list in Google's apps: mine, each one opened to me, or all together. */
@@ -46,7 +48,9 @@ fun CatalogSheet(personal: Personal, onClose: () -> Unit, onShare: () -> Unit, m
     val shares by personal.shares.collectAsStateWithLifecycle()
     val profile by personal.profile.collectAsStateWithLifecycle()
     val received = shares.filterNot { it.given }
+    val haptics = LocalHapticFeedback.current
     val choose = { what: Showing ->
+        haptics.picked()
         personal.show(what)
         onClose()
     }

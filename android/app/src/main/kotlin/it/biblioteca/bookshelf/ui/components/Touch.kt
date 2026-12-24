@@ -50,6 +50,9 @@ internal fun PopIn(modifier: Modifier = Modifier, content: @Composable () -> Uni
 internal fun HapticFeedback.toggled(on: Boolean) =
     performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
 
+/** One of a few picked: a light tick, like the notch of a wheel. */
+internal fun HapticFeedback.picked() = performHapticFeedback(HapticFeedbackType.SegmentTick)
+
 /** Done, or not: for what people do while looking at the phone, where the sound of [Feedback] would be too much. */
 internal fun HapticFeedback.answered(done: Boolean) =
     performHapticFeedback(if (done) HapticFeedbackType.Confirm else HapticFeedbackType.Reject)
