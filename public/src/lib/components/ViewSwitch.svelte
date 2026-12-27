@@ -4,8 +4,8 @@
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import listIcon from './icons/list.webp?url';
-	import shelfIcon from './icons/shelf.webp?url';
+	import ListIcon from '~icons/material-symbols/format-list-bulleted-rounded';
+	import ShelfIcon from '~icons/material-symbols/shelves-rounded';
 	import { writeCriteria, type Criteria } from '#lib/catalog/criteria.ts';
 
 	import { TEXT } from '#lib/text.ts';
@@ -37,8 +37,9 @@
 		onswitch();
 	}}
 >
-	<span class="to-list"><img src={listIcon} alt="" /></span>
-	<span class="to-shelf"><img src={shelfIcon} alt="" /></span>
+	<span class="to-list"><ListIcon aria-hidden="true" /></span>
+	<span class="to-shelf"><ShelfIcon aria-hidden="true" /></span>
+	<span class="view-label">{list ? TEXT.shelf : TEXT.list}</span>
 </a>
 
 <style>
@@ -50,26 +51,13 @@
 			transform var(--md-duration-spatial) var(--md-spring-spatial);
 	}
 
-	/* Piccoli oggetti veri (blender/icons.py): è l'icona a essere in rilievo. Passandoci sopra si alza. */
-	img {
-		width: 36px;
-		height: 36px;
-		filter: drop-shadow(0 1.5px 1.5px rgb(24 34 52 / 32%));
-		transition: transform var(--md-duration-effects) var(--md-spring-spatial);
-		pointer-events: none;
+	.icon-btn :global(svg) {
+		width: 26px;
+		height: 26px;
 	}
 
-	/* Niente alone: risponde l’oggetto. */
-	.icon-btn::before {
-		display: none;
-	}
-
-	.icon-btn:hover img {
-		transform: translateY(-1.5px) scale(1.06);
-	}
-
-	.icon-btn:active img {
-		transform: translateY(1px) scale(0.95);
+	.icon-btn:is(:hover, :focus-visible) {
+		color: var(--md-primary);
 	}
 
 	.to-shelf {
@@ -85,5 +73,27 @@
 	.list .to-list {
 		opacity: 0;
 		transform: rotate(90deg) scale(0.4);
+	}
+
+	.view-label {
+		display: none;
+	}
+
+	@media (width <= 560px) and (height > 500px) {
+		.icon-btn {
+			width: auto;
+			grid-template-columns: 28px auto;
+			gap: 6px;
+			padding: 0 16px 0 10px;
+			background: var(--md-surface-container-high);
+			font-size: 16px;
+			font-weight: 600;
+			color: var(--md-on-surface);
+		}
+
+		.view-label {
+			display: block;
+			grid-area: 1 / 2;
+		}
 	}
 </style>

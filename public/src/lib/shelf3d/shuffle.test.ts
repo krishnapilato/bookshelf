@@ -29,7 +29,7 @@ describe('a book that stays', () => {
 	it('starts exactly where it was, even in mid-air', () => {
 		const from = { x: 80, y: 210, z: 60, tilt: 0.2, roll: 0.1 };
 		for (const move of [glide(0, 0, from, pose.x, false), fall(0, from)])
-			expect(moved(move, { ...pose, tilt: 0 }, 0).pose).toMatchObject(from);
+			expect(moved(move, { ...pose, z: -8 }, 0).pose).toMatchObject(from);
 	});
 
 	it('passes in front of those that move less', () => {

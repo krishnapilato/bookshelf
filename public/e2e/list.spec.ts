@@ -110,3 +110,13 @@ test('a second click while the books are flying is not lost', async ({ page }) =
 	await expect(shelf(page)).toBeVisible({ timeout: 60_000 });
 	await expect(page).not.toHaveURL(/vista/, { timeout: 60_000 });
 });
+test('keeps the latest query when typing during a switch', async ({ page }) => {
+	test.slow();
+	await page.goto('/');
+	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 60000 });
+	await page.getByRole('link', { name: 'Mostra come elenco' }).click();
+	await page.getByRole('searchbox').fill('giardino di putignano');
+	await expect(page).toHaveURL(/q=giardino\+di\+putignano&vista=elenco/, { timeout: 30000 });
+	await expect(rows(page)).toHaveCount(1);
+	await expect(rows(page).first()).toContainText('Il giardino di Putignano');
+});

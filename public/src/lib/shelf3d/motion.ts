@@ -51,8 +51,8 @@ function sample(column: number[], position: number): number {
 }
 
 /** Lo spessore vero di un dorso, in metri, dalle sue proporzioni sullo scaffale. */
-export function thicknessOf(spine: { width: number }): number {
-	return (spine.width / SPINE_HEIGHT) * BOOK_HEIGHT_M;
+export function thicknessOf(spine: { width: number; height?: number }): number {
+	return (spine.width / (spine.height ?? SPINE_HEIGHT)) * BOOK_HEIGHT_M;
 }
 
 /** Quanto pesa un libro spesso, kg: oltre, si sente uguale. */

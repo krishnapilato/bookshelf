@@ -47,7 +47,6 @@
 		height: calc(var(--layer-height) * 1px);
 		pointer-events: none;
 		opacity: 0;
-		transition: opacity 0.5s var(--md-ease-effects);
 	}
 
 	.drawn {

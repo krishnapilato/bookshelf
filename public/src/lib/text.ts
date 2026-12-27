@@ -33,12 +33,9 @@ export const TEXT = {
 	showShelf: 'Mostra lo scaffale',
 	showList: 'Mostra come elenco',
 	search: {
-		label: 'Cerca per titolo o autore',
-		/** Dice anche cosa si ha davanti; dove non ci sta, resta l'etichetta. */
-		invitation: 'Cerca per titolo o autore nel tuo scaffale in 3D'
+		label: 'Cerca per titolo o autore'
 	},
 	results: {
-		opening: 'Gli ultimi libri arrivati in biblioteca.',
 		empty: 'Lo scaffale si sta riempiendo: torna presto.',
 		none: 'Nessun libro trovato. Chiedi al banco: lo cerchiamo per te.',
 		found(total: number, shown: number, list: boolean): string {
@@ -49,6 +46,14 @@ export const TEXT = {
 	},
 	filters: {
 		name: 'Filtri',
+		hints: {
+			genre: 'Per esempio, romanzi o storia',
+			letter: 'Prima lettera del cognome',
+			period: 'Quando è uscito il libro'
+		},
+		back: 'Indietro',
+		allGenres: 'Tutti i generi',
+		allYears: 'Tutti gli anni',
 		all: 'Tutti',
 		allLetters: 'Tutte le lettere',
 		none: 'nessuno attivo',
@@ -68,6 +73,8 @@ export const TEXT = {
 		before: 'Pagina prima',
 		after: 'Pagina dopo',
 		close: 'Chiudi la scheda',
+		putBack: 'Riponi sullo scaffale',
+
 		/** Più autori di quanti il dorso ne può dire. */
 		others: ' e altri'
 	},

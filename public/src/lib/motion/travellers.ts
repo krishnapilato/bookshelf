@@ -4,7 +4,7 @@ import { NEARBY_PX } from '#lib/shelf3d/measures.ts';
 import type { BookPose } from '#lib/shelf3d/engine.ts';
 import type { Path } from './flight-path.ts';
 import { reachFrom } from './reach.ts';
-import { listOf, shelfEm, spineOf } from './shelf-dom.ts';
+import { listOf, shelfEm } from './shelf-dom.ts';
 
 /** Una riga dell'elenco è alta almeno così: decide quante ce ne possono stare. */
 const ROW_PX = 60;
@@ -21,12 +21,12 @@ export interface Traveller {
 	flight: (Path & { start: number; landed: boolean }) | null;
 }
 
-export function poseOf(element: HTMLElement): BookPose {
+export function poseOf(element: HTMLElement, shelfOffset: number): BookPose {
 	const rect = element.getBoundingClientRect();
 	return {
 		x: rect.left + rect.width / 2,
 		y: rect.top + rect.height / 2,
-		z: 0,
+		z: listOf(element) ? 0 : shelfOffset * rect.height,
 		thickness: rect.width,
 		height: rect.height,
 		tilt: 0,
@@ -59,7 +59,7 @@ export function near(spine: HTMLElement, pose: BookPose): boolean {
 }
 
 /** Nell'elenco chi non si vede aspetta appena oltre la finestra, intero: nessuno appare o svanisce a mezz'aria. */
-export function offstage(spine: HTMLElement, pose: BookPose): BookPose {
+function offstage(spine: HTMLElement, pose: BookPose): BookPose {
 	if (!listOf(spine)) return pose;
 	const gap = pose.height * 1.2;
 	return { ...pose, y: pose.y < window.innerHeight / 2 ? -gap : window.innerHeight + gap };
@@ -67,10 +67,13 @@ export function offstage(spine: HTMLElement, pose: BookPose): BookPose {
 
 /** Quelli che si vedono in una delle due viste, o ne spuntano: tanti quanti ne entrano nella finestra. */
 export function travellers(items: readonly ShelfItem[]): Traveller[] {
+	const spines = new Map(
+		Array.from(document.querySelectorAll<HTMLElement>('[data-spine]'), (el) => [el.dataset['spine'], el])
+	);
 	const all = items.flatMap((item): Traveller[] => {
-		const element = spineOf(item.book.id);
+		const element = spines.get(item.book.id);
 		if (!element) return [];
-		const here = poseOf(element);
+		const here = poseOf(element, item.spine.shelfOffset);
 		const visible = seen(element, here);
 		const home = visible ? here : offstage(element, here);
 		return [{ item, home, visible, near: near(element, here), pose: home, flight: null }];

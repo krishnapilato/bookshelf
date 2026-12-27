@@ -39,7 +39,7 @@ const READING_HEIGHT = 0.94;
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-export function standing(rect: DOMRect, tilt: number): Pose {
+export function standing(rect: DOMRect, tilt: number, shelfOffset: number): Pose {
 	const shelfView = document.querySelector('[data-part="layer"]')?.getBoundingClientRect();
 	// Le due scene hanno origini verticali diverse. Pareggiare solo l'altezza locale
 	// della camera lascia un salto di prospettiva sui punti fuori dal piano del dorso.
@@ -49,7 +49,7 @@ export function standing(rect: DOMRect, tilt: number): Pose {
 	return {
 		x: rect.left + rect.width / 2,
 		y: rect.top + rect.height / 2,
-		z: 0,
+		z: shelfView ? shelfOffset * rect.height : 0,
 		thickness: rect.width,
 		height: rect.height,
 		tilt,

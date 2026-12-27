@@ -34,6 +34,16 @@ describe('turning a book by hand', () => {
 		expect(spin.turn.yaw).toBe(yaw);
 	});
 
+	it('keeps the same inertia at different refresh rates', () => {
+		const turn = (ms: number) => {
+			const spin = createSpin(LIGHT);
+			for (let elapsed = 0; elapsed < 160; elapsed += ms) spin.drag(ms / 2, 0, ms);
+			for (let elapsed = 0; elapsed < 320; elapsed += ms) spin.coast(ms);
+			return spin.turn.yaw;
+		};
+		expect(turn(8)).toBeCloseTo(turn(16), 8);
+		expect(turn(16)).toBeCloseTo(turn(80), 8);
+	});
 	it('comes back the short way round', () => {
 		expect(shortest(2 * Math.PI + 0.2)).toBeCloseTo(0.2);
 		expect(shortest(-7)).toBeCloseTo(2 * Math.PI - 7);

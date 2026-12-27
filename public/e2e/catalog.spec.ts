@@ -15,7 +15,7 @@ import {
 test('the opening shelf shows the 50 newest books, not the whole catalog', async ({ page }) => {
 	await page.goto('/');
 	await expect(spines(page)).toHaveCount(OPENING_BOOKS);
-	await expect(page.getByText('Gli ultimi libri arrivati in biblioteca.')).toBeVisible();
+	await expect(page.locator('.search [aria-live]')).toBeEmpty();
 });
 
 test('typing searches the whole catalog and puts the search in the URL', async ({ page }) => {
@@ -209,7 +209,7 @@ test('the shelf behaves like an app: no accidental selection or browser menu', a
 	await expect(page.getByRole('searchbox')).not.toHaveCSS('user-select', 'none');
 });
 
-test('the genre list is complete and scrolls by itself, never the whole menu', async ({ page }) => {
+test('only available genres appear, and the back control stays visible', async ({ page }) => {
 	await page.goto('/');
 	const trigger = page.getByRole('button', { name: /^Filtri:/ });
 	await expect(async () => {
@@ -227,7 +227,8 @@ test('the genre list is complete and scrolls by itself, never the whole menu', a
 	await expect.poll(() => scrolls('.menu .pane')).toBeLessThanOrEqual(0);
 
 	await menu.getByRole('menuitem', { name: /Genere/ }).click();
-	await expect(page.getByRole('menuitemradio', { name: 'Viaggi' })).toHaveCount(1);
+	await expect(page.getByRole('menuitemradio', { name: 'Viaggi' })).toHaveCount(0);
+	await expect(page.getByRole('menuitemradio', { name: 'Cucina' })).toBeEnabled();
 	const values = page.locator('.menu .pane').nth(1);
 	await values.evaluate((el) => {
 		el.scrollTop = el.scrollHeight;

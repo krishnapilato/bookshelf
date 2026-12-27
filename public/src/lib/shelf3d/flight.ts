@@ -59,6 +59,7 @@ class HeldBook implements Flight3D {
 	private coasting = false;
 	private near = 1;
 	private nearGoal = 1;
+	private hintTimer: ReturnType<typeof setTimeout> | undefined;
 	private wasShut = true;
 	private generation = 0;
 	private moving = false;
@@ -72,6 +73,8 @@ class HeldBook implements Flight3D {
 	private stopFollowing: (() => void) | undefined;
 	private disposed = false;
 
+	private readonly shelfOffset: number;
+
 	constructor(
 		private readonly stage: HandStage,
 		private readonly book: HandBook,
@@ -79,6 +82,7 @@ class HeldBook implements Flight3D {
 		private readonly onpage: () => void,
 		private readonly onevent: (what: BookEvent, felt: Felt) => void
 	) {
+		this.shelfOffset = item.spine.shelfOffset;
 		this.thickness = thicknessOf(item.spine);
 		this.heavy = heaviness(item.spine);
 		this.proportion = item.spine.width / item.spine.height;
@@ -220,7 +224,7 @@ class HeldBook implements Flight3D {
 
 	async flyIn(shelf: DOMRect, landing: HTMLElement, tilted: boolean): Promise<void> {
 		const run = ++this.generation;
-		const start = standing(shelf, tilted ? 1 : 0);
+		const start = standing(shelf, tilted ? 1 : 0, this.shelfOffset);
 		// Il primo fotogramma coincide col libro sullo scaffale: se tarda, non si vede nessun salto.
 		this.render(start);
 		const out = lifted({ ...start, tilt: 1 });
@@ -241,7 +245,7 @@ class HeldBook implements Flight3D {
 
 	async flyBack(shelf: DOMRect, landing: HTMLElement): Promise<void> {
 		this.generation++;
-		const end = standing(shelf, 0);
+		const end = standing(shelf, 0, this.shelfOffset);
 		const now = this.pose ?? inHand(landing.getBoundingClientRect(), this.proportion, this.spin.turn);
 		const from = { ...now, yaw: shortest(now.yaw) };
 		const out = lifted({ ...end, tilt: 1 });
@@ -292,6 +296,7 @@ class HeldBook implements Flight3D {
 	}
 
 	open(): void {
+		clearTimeout(this.hintTimer);
 		if (!this.place) return;
 		this.coasting = false;
 		this.reading.nudge = null;
@@ -308,6 +313,7 @@ class HeldBook implements Flight3D {
 	}
 
 	shut(hurry = false): void {
+		clearTimeout(this.hintTimer);
 		this.reading.nudge = null;
 		this.nearGoal = 1;
 		this.reading.shut(hurry);
@@ -315,6 +321,8 @@ class HeldBook implements Flight3D {
 	}
 
 	turnPage(by: 1 | -1): void {
+		clearTimeout(this.hintTimer);
+		this.reading.nudge = null;
 		if (this.reading.turn(by)) this.tell('page');
 		else if (by < 0) this.reading.shut();
 		this.changed();
@@ -338,6 +346,7 @@ class HeldBook implements Flight3D {
 	}
 
 	grasp(x: number, y: number): Grip {
+		clearTimeout(this.hintTimer);
 		const held = this.partAt(x, y);
 		this.reading.nudge = null;
 		if (held === null || held === 'book') return held;
@@ -348,6 +357,7 @@ class HeldBook implements Flight3D {
 	}
 
 	hover(x: number, y: number): boolean {
+		clearTimeout(this.hintTimer);
 		const part = this.partAt(x, y);
 		// Chiuso, tutto il libro si apre con un tocco: si solleva comunque la copertina.
 		const nudge = part === 'book' ? 'cover' : part;
@@ -365,11 +375,11 @@ class HeldBook implements Flight3D {
 	}
 
 	hint(): void {
-		if (!this.place || this.reading.open || this.reading.held !== null) return;
-		this.reading.nudge = 'cover';
+		if (!this.place || this.reading.held !== null || this.reading.nudge !== null || this.coasting) return;
+		this.reading.nudge = this.reading.open ? this.reading.turned : 'cover';
 		this.animate();
-		setTimeout(() => {
-			if (!this.disposed) this.unhover();
+		this.hintTimer = setTimeout(() => {
+			this.unhover();
 		}, HINT_MS);
 	}
 
@@ -406,6 +416,7 @@ class HeldBook implements Flight3D {
 	}
 
 	dispose(): void {
+		clearTimeout(this.hintTimer);
 		this.disposed = true;
 		this.generation++;
 		this.stopFollowing?.();

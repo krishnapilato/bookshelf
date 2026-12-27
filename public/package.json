@@ -13,6 +13,7 @@
 		"dev": "npm run verify && vite dev",
 		"build": "vite build",
 		"preview": "vite preview",
+		"model:book": "python -B blender/book.py -- static/models/book.glb && python -B blender/drop.py",
 		"model": "node scripts/build-model.ts",
 		"physics": "cd physics && cargo run --quiet --release > target/flight-table.json && node -e \"fs.copyFileSync('target/flight-table.json', '../src/lib/shelf3d/flight-table.json')\"",
 		"demo": "cd demo && vite build",
@@ -28,8 +29,16 @@
 		"verify": "npm run check && npm run lint && npm run knip && npm run test",
 		"ci": "npm run verify && npm run build && npm run size && npm run test:e2e"
 	},
+	"overrides": {
+		"@mapbox/node-pre-gyp": {
+			"tar": "8.2.2"
+		},
+		"postcss-html": {
+			"htmlparser2": "11.0.0"
+		}
+	},
 	"dependencies": {
-		"@fontsource-variable/roboto-flex": "5.3.2",
+		"@fontsource-variable/roboto-flex": "6.0.1",
 		"@supabase/supabase-js": "2.121.0",
 		"runed": "0.38.0",
 		"three": "0.188.0",
@@ -51,7 +60,7 @@
 		"eslint-config-prettier": "10.2.0",
 		"eslint-plugin-svelte": "3.24.1",
 		"globals": "17.15.1",
-		"knip": "6.57.0",
+		"knip": "6.59.0",
 		"postcss-html": "2.0.1",
 		"prettier": "3.10.3",
 		"prettier-plugin-svelte": "4.2.0",
@@ -63,7 +72,7 @@
 		"typescript": "6.0.3",
 		"typescript-eslint": "8.77.0",
 		"unplugin-icons": "24.0.1",
-		"vite": "8.4.5",
+		"vite": "8.4.6",
 		"vitest": "5.1.2"
 	}
 }

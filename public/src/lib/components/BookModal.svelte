@@ -63,7 +63,14 @@
 
 	/** In 3D il libro è in mano, di tre quarti: alto quanto si può, senza toccare i bordi comunque lo si giri. */
 	const in3d = $derived(opened.shelf3d && !flight3dFailed);
-	const bookHeight = $derived(Math.round(Math.min((innerHeight.current ?? 800) * 0.64, contentWidth * 1.16)));
+	const bookHeight = $derived(
+		Math.round(
+			Math.min(
+				(innerHeight.current ?? 800) * ((innerHeight.current ?? 800) <= 500 ? 0.55 : 0.64),
+				contentWidth * 1.16
+			)
+		)
+	);
 	const place = $derived(
 		in3d
 			? { width: Math.round(bookHeight * 0.74), height: bookHeight }
@@ -88,14 +95,31 @@
 		onneighbour: (by) => void pass(by)
 	});
 
-	/** Finché nessuno lo apre, ogni tanto la copertina si solleva e ricade: il libro si apre. */
-	const HINTS_MS = [420, 6000, 14000];
+	/** Dopo la prima lettura non si ripete il suggerimento. */
+	let readId = $state('');
+	let openedId = $state('');
+	function dismiss(): void {
+		if (page !== null && flight && inHand) flight.shut();
+		else void close();
+	}
 
 	$effect(() => {
-		if (!inHand || page !== null || prefersReducedMotion.current) return;
-		const timers = HINTS_MS.map((ms) => setTimeout(() => flight?.hint(), ms));
+		if (page !== null) {
+			openedId = book.id;
+			if (readId === book.id || prefersReducedMotion.current || !inHand) return;
+			const id = book.id;
+			const timer = setTimeout(() => {
+				readId = id;
+				flight?.hint();
+			}, 2000);
+			return () => {
+				clearTimeout(timer);
+			};
+		}
+		if (!inHand || openedId === book.id || prefersReducedMotion.current) return;
+		const timer = setTimeout(() => flight?.hint(), 650);
 		return () => {
-			for (const timer of timers) clearTimeout(timer);
+			clearTimeout(timer);
 		};
 	});
 
@@ -253,7 +277,7 @@
 		'cancel',
 		(event) => {
 			event.preventDefault();
-			void close();
+			dismiss();
 		}
 	);
 
@@ -263,7 +287,7 @@
 		(event) => {
 			const target = event.target as HTMLElement;
 			const outside = target === dialog || target === backdrop || target.hasAttribute('data-dismiss');
-			if (outside && !hand.swiped) void close();
+			if (outside && !hand.swiped) dismiss();
 			hand.swiped = false;
 		}
 	);
@@ -314,7 +338,7 @@
 	</div>
 
 	{#if in3d && flight}
-		<div class="tools" inert={!inHand}>
+		<div class={['tools', { ready: inHand }]} inert={!inHand}>
 			{#if page !== null}
 				<button type="button" onclick={() => flight?.turnPage(-1)}>{TEXT.book.before}</button>
 			{/if}
@@ -325,7 +349,7 @@
 		</div>
 	{/if}
 
-	<button type="button" class="close" onclick={close} aria-label={TEXT.book.close}>
+	<button type="button" class="close" onclick={close} aria-label={TEXT.book.close} title={TEXT.book.putBack}>
 		<Close aria-hidden="true" />
 	</button>
 </dialog>
@@ -441,8 +465,8 @@
 			calc(50% - var(--reading) * 0.63);
 	}
 
-	/* Il libro si apre toccandolo: i comandi servono a chi usa la tastiera, e si vedono solo allora. */
 	.tools {
+		transition: opacity 180ms ease-out;
 		position: fixed;
 		right: 0;
 		bottom: calc(16px + env(safe-area-inset-bottom));
@@ -455,15 +479,18 @@
 		opacity: 0;
 	}
 
-	.tools:has(:focus-visible) {
+	.tools.ready:has(:focus-visible) {
+		width: fit-content;
+		margin: auto;
 		opacity: 1;
 	}
 
 	.tools button {
 		display: inline-flex;
 		align-items: center;
-		height: 48px;
-		padding: 0 20px;
+		min-height: 44px;
+		cursor: pointer;
+		padding: 0 clamp(8px, 2vw, 20px);
 		border: 0;
 		border-radius: var(--md-shape-full);
 		font: inherit;
@@ -477,8 +504,6 @@
 	.slot.three-d :global(.flyer) {
 		visibility: hidden;
 	}
-
-	/* Si chiude con Esc o con un clic fuori: il pulsante compare navigando da tastiera, e sempre dove si tocca. */
 
 	/* Sopra lo strato dei gesti: altrimenti il dito toccherebbe lui. */
 	.close {
@@ -496,16 +521,29 @@
 		color: var(--md-on-surface-variant);
 		background: var(--md-surface-container-high);
 		cursor: pointer;
-		opacity: 0;
 	}
 
-	.close:focus-visible {
-		opacity: 1;
+	@media (hover: hover) {
+		.close:not(:focus-visible, :hover) {
+			opacity: 0;
+		}
 	}
 
-	@media (hover: none) {
-		.close {
-			opacity: 1;
+	.tools button:hover,
+	.close:hover {
+		background: var(--md-secondary-container);
+	}
+
+	@media (width <= 460px) {
+		.tools button {
+			font-size: 15px;
+			line-height: 1.15;
+		}
+	}
+
+	@media (height <= 500px) {
+		.tools {
+			bottom: 4px;
 		}
 	}
 </style>

@@ -38,12 +38,23 @@
 		transition:
 			opacity var(--md-duration-state) var(--md-ease-effects),
 			transform var(--md-duration-effects) var(--md-spring-spatial),
-			left var(--md-duration-effects) var(--md-ease-effects);
+			left 190ms var(--md-ease-effects);
+		max-width: min(310px, 80vw);
 	}
 
 	.caption.visible {
 		opacity: 1;
 		transform: translate(-50%, 0);
+	}
+
+	.caption:not(.visible) {
+		transition-property: opacity, transform;
+	}
+
+	.caption span {
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 
 	.caption-title {

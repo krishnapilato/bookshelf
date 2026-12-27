@@ -14,7 +14,7 @@ export function openRow(row: HTMLElement): void {
 			{ clipPath: CLOSED, opacity: 0 },
 			{ clipPath: OPEN, opacity: 1 }
 		],
-		{ duration: 820, easing: REVEAL_EASE }
+		{ duration: 610, easing: REVEAL_EASE }
 	);
 	for (const [index, text] of [...row.querySelectorAll(TEXTS)].entries()) {
 		text.animate(
@@ -22,7 +22,7 @@ export function openRow(row: HTMLElement): void {
 				{ opacity: 0, transform: 'translateX(-14px)' },
 				{ opacity: 1, transform: 'none' }
 			],
-			{ duration: 720, delay: 170 + index * 95, easing: REVEAL_EASE, fill: 'backwards' }
+			{ duration: 510, delay: 100 + index * 65, easing: REVEAL_EASE, fill: 'backwards' }
 		);
 	}
 }
@@ -36,7 +36,7 @@ export function closeRow(row: HTMLElement, delay: number): void {
 				{ opacity: 1, transform: 'none' },
 				{ opacity: 0, transform: 'translateX(-14px)' }
 			],
-			{ ...timing, duration: 240 }
+			{ ...timing, duration: 220 }
 		);
 	}
 	row.animate(
@@ -44,6 +44,6 @@ export function closeRow(row: HTMLElement, delay: number): void {
 			{ clipPath: OPEN, opacity: 1 },
 			{ clipPath: CLOSED, opacity: 0 }
 		],
-		{ ...timing, duration: 360, delay: delay + 80 }
+		{ ...timing, duration: 265, delay: delay + 45 }
 	);
 }

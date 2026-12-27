@@ -110,14 +110,15 @@ export class Plank {
 		for (const [row, { z, y, along }] of this.points.entries()) {
 			// Verso la parete arriva meno luce.
 			const depth = Math.min(1, Math.max(0, (z - BACK) / (FRONT - BACK)));
-			const shade = 0.52 + 0.48 * Math.min(1, depth * 1.25);
+			const shade = (0.52 + 0.48 * Math.min(1, depth * 1.25)) * (1 - 0.29 * (y / THICK) ** 2);
 			for (let column = 0; column <= SEGMENTS; column++) {
 				const at = row * (SEGMENTS + 1) + column;
 				const x = (column / SEGMENTS - 0.5) * width;
 				const edge = Math.max(0, (z - FRONT + ROUND * 3) / (ROUND * 3));
 				position.setXYZ(at, x, y, z + (wander(x) - 3) * edge);
 				uv.setXY(at, x / IMAGE_LENGTH + 0.5, Math.max(0, image - along) / IMAGE_ACROSS);
-				color.setXYZ(at, shade, shade, shade);
+				const light = shade * (1 - 0.17 * ((2 * x) / width) ** 2);
+				color.setXYZ(at, light, light, light);
 			}
 		}
 		for (const attribute of [position, uv, color]) attribute.needsUpdate = true;

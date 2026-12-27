@@ -126,6 +126,19 @@ codice.
 | `npm run demo`    | Costruisce la versione senza server, per GitHub Pages         |
 | `npm run mock`    | Rigenera il catalogo finto                                    |
 
+### Modello e movimento
+
+Per rigenerare il libro senza installare l’interfaccia di Blender, attiva un ambiente Python 3.13, esegui
+`python -m pip install -r blender/requirements.txt` e poi `npm run model:book`. Il comando esporta in
+`static/models/book.glb` la gerarchia di dorso e copertina con i loro perni. In una seconda scena Blender simula
+la caduta di due legature sul legno con corpi rigidi e salva le altezze normalizzate in `src/lib/shelf3d/drop.json`.
+La versione CSS e quella WebGL leggono gli stessi campioni. I gesti restano interattivi in Three.js.
+Per le altre traiettorie `physics/rust-toolchain.toml` seleziona Rust 1.101.0 e WASI tramite rustup.
+
+Il modello del catalogo valida e normalizza libri e criteri. Ogni ricerca ha un `CatalogController`
+che tiene il cursore delle pagine e scarta i duplicati, anche quando si arriva da un link a un libro.
+Le viste Svelte condividono la stessa ricerca e cambiano disposizione senza scaricare di nuovo i dati.
+
 ## Soglie che bloccano
 
 | Ambito        | Soglia                                                                             |

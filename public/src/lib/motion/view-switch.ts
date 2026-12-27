@@ -12,10 +12,19 @@ import { matchingEyeHeight } from '#lib/shelf3d/book-model.ts';
 import { BOOK_HEIGHT_M, plankSide } from '#lib/shelf3d/measures.ts';
 import { getEngine, type Engine, type Stage as EngineStage } from '#lib/shelf3d/engine.ts';
 import { motionFor, thicknessOf } from '#lib/shelf3d/motion.ts';
-import { contactOf, durationOf, easeInOut, mix, poseAt } from './flight-path.ts';
+import {
+	contactOf,
+	durationOf,
+	easeInOut,
+	mix,
+	poseAt,
+	shelfDelays,
+	listDelays,
+	PULL_MS
+} from './flight-path.ts';
 import { closeRow, openRow } from './list-rows.ts';
 import { allRows, anySpine, plank, rowOf, scrollerOf, shelf, shelfDrawing, spineOf } from './shelf-dom.ts';
-import { near, offstage, poseOf, travellers, type Traveller } from './travellers.ts';
+import { near, poseOf, travellers, type Traveller } from './travellers.ts';
 
 type View = 'shelf' | 'list';
 type ShelfStage = Required<Omit<EngineStage, 'plank'>>;
@@ -32,20 +41,16 @@ export interface ViewFlight {
 	abort: () => void;
 }
 
-const LIFT_MS = 560;
-const LIFT_STEP_MS = 34;
+const LIFT_MS = 320;
+const LIFT_STEP_MS = 20;
 /** Con tanti libri il passo si accorcia: la partenza dura sempre al massimo così. */
-const MAX_LIFT_STAGGER_MS = 800;
-/** Tra un libro e il successivo, all'arrivo. */
-const STAGGER_MS = 62;
-const MAX_STAGGER_MS = 880;
-/** La riga comincia ad aprirsi un attimo prima che il libro arrivi. */
-const ROW_BEFORE_MS = 190;
+const MAX_LIFT_STAGGER_MS = 175;
+
 /** Vista quasi frontale: nell'elenco il dorso è piatto. */
 const LIST_EYE = 90;
 
 /** Le due immagini sono identiche: basta un velo, per non vedere il cambio. */
-const HANDOVER_MS = 90;
+const HANDOVER_MS = 155;
 
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
@@ -63,15 +68,26 @@ function shelfStage(): ShelfStage {
 }
 
 /** Il ripiano se ne va quando la pagina lo ha già tolto: resta una copia, che svanisce. */
-function farewellPlank(hidden: HTMLElement[]): (() => void) | null {
+function farewellPlank(hidden: HTMLElement[]): ((delay?: number) => void) | null {
 	const original = plank();
 	if (!original) return null;
 	const rect = original.getBoundingClientRect();
 	const copy = original.cloneNode(true) as HTMLElement;
+	copy.inert = true;
 	copy.removeAttribute('data-part');
 	// La copia di un disegno nasce vuota.
 	const drawn = original.querySelector('canvas');
-	if (drawn) copy.querySelector('canvas')?.getContext('2d')?.drawImage(drawn, 0, 0);
+	const image = copy.querySelector('canvas');
+	if (drawn && image) {
+		const bounds = drawn.getBoundingClientRect();
+		Object.assign(image.style, {
+			height: String(bounds.height) + 'px',
+			top: String(bounds.top - rect.top) + 'px',
+			bottom: 'auto',
+			transition: 'none'
+		});
+		image.getContext('2d')?.drawImage(drawn, 0, 0);
+	}
 	// Stili suoi: quelli del componente vincerebbero su una classe, e la copia finirebbe in fondo alla pagina.
 	Object.assign(copy.style, {
 		position: 'fixed',
@@ -85,13 +101,23 @@ function farewellPlank(hidden: HTMLElement[]): (() => void) | null {
 	document.body.append(copy);
 	original.style.visibility = 'hidden';
 	hidden.push(original);
-	return () => {
+	return (delay = 0) => {
 		void copy
-			.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 780, easing: 'ease-in-out', fill: 'forwards' })
+			.animate([{ opacity: 1 }, { opacity: 0 }], {
+				delay,
+				duration: 520,
+				easing: 'ease-in-out',
+				fill: 'forwards'
+			})
 			.finished.finally(() => {
 				copy.remove();
 			});
 	};
+}
+
+/** I dorsi senza riga visibile si ritirano in profondità, ciascuno sul proprio asse. */
+function tucked(pose: Traveller['pose']): Traveller['pose'] {
+	return { ...pose, height: 1, thickness: 0.2, z: -65, tilt: 0 };
 }
 
 /** Tiene i libri mentre passano: dove sono, cosa è nascosto sotto, quando hanno finito. */
@@ -102,10 +128,10 @@ class Stage implements ViewFlight {
 	private target: ShelfStage;
 	private stageStart = Infinity;
 	private finish: (() => void) | undefined;
-	private leavePlank: (() => void) | null = null;
+	private leavePlank: ((delay?: number) => void) | null = null;
 	/** Ciò che è nascosto mentre lo disegna il palcoscenico: alla fine torna visibile. */
 	private hidden: HTMLElement[] = [];
-	private readonly timers: ReturnType<typeof setTimeout>[] = [];
+	private readonly reveals = new Map<Traveller, HTMLElement>();
 
 	constructor(
 		private readonly canvas: HTMLCanvasElement,
@@ -150,7 +176,7 @@ class Stage implements ViewFlight {
 
 	/** Ombre e punto di vista passano dalla vista di partenza a quella d'arrivo. */
 	private currentStage(now: number): ShelfStage {
-		const t = easeInOut((now - this.stageStart) / 1200);
+		const t = easeInOut((now - this.stageStart) / 880);
 		return {
 			floor: this.target.ground > 0 ? this.target.floor : this.stage.floor,
 			ground: mix(this.stage.ground, this.target.ground, t),
@@ -189,23 +215,30 @@ class Stage implements ViewFlight {
 	}
 
 	lift(): Promise<void> {
+		if (this.from === 'shelf') {
+			this.leavePlank = farewellPlank(this.hidden);
+			return Promise.resolve();
+		}
 		const start = performance.now();
 		const leaving = this.books.filter((book) => book.near);
 		const order = new Map(leaving.map((book, index) => [book, index]));
 		const step = Math.min(LIFT_STEP_MS, MAX_LIFT_STAGGER_MS / leaving.length);
-		if (this.from === 'list') {
-			for (const [book, index] of order) {
-				const row = rowOf(book.item.book.id);
-				if (row) closeRow(row, index * step);
-			}
-			for (const row of allRows()) {
-				if (!leaving.some(({ item }) => rowOf(item.book.id) === row)) row.style.visibility = 'hidden';
+		const closing = new Set<HTMLElement>();
+		for (const [book, index] of order) {
+			const row = rowOf(book.item.book.id);
+			if (row) {
+				closing.add(row);
+				closeRow(row, index * step);
 			}
 		}
-		if (this.from === 'shelf') this.leavePlank = farewellPlank(this.hidden);
-		const total = LIFT_MS + leaving.length * step;
-		const rise = this.from === 'shelf' ? 0.05 : 0.16;
-		const forward = this.from === 'shelf' ? 90 : 46;
+		for (const row of allRows()) {
+			if (!closing.has(row)) {
+				this.hidden.push(row);
+				row.style.visibility = 'hidden';
+			}
+		}
+		const total = LIFT_MS + Math.max(0, leaving.length - 1) * step;
+
 		return this.loop((now) => {
 			for (const book of this.books) {
 				const delay = (order.get(book) ?? 0) * step;
@@ -213,9 +246,9 @@ class Stage implements ViewFlight {
 				const { home } = book;
 				book.pose = {
 					...home,
-					y: home.y - home.height * rise * t,
-					z: forward * t,
-					tilt: t
+					y: home.y - home.height * 0.03 * t,
+					z: home.z + 10 * t,
+					tilt: t * 0.36
 				};
 			}
 			return now - start < total;
@@ -227,15 +260,15 @@ class Stage implements ViewFlight {
 		this.scrollToFirst(to);
 		this.cutLikeShelf();
 		this.target = to === 'shelf' ? shelfStage() : { ...this.stage, ground: 0, eyeHeight: LIST_EYE };
-		this.stageStart = performance.now() + (to === 'shelf' ? 200 : 0);
+		this.stageStart = performance.now();
 		const height = Math.max(
 			...this.books.map(({ home }) => home.height),
 			anySpine()?.getBoundingClientRect().height ?? 0
 		);
 		const scale = height / BOOK_HEIGHT_M;
-		this.leavePlank?.();
+		const lastStart = this.schedule(to, scale);
+		this.leavePlank?.(lastStart + PULL_MS / 2);
 		this.leavePlank = null;
-		this.schedule(to, scale);
 		return this.loop((now) => {
 			let going = false;
 			for (const book of this.books) {
@@ -244,6 +277,11 @@ class Stage implements ViewFlight {
 				const ms = now - flight.start;
 				going = true;
 				if (ms < 0) continue;
+				const row = this.reveals.get(book);
+				if (row && ms >= contactOf(flight)) {
+					openRow(row);
+					this.reveals.delete(book);
+				}
 				book.pose = poseAt(flight, ms, scale);
 				if (ms >= durationOf(flight)) {
 					flight.landed = true;
@@ -257,36 +295,36 @@ class Stage implements ViewFlight {
 	}
 
 	/** I libri partono nell'ordine in cui si leggono; quelli che arrivano fuori vista non si aspettano. */
-	private schedule(to: View, scale: number): void {
+	private schedule(to: View, scale: number): number {
 		const now = performance.now();
-		const arriving = this.books.filter(({ item }) => spineOf(item.book.id));
-		const step = Math.min(STAGGER_MS, MAX_STAGGER_MS / Math.max(1, arriving.length - 1));
-		for (const [index, book] of arriving.entries()) {
+		const arriving = this.books.flatMap((book) => {
 			const spine = spineOf(book.item.book.id);
-			if (!spine) continue;
-			const target = poseOf(spine);
+			if (!spine) return [];
+			const target = poseOf(spine, book.item.spine.shelfOffset);
 			const arrives = near(spine, target);
-			if (!arrives && !book.near) continue;
-			if (to === 'list') spine.style.visibility = 'hidden';
-			const end = arrives ? target : offstage(spine, target);
+			return arrives || book.near ? [{ book, spine, target, arrives }] : [];
+		});
+		const delays =
+			to === 'shelf'
+				? shelfDelays(
+						arriving.map(({ target }) => target.x),
+						window.innerWidth
+					)
+				: listDelays(arriving.map(({ arrives }) => arrives));
+		for (const [index, { book, spine, target, arrives }] of arriving.entries()) {
+			const end = to === 'list' && !arrives ? tucked(book.home) : target;
+			if (to === 'shelf' && !book.visible) book.pose = tucked(target);
 			const distance = Math.hypot(end.x - book.pose.x, end.y - book.pose.y) / scale;
 			const motion = motionFor(thicknessOf(book.item.spine), distance, to === 'shelf');
-			const start = now + index * step;
-			book.flight = { from: book.pose, to: end, motion, start, landed: false };
-			const contact = start - now + contactOf(book.flight);
-			if (to === 'list') this.revealRow(book.item.book.id, contact);
+			const start = now + (delays[index] ?? 0);
+			book.flight = { from: book.pose, to: end, motion, shelf: to === 'shelf', start, landed: false };
+			if (to === 'list' && arrives) {
+				spine.style.visibility = 'hidden';
+				const row = rowOf(book.item.book.id);
+				if (row) this.reveals.set(book, row);
+			}
 		}
-	}
-
-	private revealRow(id: string, contact: number): void {
-		const timer = setTimeout(
-			() => {
-				const row = rowOf(id);
-				if (row) openRow(row);
-			},
-			Math.max(0, contact - ROW_BEFORE_MS)
-		);
-		this.timers.push(timer);
+		return delays.at(-1) ?? 0;
 	}
 
 	/** L'altra vista riparte dal primo libro che si vedeva, non dall'inizio. */
@@ -312,7 +350,7 @@ class Stage implements ViewFlight {
 
 	abort(): void {
 		cancelAnimationFrame(this.frame);
-		for (const timer of this.timers) clearTimeout(timer);
+		this.reveals.clear();
 		this.finish?.();
 		this.leavePlank?.();
 		for (const element of this.hidden) element.style.visibility = '';
@@ -322,7 +360,7 @@ class Stage implements ViewFlight {
 }
 
 /** Quanto si aspetta, al massimo, che il palcoscenico sia pronto: oltre, il cambio avviene senza volo. */
-const PREPARE_MS = 2200;
+const PREPARE_MS = 850;
 
 export async function startViewSwitch(
 	canvas: HTMLCanvasElement,

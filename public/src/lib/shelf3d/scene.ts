@@ -220,7 +220,7 @@ export async function createShelfScene(
 			pose: {
 				x: rect.left + rect.width / 2 - view.left,
 				y: rect.top + rect.height / 2 - view.top,
-				z: 0,
+				z: item.spine.shelfOffset * rect.height,
 				thickness: rect.width,
 				height: rect.height,
 				tilt: lean.tilt,

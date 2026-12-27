@@ -1,7 +1,6 @@
 <!-- La barra di ricerca a pillola di Google, con il filtro dentro a destra e il conteggio dei risultati sotto. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { innerWidth } from 'svelte/reactivity/window';
 	import { TEXT } from '#lib/text.ts';
 	import Search from '~icons/material-symbols/search-rounded';
 
@@ -14,20 +13,12 @@
 
 	let { value = $bindable(), resultText, filter }: Props = $props();
 
-	/** Su uno schermo stretto l'invito non ci sta: resta l'etichetta, che è anche ciò che leggono gli screen reader. */
-	const ROOM_FOR_INVITATION = 760;
-	const placeholder = $derived(
-		(innerWidth.current ?? ROOM_FOR_INVITATION) < ROOM_FOR_INVITATION
-			? TEXT.search.label
-			: TEXT.search.invitation
-	);
-
 	let sideWidth = $state(0);
 </script>
 
 <div class="search enter">
 	<!-- Il testo si ferma prima del menu filtri, qualunque sia la sua larghezza (cambia con i filtri attivi). -->
-	<label class="field" style:--side-space={sideWidth > 0 ? `${sideWidth + 20}px` : undefined}>
+	<div class="field" style:--side-space={sideWidth > 0 ? `${sideWidth + 20}px` : undefined}>
 		<span class="icon" aria-hidden="true">
 			<Search />
 		</span>
@@ -36,7 +27,7 @@
 			name="q"
 			bind:value
 			aria-label={TEXT.search.label}
-			{placeholder}
+			placeholder={TEXT.search.label}
 			autocomplete="off"
 			spellcheck="false"
 			maxlength="80"
@@ -47,8 +38,10 @@
 				{@render filter()}
 			</span>
 		{/if}
-	</label>
-	<p class="result" aria-live="polite">{resultText}</p>
+	</div>
+	<p class={resultText ? 'result' : 'sr-only'} aria-live="polite">
+		{#key resultText}<span>{resultText}</span>{/key}
+	</p>
 </div>
 
 <style>
@@ -72,6 +65,10 @@
 	}
 
 	.icon {
+		transition:
+			scale 250ms ease-out,
+			rotate 250ms ease-out,
+			color 160ms;
 		position: absolute;
 		top: 50%;
 		left: 24px;
@@ -98,7 +95,10 @@
 		font-size: calc(18px * var(--ui-scale));
 		font-weight: 400;
 		color: var(--md-on-surface);
-		background: color-mix(in srgb, var(--md-surface-container-high) 78%, transparent);
+		background: color-mix(in srgb, var(--md-surface-container-lowest) 82%, transparent);
+		box-shadow:
+			0 2px 6px rgb(34 54 74 / 8%),
+			0 0 0 1px rgb(49 69 92 / 10%);
 		backdrop-filter: blur(14px) saturate(1.4);
 		outline: none;
 		transition:
@@ -107,10 +107,11 @@
 	}
 
 	input:hover {
-		background: color-mix(in srgb, var(--md-surface-container-highest) 82%, transparent);
+		background: color-mix(in srgb, var(--md-surface-container-lowest) 96%, transparent);
 	}
 
 	input:focus {
+		outline: 2px solid var(--md-primary);
 		background: color-mix(in srgb, var(--md-surface-container-lowest) 92%, transparent);
 		box-shadow: var(--md-elevation-2);
 	}
@@ -120,7 +121,7 @@
 	}
 
 	input::-webkit-search-cancel-button {
-		display: none;
+		cursor: pointer;
 	}
 
 	.side {
@@ -202,6 +203,40 @@
 			margin: 0;
 			overflow: hidden;
 			clip-path: inset(50%);
+		}
+	}
+
+	.field:focus-within .icon {
+		color: var(--md-primary);
+		scale: 1.1;
+		rotate: -6deg;
+	}
+
+	.result span {
+		display: inline-block;
+		animation: result-in 230ms ease-out;
+	}
+
+	@keyframes result-in {
+		from {
+			opacity: 0;
+			translate: 0 4px;
+		}
+	}
+
+	@media (width <= 560px) and (height > 500px) {
+		.side {
+			gap: 4px;
+		}
+	}
+
+	@media (width <= 480px) and (height <= 500px) {
+		input {
+			padding-left: 12px;
+		}
+
+		.icon {
+			display: none;
 		}
 	}
 </style>

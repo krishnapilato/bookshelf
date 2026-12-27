@@ -5,12 +5,13 @@
 	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { Debounced, watch } from 'runed';
-	import { bookParams, hasCriteria, writeCriteria, type Criteria } from '#lib/catalog/criteria.ts';
+	import { bookParams, queryText, writeCriteria, type Criteria } from '#lib/catalog/criteria.ts';
 	import type { Filters } from '#lib/catalog/filters.ts';
 	import { TEXT } from '#lib/text.ts';
 	import type { OpenedBook } from '#lib/catalog/shelf.ts';
 	import type { ViewFlight } from '#lib/motion/view-switch.ts';
 	import { spineFor } from '#lib/catalog/spine.ts';
+	import { CatalogController } from '#lib/catalog/controller.ts';
 	import { nextPage } from '#lib/catalog/next-page.ts';
 	import type { Book } from '#lib/catalog/types.ts';
 	import SearchBar from '#lib/components/SearchBar.svelte';
@@ -38,7 +39,10 @@
 	let away: string[] = $state([]);
 	/** I libri sullo scaffale: la pagina dal server più quelli caricati scorrendo. */
 	let loaded: Book[] = $derived(data.books);
-	let loading = false;
+	const controller = $derived(
+		new CatalogController(data.criteria, data.books, data.total, nextPage, data.offset)
+	);
+	let deferred: Criteria | null = null;
 	let top: HTMLElement | undefined = $state();
 	/** Le due viste sanno smontarsi; a schermo ce n'è una sola. */
 	let view:
@@ -51,7 +55,7 @@
 	let modal: { close: () => Promise<void> } | undefined = $state();
 	/** Il libro del link con cui si è arrivati: si apre una volta sola, a scaffale pronto. */
 	let linked = untrack(() => data.linked);
-	let switching = false;
+	let switching = $state(false);
 	/** Un clic arrivato a volo in corso: vale, appena i libri sono posati. */
 	let switchAgain = false;
 	/** Il palcoscenico del passaggio tra le due viste. */
@@ -63,18 +67,19 @@
 	let arrival: 'none' | 'flying' | 'landed' = $state('none');
 	let shelfDrawn: (() => void) | undefined;
 
-	const list = $derived(data.criteria.view === 'list');
+	let criteria = $derived(data.criteria);
+	const list = $derived(criteria.view === 'list');
 	const items = $derived(loaded.map((book) => ({ book, spine: spineFor(book) })));
 	const resultText = $derived.by(() => {
-		if (data.total === null) return loaded.length > 0 ? TEXT.results.opening : TEXT.results.empty;
+		if (data.total === null) return loaded.length > 0 ? '' : TEXT.results.empty;
 		if (data.total === 0) return TEXT.results.none;
 		return TEXT.results.found(data.total, loaded.length, list);
 	});
 
 	/** Ricerca e filtri finiscono nell'URL; il server risponde con lo scaffale giusto. */
-	async function show(criteria: Criteria): Promise<void> {
+	async function show(criteria: Criteria, shallow = false): Promise<void> {
 		const params = writeCriteria(criteria).toString();
-		await goto(params ? resolve(`/?${params}`) : resolve('/'), { replace: true, reset: false });
+		await goto(params ? resolve(`/?${params}`) : resolve('/'), { replace: true, reset: false, shallow });
 	}
 
 	/** Il volo dei libri da una vista all'altra; null se qui non si può fare (niente WebGL, meno movimento). */
@@ -103,14 +108,15 @@
 		}
 		switching = true;
 		menuOpen = false;
-		const kept = loaded;
+
 		const flight = await prepareFlight();
 		try {
 			await (flight ?? plainLeave()).lift();
 			const before = top?.getBoundingClientRect().top ?? 0;
 			if (flight) arrival = 'flying';
-			await show({ ...data.criteria, view: list ? 'shelf' : 'list' });
-			loaded = kept;
+			const target: Criteria = { ...criteria, view: list ? 'shelf' : 'list' };
+			await show(target, true);
+			criteria = target;
 			await tick();
 			glideFrom(before);
 			if (flight) await landBooks(flight);
@@ -121,6 +127,7 @@
 			arrival = 'none';
 			switching = false;
 		}
+		await applyDeferred();
 		if (switchAgain) {
 			switchAgain = false;
 			await switchView();
@@ -167,31 +174,39 @@
 		const moved = before - top.getBoundingClientRect().top;
 		if (moved === 0) return;
 		top.animate([{ transform: `translateY(${String(moved)}px)` }, { transform: 'none' }], {
-			duration: 1000,
+			duration: 740,
 			easing: 'cubic-bezier(.4,0,.2,1)'
 		});
 	}
 
-	const typed = new Debounced(() => search.trim(), 300);
+	async function applyDeferred(): Promise<void> {
+		if (!deferred) return;
+		const pending = deferred;
+		deferred = null;
+		await show({ ...pending, view: criteria.view });
+	}
+
+	function update(criteria: Criteria): void {
+		if (switching) deferred = criteria;
+		else void show(criteria);
+	}
+	const typed = new Debounced(() => queryText(search), 260);
 	watch(
 		() => typed.current,
 		(query) => {
-			if (query !== data.criteria.query) void show({ ...data.criteria, query });
+			if (query !== data.criteria.query) update({ ...(deferred ?? criteria), query });
 		},
 		{ lazy: true }
 	);
 
 	async function loadMore(): Promise<void> {
-		const { criteria, total } = data;
-		if (loading || total === null || !hasCriteria(criteria) || loaded.length >= total) return;
-		loading = true;
+		if (switching) return;
+		const session = controller;
 		try {
-			const page = await nextPage(criteria, loaded.length);
-			if (criteria !== data.criteria) return;
-			const known = new Set(loaded.map((book) => book.id));
-			loaded = [...loaded, ...page.books.filter((book) => !known.has(book.id))];
-		} finally {
-			loading = false;
+			const more = await session.more();
+			if (controller === session && more.length) loaded = [...loaded, ...more];
+		} catch (error) {
+			report('caricamento dei prossimi libri', error);
 		}
 	}
 
@@ -200,7 +215,7 @@
 		if (opened) return;
 		opened = book;
 		const id = book.book.id;
-		void goto(resolve(`/?${bookParams(data.criteria, id)}`), { state: { book: id }, shallow: true });
+		void goto(resolve(`/?${bookParams(criteria, id)}`), { state: { book: id }, shallow: true });
 	}
 
 	// Il tasto indietro toglie il libro dalla cronologia: la scheda si chiude.
@@ -215,7 +230,7 @@
 		const id = linked;
 		linked = null;
 		if (id === null) return;
-		const params = writeCriteria(data.criteria).toString();
+		const params = writeCriteria(criteria).toString();
 		void goto(params ? resolve(`/?${params}`) : resolve('/'), { state: {}, shallow: true, replace: true });
 		// Prima si vede lo scaffale, poi il libro ne esce.
 		setTimeout(() => void view?.openById?.(id), 2300);
@@ -231,7 +246,7 @@
 	function passTo(next: OpenedBook): void {
 		opened = next;
 		const id = next.book.id;
-		const address = resolve(`/?${bookParams(data.criteria, id)}`);
+		const address = resolve(`/?${bookParams(criteria, id)}`);
 		void goto(address, { state: { book: id }, shallow: true, replace: true });
 	}
 
@@ -264,27 +279,21 @@
 	<meta name="description" content={TEXT.description} />
 </svelte:head>
 
-<svelte:window
-	onkeydown={(event: KeyboardEvent) => {
-		if (event.key === 'Escape') menuOpen = false;
-	}}
-/>
-
 <div class="page">
-	<main class={{ list }}>
+	<main class={{ list, switching }}>
 		<h1 class="sr-only">{TEXT.heading}</h1>
 
 		<div class="top" bind:this={top}>
 			<SearchBar bind:value={search} {resultText}>
 				{#snippet filter()}
-					<ViewSwitch criteria={data.criteria} onswitch={() => void switchView()} />
+					<ViewSwitch {criteria} onswitch={() => void switchView()} />
 					<FilterMenu
 						filters={data.criteria.filters}
 						bind:open={menuOpen}
 						letters={data.letters}
 						genres={data.genres}
 						onchange={(filters: Filters) => {
-							void show({ ...data.criteria, query: search.trim(), filters });
+							update({ ...criteria, query: queryText(search), filters });
 						}}
 					/>
 				{/snippet}
@@ -304,14 +313,14 @@
 					openLinked();
 				}}
 				{away}
-				locked={opened !== null || menuOpen || arrival !== 'none'}
+				locked={opened !== null || menuOpen || switching}
 				onopen={openBook}
 				onneedmore={() => void loadMore()}
 			/>
 		{/if}
 	</main>
 
-	<Footer />
+	{#if list && !switching}<Footer />{:else if list}<div class="footer-space"></div>{/if}
 </div>
 
 <canvas class="stage" bind:this={stage} aria-hidden="true"></canvas>
@@ -331,6 +340,16 @@
 {/if}
 
 <style>
+	.footer-space {
+		height: 36px;
+	}
+
+	@media (height <= 500px) {
+		.footer-space {
+			height: 0;
+		}
+	}
+
 	.page {
 		display: flex;
 		flex-direction: column;
@@ -343,7 +362,7 @@
 		font-size: calc(18px * var(--ui-scale));
 		line-height: 1.5;
 		color: var(--md-on-surface);
-		background: var(--md-surface);
+		background: linear-gradient(170deg, #eaf2fa 0%, #f5f7f7 43%, #faf5ea 100%);
 	}
 
 	main {
@@ -377,6 +396,11 @@
 	.top {
 		position: relative;
 		z-index: 10;
+	}
+
+	main.switching :global(.scroller) {
+		pointer-events: none;
+		overflow: hidden;
 	}
 
 	main.list {

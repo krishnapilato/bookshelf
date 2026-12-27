@@ -19,6 +19,7 @@ export const load: PageServerLoad = async ({ url }) => {
 		criteria,
 		linked,
 		total: shelf.total,
+		offset: shelf.books.length,
 		books: await shelfWithBook(shelf.books, linked),
 		letters: await catalogLetters(),
 		genres: await catalogGenres()

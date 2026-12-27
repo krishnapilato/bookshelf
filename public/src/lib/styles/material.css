@@ -7,7 +7,7 @@
 	--md-on-primary: #fff;
 	--md-secondary-container: #c2e7ff;
 	--md-on-secondary-container: #001d35;
-	--md-surface: #f8fafd;
+	--md-surface: #f5f7f7;
 	--md-on-surface: #1f1f1f;
 	--md-on-surface-variant: #444746;
 	--md-surface-container-lowest: #fff;
@@ -22,19 +22,19 @@
 	 * Le tele dei dorsi: colori veri da legatoria, smorzati perché stiano bene accanto all'interfaccia.
 	 * Titoli in avorio sulle tele scure, in inchiostro su quelle chiare; filetti e segnalibri oro, blu o mattone.
 	 */
-	--spine-navy: #1e3a5f;
-	--spine-bottle: #1f4d3a;
-	--spine-burgundy: #5e1f2b;
-	--spine-brick: #9a3b26;
-	--spine-slate: #4e5d6c;
-	--spine-charcoal: #2a2a2a;
-	--spine-mustard: #c79a2e;
-	--spine-sage: #a8bca1;
-	--spine-paper: #cfdde8;
-	--spine-ivory: #efe8d8;
+	--spine-navy: #164b79;
+	--spine-bottle: #14604f;
+	--spine-burgundy: #8e2643;
+	--spine-brick: #ac4426;
+	--spine-slate: #435985;
+	--spine-charcoal: #352e40;
+	--spine-mustard: #e1a63e;
+	--spine-sage: #acbf8e;
+	--spine-paper: #9dced2;
+	--spine-ivory: #efe1be;
 	--spine-ink: #1f1f1f;
 	--spine-light-ink: #f3eee2;
-	--spine-gold: #c9a55a;
+	--spine-gold: #deb469;
 	--md-shape-s: 12px;
 	--md-shape-m: 20px;
 	--md-shape-l: 28px;
@@ -47,8 +47,8 @@
 	/* Le molle di Motion.kt: "spatial" con appena un accenno di rimbalzo, "effects" senza. */
 	--md-spring-spatial: linear(0, 0.2 6%, 0.55 14%, 0.8 23%, 0.93 32%, 1 42%, 1.012 52%, 1.006 68%, 1);
 	--md-ease-effects: cubic-bezier(0.2, 0, 0, 1);
-	--md-duration-spatial: 700ms;
-	--md-duration-effects: 500ms;
+	--md-duration-spatial: 420ms;
+	--md-duration-effects: 260ms;
 	--md-duration-state: 150ms;
 	--md-font: 'Roboto Flex Variable', system-ui, sans-serif;
 
@@ -212,7 +212,7 @@ textarea {
  */
 .enter {
 	animation: md-enter var(--md-duration-spatial) var(--md-spring-spatial) backwards;
-	animation-delay: calc(var(--i, 0) * 70ms);
+	animation-delay: calc(var(--i, 0) * 30ms);
 }
 
 @keyframes md-enter {
@@ -223,9 +223,9 @@ textarea {
 }
 
 /* Telefono in piedi: c'è altezza in abbondanza, i dorsi crescono e i titoli si leggono. */
-@media (width <= 560px) and (height >= 700px) {
+@media (width <= 560px) and (height > 500px) {
 	:root {
-		--shelf-em: clamp(11px, calc((100svh - 432px) / 30), 16px);
+		--shelf-em: clamp(6px, calc((100dvh - 380px) / 30), 16px);
 	}
 }
 
@@ -233,5 +233,34 @@ textarea {
 @media (height <= 500px) {
 	:root {
 		--shelf-em: clamp(4.5px, calc((100svh - 190px) / 30), 13px);
+	}
+}
+
+:where(.icon-btn, .tools button, .close, .trigger, .pane button) {
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	:where(.trigger, .tools button, .close, .pane button, .icon-btn):enabled:active,
+	.icon-btn:active {
+		scale: 0.95;
+	}
+
+	:where(.tools button, .close, .pane button, .trigger, .icon-btn) {
+		transition:
+			scale 160ms ease-out,
+			background-color 180ms ease-out;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		/* stylelint-disable declaration-no-important -- La preferenza di accessibilità prevale sugli stili locali. */
+		animation: none !important;
+		transition: none !important;
+		/* stylelint-enable declaration-no-important */
 	}
 }

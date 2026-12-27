@@ -56,6 +56,15 @@ def tree(x, s):
 def grain():
     u, v = np.meshgrid((np.arange(WIDTH) + 0.5) / WIDTH, (np.arange(HEIGHT) + 0.5) / HEIGHT)
     x, s = u * LENGTH, v * (DEPTH + THICK)
+    # Piccoli rami inglobati nel taglio. La fibra devia attorno al nodo anche sul bordo tondo.
+    knots = np.zeros_like(s)
+    ripple = np.zeros_like(s)
+    for cx, cs, radius in [(28, 17.1, 0.48), (86, 18.45, 0.34), (110, 15.6, 0.72), (47, 11, 0.65)]:
+        dx, dy = (x - cx) / (radius * 2.65), (s - cs) / radius
+        d = np.hypot(dx, dy) + 0.17 * fbm(dx * 2, dy * 2, 2)
+        ripple += radius * dy * np.exp(-0.25 * dx**2 - 0.45 * dy**2)
+        knots += np.exp(-2.2 * d**2) + 0.33 * np.exp(-((d - 0.94) / 0.14)**2)
+    s = s - 0.72 * ripple
     r = tree(x, s)
     # Anni buoni e anni cattivi: gli anelli non sono mai larghi uguale.
     years = r * 2.5 + 1.5 * fbm(r * 0.55, np.zeros_like(r) + 9, 3)
@@ -76,7 +85,8 @@ def grain():
     mirror = np.clip(noise(x * 0.75 + 11, across * 7.0) - 0.80, 0, 1) * 5 * np.clip(noise(x * 0.05, s * 0.2) - 0.35, 0, 1)
     light = 0.735 - 0.15 * early * strength - 0.055 * late - 0.20 * pores * (0.45 + 0.55 * early)
     light += 0.17 * fibres + 0.15 * silk + 0.10 * mirror + 0.11 * fbm(x * 0.02, s * 0.28, 3)
-    height = 0.62 - 0.42 * pores - 0.12 * early * strength + 0.16 * fibres
+    light -= 0.29 * knots + 0.042
+    height = 0.62 - 0.24 * knots - 0.42 * pores - 0.12 * early * strength + 0.16 * fibres
     rough = 0.60 + 0.14 * early * strength + 0.16 * pores + 0.10 * silk - 0.22 * mirror
     return light, height, rough, u, v
 

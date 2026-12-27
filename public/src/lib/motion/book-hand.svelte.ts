@@ -119,11 +119,15 @@ export class BookHand {
 		if (!flight || !finger || !doing || this.fingers.size > 0) return;
 		this.doing = null;
 		this.gripped = false;
-		this.swiped ||= this.moved;
-		const tapped = event.type === 'pointerup' && !this.moved;
+		this.swiped = this.moved;
 		if (doing === 'part') flight.letGo();
+		if (event.type === 'pointercancel' || doing === 'pinch') {
+			this.swiped = true;
+			if (doing === 'book') flight.hold();
+			return;
+		}
 		if (doing === 'beside') this.swipe();
-		else if (doing !== 'pinch' && tapped) this.tap(flight, event.clientX);
+		else if (!this.moved) this.tap(flight, event.clientX);
 		else if (doing === 'book') this.letGo(flight, event.timeStamp);
 	}
 

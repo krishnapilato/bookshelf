@@ -1,12 +1,8 @@
-<!--
-  Il menu Material dei filtri, come nel gestionale: prima il filtro, poi il valore. I due pannelli scorrono
-  di lato e il menu cambia altezza con la molla dell'app.
--->
+<!-- Una scelta alla volta, con il valore corrente e il comando per tornare indietro. -->
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { onClickOutside, watch } from 'runed';
-	import { innerWidth } from 'svelte/reactivity/window';
-	import Down from '~icons/material-symbols/arrow-drop-down-rounded';
+	import { onClickOutside } from 'runed';
+	import Expand from '~icons/material-symbols/arrow-drop-down-rounded';
 	import Back from '~icons/material-symbols/arrow-back-rounded';
 	import Next from '~icons/material-symbols/chevron-right-rounded';
 	import Tune from '~icons/material-symbols/tune-rounded';
@@ -29,49 +25,62 @@
 		open: boolean;
 		/** Iniziali dei cognomi presenti in catalogo: le altre lettere sono spente. */
 		letters: string[];
-		/** I generi presenti in catalogo: gli altri si vedono, ma spenti. */
+		/** Solo i generi presenti in catalogo. */
 		genres: string[];
 		onchange: (filters: Filters) => void;
 	}
 
 	let { filters, open = $bindable(), letters, genres, onchange }: Props = $props();
 
-	/** Oltre questo numero di voci il menu non cresce più: si scorre. */
-	const MAX_ROWS = 8;
-
-	const MENU_WIDTH = 272;
-	const ROW_HEIGHT = 52;
-	const FILTER_ROW_HEIGHT = 60;
-	const FAMILY_HEIGHT = 40;
-	const LETTER_GRID_HEIGHT = 248;
-
 	let box: HTMLElement | undefined = $state();
 	let openKey: FilterKey | null = $state(null);
 	/** Il pannello dei valori: scorre per conto suo, e si riapre sempre dall'inizio. */
 	let values: HTMLElement | undefined = $state();
-	let track: HTMLElement | undefined = $state();
-	/** Resta valorizzato mentre il pannello scorre indietro, così non si svuota a metà animazione. */
-	let shownKey: FilterKey = $state('genre');
-	let opensBeside = $state(true);
-
-	const families = $derived(genreFamilies(genres));
+	let trigger: HTMLButtonElement | undefined = $state();
+	let previous: HTMLButtonElement | undefined;
+	const shownKey = $derived.by((): FilterKey => openKey ?? 'genre');
+	const families = $derived(
+		genreFamilies(genres)
+			.map((family) => ({
+				...family,
+				genres: family.genres.filter((genre) => genres.includes(genre) && genre !== ALL)
+			}))
+			.filter((family) => family.genres.length > 0)
+	);
 	const active = $derived(activeFilterLabels(filters));
 	/** Per chi usa un lettore di schermo: quali filtri sono attivi. A vista c'è sempre e solo il nome del menu. */
 	const label = $derived(active.length === 0 ? TEXT.filters.none : active.join(' · '));
-	const menuHeight = $derived.by(() => {
-		if (!openKey) return 18 + FILTER_KEYS.length * FILTER_ROW_HEIGHT + (active.length > 0 ? 56 : 0);
-		if (shownKey === 'letter') return 72 + ROW_HEIGHT + LETTER_GRID_HEIGHT;
-		if (shownKey === 'genre') return 72 + MAX_ROWS * ROW_HEIGHT;
-		return 72 + FILTERS[shownKey].options.length * ROW_HEIGHT;
-	});
+	function back(): void {
+		openKey = null;
+		void tick().then(() => previous?.focus());
+	}
 
-	watch(
-		() => innerWidth.current,
-		(width = 0) => {
-			if (box) opensBeside = width - box.getBoundingClientRect().right >= MENU_WIDTH + 40;
+	function keys(event: KeyboardEvent): void {
+		if (!open) return;
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			event.stopPropagation();
+			if (openKey) back();
+			else {
+				open = false;
+				trigger?.focus();
+			}
+			return;
 		}
-	);
-
+		if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+		event.preventDefault();
+		const buttons = [
+			...(box?.querySelectorAll<HTMLButtonElement>('.pane:not([hidden]) button:enabled') ?? [])
+		];
+		const at = buttons.findIndex((button) => button === document.activeElement);
+		const next =
+			event.key === 'Home'
+				? 0
+				: event.key === 'End'
+					? buttons.length - 1
+					: at + (event.key === 'ArrowDown' ? 1 : -1);
+		buttons[(next + buttons.length) % buttons.length]?.focus();
+	}
 	onClickOutside(
 		() => box,
 		() => {
@@ -79,37 +88,33 @@
 		}
 	);
 
-	/**
-	 * Si riapre sempre dal primo livello: il menu ci torna mentre è ancora chiuso e invisibile, senza
-	 * animazione, e solo dopo compare. Così non si vede mai scorrere indietro dal sottomenu.
-	 */
-	async function toggle(): Promise<void> {
-		if (!open) {
-			openKey = null;
-			await tick();
-			// Il browser deve registrare il primo livello prima dell'apertura, o anima i due passaggi insieme.
-			track?.getBoundingClientRect();
-		}
+	function toggle(): void {
+		openKey = null;
 		open = !open;
+		if (open)
+			void tick().then(() => box?.querySelector<HTMLButtonElement>('.item')?.focus({ preventScroll: true }));
 	}
 
-	function showOptions(key: FilterKey): void {
-		values?.scrollTo({ top: 0 });
+	function showOptions(key: FilterKey, button: HTMLButtonElement): void {
+		previous = button;
 		openKey = key;
-		shownKey = key;
+		void tick().then(() => {
+			values?.scrollTo({ top: 0 });
+			values?.querySelector<HTMLButtonElement>('.back')?.focus({ preventScroll: true });
+		});
 	}
 
 	function apply(next: Filters): void {
+		trigger?.focus();
 		onchange(next);
 		openKey = null;
 		open = false;
 	}
 </script>
 
-{#snippet choice(option: string, available: boolean)}
+{#snippet choice(option: string)}
 	<FilterOption
-		{option}
-		{available}
+		option={option === ALL ? (shownKey === 'genre' ? TEXT.filters.allGenres : TEXT.filters.allYears) : option}
 		selected={filters[shownKey] === option}
 		onchoose={() => {
 			apply({ ...filters, [shownKey]: option });
@@ -117,11 +122,19 @@
 	/>
 {/snippet}
 
-<span class="box" bind:this={box}>
+<svelte:window onkeydown={keys} />
+<span
+	class="box"
+	bind:this={box}
+	onfocusout={(event) => {
+		if (event.relatedTarget instanceof Node && !box?.contains(event.relatedTarget)) open = false;
+	}}
+>
 	<button
 		type="button"
 		class="trigger"
-		onclick={() => void toggle()}
+		bind:this={trigger}
+		onclick={toggle}
 		aria-haspopup="menu"
 		aria-expanded={open}
 		aria-label="{TEXT.filters.name}: {label}"
@@ -131,36 +144,27 @@
 		<span class="trigger-label">{TEXT.filters.name}</span>
 		{#if active.length > 0}<span class="badge" aria-hidden="true">{active.length}</span>{/if}
 		<span class={['chevron', { flipped: open }]}>
-			{#if opensBeside}
-				<Next aria-hidden="true" />
-			{:else}
-				<Down aria-hidden="true" />
-			{/if}
+			<Expand aria-hidden="true" />
 		</span>
 	</button>
 
-	<span
-		class={['menu', { open, below: !opensBeside }]}
-		role="menu"
-		aria-label={TEXT.filters.name}
-		style:height="{menuHeight}px"
-		style:--family-height="{FAMILY_HEIGHT}px"
-		inert={!open}
-	>
-		<span class={['track', { 'showing-options': openKey !== null }]} bind:this={track}>
-			<span class="pane">
+	<span class={['menu', { open }]} role="menu" aria-label={TEXT.filters.name} inert={!open}>
+		<span class={['track', { 'showing-options': openKey !== null }]}>
+			<span class="pane" hidden={openKey !== null}>
 				{#each FILTER_KEYS as key (key)}
 					<button
 						type="button"
 						role="menuitem"
 						class="item"
-						onclick={() => {
-							showOptions(key);
+						onclick={(event) => {
+							showOptions(key, event.currentTarget);
 						}}
 					>
 						<span class="item-text">
 							<span class="item-label">{FILTERS[key].title}</span>
-							<span class={['item-value', { set: filters[key] !== ALL }]}>{filters[key]}</span>
+							<span class={['item-value', { set: filters[key] !== ALL }]}>
+								{filters[key] === ALL ? TEXT.filters.hints[key] : filters[key]}
+							</span>
 						</span>
 						<Next aria-hidden="true" />
 					</button>
@@ -178,16 +182,10 @@
 				{/if}
 			</span>
 
-			<span class="pane" bind:this={values}>
-				<button
-					type="button"
-					class="back"
-					onclick={() => {
-						openKey = null;
-					}}
-				>
+			<span class="pane" hidden={openKey === null} bind:this={values}>
+				<button type="button" class="back" onclick={back} aria-label={FILTERS[shownKey].title}>
 					<Back aria-hidden="true" />
-					{FILTERS[shownKey].title}
+					{TEXT.filters.back} <strong>{FILTERS[shownKey].title}</strong>
 				</button>
 				{#if shownKey === 'letter'}
 					<FilterOption
@@ -215,16 +213,16 @@
 						{/each}
 					</span>
 				{:else if shownKey === 'genre'}
-					{@render choice(ALL, true)}
+					{@render choice(ALL)}
 					{#each families as family (family.name)}
-						<span class="family" aria-hidden="true">{family.name}</span>
+						<span class="family">{family.name}</span>
 						{#each family.genres as genre (genre)}
-							{@render choice(genre, genres.includes(genre))}
+							{@render choice(genre)}
 						{/each}
 					{/each}
 				{:else}
 					{#each FILTERS[shownKey].options as option (option)}
-						{@render choice(option, true)}
+						{@render choice(option)}
 					{/each}
 				{/if}
 			</span>
@@ -324,84 +322,57 @@
 
 	.menu {
 		position: absolute;
-		top: -12px;
-		left: calc(100% + 24px);
+		top: calc(100% + 14px);
+		right: -10px;
 		z-index: 20;
-		width: 272px;
-		max-height: calc(100svh - 96px);
+		width: min(370px, 100vw - 32px);
 		overflow: clip;
 		border-radius: var(--md-shape-m);
-		background: var(--glass);
-		backdrop-filter: blur(20px) saturate(1.5);
-		box-shadow: var(--md-elevation-2);
-		visibility: hidden;
-		opacity: 0;
-		transform: translateX(-8px) scale(0.97);
-		transform-origin: left top;
-		transition:
-			opacity var(--md-duration-effects) var(--md-ease-effects),
-			transform var(--md-duration-spatial) var(--md-spring-spatial),
-			height var(--md-duration-spatial) var(--md-spring-spatial),
-			visibility 0s linear var(--md-duration-effects);
-	}
-
-	.menu.below {
-		top: calc(100% + 18px);
-		right: -12px;
-		left: auto;
-		max-height: calc(100svh - 190px);
-		transform: translateY(-8px) scale(0.97);
-		transform-origin: right top;
+		background: var(--md-surface-container-lowest);
+		box-shadow:
+			0 10px 40px rgb(22 37 65 / 21%),
+			0 0 0 1px var(--md-outline-variant);
+		display: none;
 	}
 
 	.menu.open {
-		visibility: visible;
-		opacity: 1;
-		transform: none;
-		transition-delay: 0s;
+		display: block;
+		isolation: isolate;
 	}
 
-	.track {
-		display: flex;
-		width: 200%;
-		height: 100%;
-		transition: transform var(--md-duration-spatial) var(--md-spring-spatial);
-	}
-
-	.track.showing-options {
-		transform: translateX(-50%);
-	}
-
-	/* Da chiuso niente altezza né scorrimento animati: il ritorno al primo livello resta invisibile. */
-	.menu:not(.open) {
-		transition-property: opacity, transform, visibility;
-	}
-
-	.menu:not(.open) .track {
-		transition: none;
-	}
-
-	/* Ogni pannello è alto quanto il menu e scorre per conto suo: i generi sono molti, i filtri tre. */
-	.pane {
+	.pane:not([hidden]) {
 		display: flex;
 		flex-direction: column;
-		width: 50%;
-		height: 100%;
-		padding: 8px 0;
-		box-sizing: border-box;
+		max-height: min(480px, 60dvh, 100dvh - 200px);
 		overflow: hidden auto;
 		overscroll-behavior: contain;
-		scrollbar-width: thin;
-		scrollbar-color: var(--md-outline-variant) transparent;
+		animation: reveal 160ms ease-out;
 	}
 
 	.pane > * {
 		flex: none;
 	}
 
+	.pane :global(button:focus-visible) {
+		outline-offset: -4px;
+	}
+
+	@keyframes reveal {
+		from {
+			opacity: 0.85;
+			translate: 0 -4px;
+		}
+	}
+
 	@media (height <= 500px) {
-		.menu.below {
-			max-height: calc(100svh - 90px);
+		.pane:not([hidden]) {
+			max-height: calc(100dvh - 90px);
+		}
+	}
+
+	@media (width <= 560px) and (height > 500px) {
+		.menu {
+			right: 0;
 		}
 	}
 
@@ -430,8 +401,9 @@
 
 	.item {
 		gap: 16px;
-		min-height: 60px;
-		font-size: calc(17px * var(--ui-scale));
+		min-height: 80px;
+		border-bottom: 1px solid var(--md-outline-variant);
+		font-size: calc(19px * var(--ui-scale));
 	}
 
 	.item-text {
@@ -446,7 +418,9 @@
 	}
 
 	.item-value {
-		font-size: 0.82em;
+		font-size: 16px;
+		margin-top: 5px;
+		overflow-wrap: anywhere;
 		color: var(--md-on-surface-variant);
 	}
 
@@ -465,7 +439,8 @@
 
 	.back {
 		position: sticky;
-		top: -8px;
+		top: 0;
+		justify-content: space-between;
 		z-index: 1;
 		gap: 10px;
 		min-height: 52px;
@@ -478,27 +453,27 @@
 	.family {
 		display: flex;
 		align-items: end;
-		height: var(--family-height);
+		min-height: 44px;
 		padding: 0 20px 4px;
 		box-sizing: border-box;
-		font-size: calc(14px * var(--ui-scale));
+		font-size: calc(16px * var(--ui-scale));
 		font-weight: 600;
 		color: var(--md-primary);
 	}
 
 	.letters {
 		display: grid;
-		grid-template-columns: repeat(6, 1fr);
+		grid-template-columns: repeat(5, 1fr);
 		gap: 4px;
 		padding: 8px 14px 12px;
 	}
 
 	.letter {
-		height: 44px;
+		height: 48px;
 		padding: 0;
 		border: 0;
 		border-radius: var(--md-shape-full);
-		font-size: calc(17px * var(--ui-scale));
+		font-size: calc(19px * var(--ui-scale));
 		font-weight: 600;
 		color: var(--md-on-surface);
 		background: transparent;

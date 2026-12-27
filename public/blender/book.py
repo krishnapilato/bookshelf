@@ -18,8 +18,8 @@ In glTF (Y in alto) il dorso guarda verso +Z e il libro si estende verso -Z.
 import math
 import sys
 
-import bmesh
 import bpy
+import bmesh
 
 SPINE_THICKNESS = 0.14
 BOOK_DEPTH = 0.7
@@ -96,10 +96,17 @@ def spine(cover, label):
     half = SPINE_THICKNESS / 2
     x, y, z = (-half, half), (0.0, BOARD), (0.0, 1.0)
     bm = box_mesh(x, y, z, cuts_x=SPINE_SEGMENTS)
+    # Cuffie rivoltate sul dorso. Due piccoli labbri e una gola sotto ciascun risvolto.
+    vertical = [e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 0.9]
+    levels = (0, 0.008, 0.021, 0.979, 0.992, 1)
+    bmesh.ops.subdivide_edges(bm, edges=vertical, cuts=len(levels) - 2, use_grid_fill=True)
     for v in bm.verts:
+        v.co.z = levels[round(v.co.z * (len(levels) - 1))]
         round_ = 1 - (v.co.x / half) ** 2
         if v.co.y < BOARD / 2:
-            v.co.y -= SPINE_BULGE * round_
+            end = min(v.co.z, 1 - v.co.z)
+            lip = 0.0025 if end < 0.01 else -0.001 if end < 0.025 else 0
+            v.co.y -= SPINE_BULGE * round_ + lip * (0.6 + 0.4 * round_)
         else:
             # Dentro segue la stessa curva: agli spigoli è il cartone dei piatti, al centro la sola lastra.
             edge = min(1.0, max(0.0, (abs(v.co.x / half) - 0.7) / 0.13))
@@ -203,14 +210,16 @@ def page_block(pages):
     half = SPINE_THICKNESS / 2 - BOARD - 0.002
     bm = bmesh.new()
     rings = []
-    steps = 36 if SHELF else 120
+    steps = 36 if SHELF else 192
     signatures = 12
     for i in range(steps + 1):
         t = i / steps
         x = -half + 2 * half * t
         # Ogni fascicolo è un piccolo dorso tondo; i fogli non sono mai perfettamente pari.
-        fold = 0.0013 * abs(math.sin(math.pi * signatures * t)) ** 1.6
-        uneven = 0.0005 * math.sin(i * 12.9898) * math.sin(i * 4.1414)
+        phase = (signatures * t) % 1
+        valley = math.exp(-((min(phase, 1 - phase) / 0.095) ** 2))
+        fold = 0.0017 * valley + 0.00055 * math.sin(math.floor(signatures * t) * 2.4)
+        uneven = 0.00075 * math.sin(i * 12.9898) * math.sin(i * 4.1414)
         fore = BOOK_DEPTH - OVERHANG - 0.010 * math.sin(t * math.pi) - fold - uneven
         back = BLOCK_BACK - BLOCK_ROUND * (1 - (x / half) ** 2)
         bottom = OVERHANG + 0.6 * fold + 0.5 * uneven
@@ -261,11 +270,16 @@ def shade(co, normal, kind):
     ends = min(z, 1 - z)
     if kind == "Pages":
         # Vicino ai piatti e alla cucitura entra meno luce.
+        seam = (x / (half - BOARD - 0.002) + 1) * 6
+        light -= (0.046 if SHELF else 0.09) * math.exp(-((seam - round(seam)) / 0.11) ** 2)
         light -= 0.10 * max(0.0, 1 - (half - BOARD - abs(x)) / 0.012)
         light -= 0.12 * max(0.0, min(1.0, 1 - (y - 0.033) / 0.05))
     elif kind == "Endpaper":
         light -= 0.16 * max(0.0, 1 - (y - 0.026) / 0.05)
     else:
+        if kind == "Label":
+            light -= 0.145 * (abs(x) / half) ** 5
+            light -= 0.075 * math.exp(-((ends - 0.021) / 0.008) ** 2)
         groove = max(0.0, 1 - abs(y - 0.041) / 0.017)
         light -= 0.17 * groove * (1 if abs(x) > half * 0.7 else 0)
         # Dove le mani e il ripiano strofinano: cuffie del dorso, spigoli e angoli dei piatti.
@@ -298,7 +312,8 @@ def merge_parts(name, parts):
         part.select_set(True)
     bpy.context.view_layer.objects.active = parts[0]
     bpy.ops.object.convert(target="MESH")
-    bpy.ops.object.join()
+    if len(parts) > 1:
+        bpy.ops.object.join()
     obj = bpy.context.object
     obj.name = name
     # Normali pesate: superfici piane e riflesso morbido sui bordi.
@@ -306,6 +321,20 @@ def merge_parts(name, parts):
     normal.keep_sharp = True
     bpy.ops.object.modifier_apply(modifier=normal.name)
     paint(obj)
+
+
+def hinge(name, mesh, point, parent=None):
+    """Il perno è un nodo glTF. A libro chiuso le mesh restano nelle coordinate di stampa."""
+    pivot = bpy.data.objects.new(name, None)
+    bpy.context.collection.objects.link(pivot)
+    pivot.parent = parent
+    pivot.location = point
+    if parent:
+        pivot.location -= parent.location
+    part = bpy.data.objects[mesh]
+    part.parent = pivot
+    part.location = tuple(-value for value in point)
+    return pivot
 
 
 def build():
@@ -335,6 +364,8 @@ def build():
     if not SHELF:
         merge_parts("FrontCover", cover_parts)
         merge_parts("SpinePlate", spine_parts)
+        back = hinge("SpinePivot", "SpinePlate", (-half + BOARD / 2, 0.004, 0))
+        hinge("CoverPivot", "FrontCover", (half - BOARD, 0.02, 0), back)
 
 
 if __name__ == "__main__":

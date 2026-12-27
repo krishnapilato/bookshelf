@@ -15,39 +15,38 @@ const BLOCK_START = 0.034;
 const HALF = MODEL_THICKNESS / 2;
 /** Il piano della prima pagina. */
 const PAGE_PLANE = HALF - BOARD - 0.0019;
-/** Il dorso gira sul suo spigolo dietro, la copertina su quello davanti. */
-const SPINE_HINGE = new THREE.Vector2(-HALF + BOARD / 2, -0.004);
-const COVER_HINGE = new THREE.Vector2(HALF - BOARD, -0.02);
 /** Aprendo, il dorso si corica un poco: la copertina scende accanto alle pagine. */
 const SPINE_TURN = 0.4;
 /** Lo spessore di un foglio, per non farli sfarfallare uno dentro l'altro. */
-const LEAF_LIFT = 0.00022;
+const LEAF_LIFT = 0.00036;
 /** Fin dove la carta da guardia è incollata all'interno della copertina. */
 const JOINT_REACH = 0.052;
 /** Quanto ingombrano copertina e corpo del libro chiuso, nello spazio del modello: per sapere dove tocca il dito. */
 const COVER_BOX = new THREE.Box3(new THREE.Vector3(0.054, 0, -0.702), new THREE.Vector3(0.074, 1, -0.01));
 const BODY_BOX = new THREE.Box3(new THREE.Vector3(-0.074, 0, -0.702), new THREE.Vector3(0.056, 1, 0.018));
 
-/** Uno dei pezzi che girano: il perno al suo posto, il pezzo spostato indietro di altrettanto. */
+/** Blender esporta entrambi i perni. Lo spessore cambia solo lungo l'asse locale X. */
 class HingedPart {
-	readonly pivot = new THREE.Group();
+	readonly pivot: THREE.Object3D;
+	readonly part: THREE.Object3D;
+	private readonly pivotX: number;
+	private readonly partX: number;
 
-	constructor(
-		readonly part: THREE.Object3D,
-		private readonly at: THREE.Vector2,
-		private readonly from: THREE.Vector2
-	) {
-		this.pivot.add(part);
+	constructor(root: THREE.Object3D, pivot: string, mesh: string) {
+		this.pivot = part(root, pivot);
+		this.part = part(this.pivot, mesh);
+		this.pivotX = this.pivot.position.x;
+		this.partX = this.part.position.x;
 	}
 
 	scale(across: number): void {
 		this.part.scale.x = across;
-		this.part.position.set(-this.at.x * across, 0, -this.at.y);
-		this.pivot.position.set((this.at.x - this.from.x) * across, 0, this.at.y - this.from.y);
+		this.part.position.x = this.partX * across;
+		this.pivot.position.x = this.pivotX * across;
 	}
 }
 
-function part(root: THREE.Group, name: string): THREE.Object3D {
+function part(root: THREE.Object3D, name: string): THREE.Object3D {
 	const found = root.getObjectByName(name);
 	if (!found) throw new Error(`Il modello non si apre: manca ${name}`);
 	return found;
@@ -85,9 +84,8 @@ export class OpenBook {
 		private readonly lining: THREE.MeshStandardMaterial
 	) {
 		this.body = part(root, 'BoundBook');
-		this.plate = new HingedPart(part(root, 'SpinePlate'), SPINE_HINGE, new THREE.Vector2());
-		this.front = new HingedPart(part(root, 'FrontCover'), COVER_HINGE, SPINE_HINGE);
-		this.plate.pivot.add(this.front.pivot);
+		this.plate = new HingedPart(root, 'SpinePivot', 'SpinePlate');
+		this.front = new HingedPart(this.plate.pivot, 'CoverPivot', 'FrontCover');
 		this.textures = {
 			endpaper: blankPrint(anisotropy),
 			half: blankPrint(anisotropy),
@@ -114,7 +112,7 @@ export class OpenBook {
 		this.under = new Leaf(face(this.shared.blank), back);
 		this.joint = new Joint(guard);
 		for (const leaf of [...this.leaves, this.under]) this.block.add(...leaf.meshes);
-		root.add(this.plate.pivot, this.block, this.joint.mesh);
+		root.add(this.block, this.joint.mesh);
 		this.tint(color);
 		this.show(false);
 	}

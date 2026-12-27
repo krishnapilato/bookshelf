@@ -10,7 +10,7 @@ export async function load({ url, fetch }: LoadEvent): Promise<PageData> {
 	const linked = readBook(url.searchParams);
 	if (!hasCriteria(criteria) && linked === null) {
 		const { books, letters, genres } = await opening(fetch);
-		return { criteria, linked, books, total: null, letters, genres };
+		return { criteria, linked, books, offset: books.length, total: null, letters, genres };
 	}
 	const all = await catalog(fetch);
 	const shelf = hasCriteria(criteria) ? searchIn(all, criteria) : { books: all.newest, total: null };
@@ -18,6 +18,7 @@ export async function load({ url, fetch }: LoadEvent): Promise<PageData> {
 		criteria,
 		linked,
 		total: shelf.total,
+		offset: shelf.books.length,
 		books: withBook(shelf.books, all.books, linked),
 		letters: all.letters,
 		genres: all.genres

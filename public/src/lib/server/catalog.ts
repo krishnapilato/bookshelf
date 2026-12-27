@@ -4,6 +4,7 @@
  * Sullo scaffale ci sono solo i libri che si possono prendere adesso: quelli in prestito non si vedono.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { report } from '#lib/report.ts';
 import * as v from 'valibot';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '$app/env/private';
 import { indexBooks, searchIn, withBook, type Catalog, type Wanted } from '#lib/catalog/search.ts';
@@ -22,9 +23,9 @@ const db: SupabaseClient | null =
 		: null;
 
 const row = v.object({
-	id: v.number(),
+	id: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
 	title: v.string(),
-	authors: v.array(v.string()),
+	authors: v.array(v.pipe(v.string(), v.trim(), v.minLength(1))),
 	genres: v.array(v.string()),
 	year: v.nullable(v.number()),
 	due_back: v.nullable(v.string()),
@@ -32,8 +33,9 @@ const row = v.object({
 	recommended: v.boolean()
 });
 
-function toBook(raw: v.InferOutput<typeof row>): Book {
-	return v.parse(bookSchema, {
+const databaseBook = v.pipe(
+	row,
+	v.transform((raw) => ({
 		id: String(raw.id),
 		title: raw.title,
 		author: raw.authors.join(', '),
@@ -42,12 +44,13 @@ function toBook(raw: v.InferOutput<typeof row>): Book {
 		dueBack: raw.due_back,
 		addedAt: raw.added_at.slice(0, 10),
 		recommended: raw.recommended
-	});
-}
+	})),
+	bookSchema
+);
 
 /** Tutti i libri pronti: quelli che l'app sta ancora completando non si mostrano ai lettori. */
 async function loadFromDatabase(client: SupabaseClient): Promise<Book[]> {
-	const books: Book[] = [];
+	const books = new Map<string, Book>();
 	for (let from = 0; ; from += DB_PAGE) {
 		const { data, error } = await client
 			.from('books')
@@ -56,9 +59,16 @@ async function loadFromDatabase(client: SupabaseClient): Promise<Book[]> {
 			.order('id')
 			.range(from, from + DB_PAGE - 1);
 		if (error) throw new Error(`Supabase: ${error.message}`);
-		const rows = v.parse(v.array(row), data);
-		books.push(...rows.map(toBook));
-		if (rows.length < DB_PAGE) return books;
+		const rows = v.parse(v.array(v.unknown()), data);
+		// Una singola scheda incompleta non deve rendere il catalogo indisponibile.
+		let skipped = 0;
+		for (const value of rows) {
+			const result = v.safeParse(databaseBook, value);
+			if (result.success) books.set(result.output.id, result.output);
+			else skipped++;
+		}
+		if (skipped) report('schede non valide escluse dal catalogo', skipped);
+		if (rows.length < DB_PAGE) return [...books.values()];
 	}
 }
 

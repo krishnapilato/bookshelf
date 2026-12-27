@@ -2,39 +2,79 @@
 import type { Motion } from '#lib/shelf3d/motion.ts';
 import type { BookPose } from '#lib/shelf3d/engine.ts';
 
-/** Un terzo più lento del vero: i gesti restano quelli calcolati, ma c'è il tempo di guardarli. */
-const PACE = 1.35;
-
 export interface Path {
 	from: BookPose;
 	to: BookPose;
 	motion: Motion;
+	shelf: boolean;
 }
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 export const easeInOut = (t: number): number => -(Math.cos(Math.PI * clamp(t, 0, 1)) - 1) / 2;
 
-export const durationOf = ({ motion }: Path): number => motion.duration * PACE;
-export const contactOf = ({ motion }: Path): number => motion.contact * PACE;
+/** Sul ripiano sincronizziamo il contatto, lasciando a ogni libro il suo rimbalzo. */
+const SHELF_CONTACT_MS = 1030;
+const LIST_CONTACT_MS = 720;
+export const PULL_MS = 300;
+const STEP_MS = 95;
+const MAX_SPREAD_MS = 860;
+
+/** I libri oltre il bordo accompagnano il primo o l'ultimo visibile senza allungare la sequenza. */
+export function shelfDelays(centres: number[], width: number): number[] {
+	const first = centres.findIndex((x) => x >= 0);
+	const last = centres.findLastIndex((x) => x <= width);
+	const gaps = last - first;
+	if (first < 0 || gaps <= 0) return centres.map(() => 0);
+	const step = Math.min(STEP_MS, MAX_SPREAD_MS / gaps);
+	return centres.map((_, i) => clamp(i - first, 0, gaps) * step);
+}
+
+/** Le righe visibili scandiscono il ritmo. Gli altri dorsi si ritirano in una breve coda. */
+export function listDelays(visible: boolean[]): number[] {
+	const first = visible.indexOf(true);
+	const last = visible.lastIndexOf(true);
+	const step = Math.min(155, 1050 / Math.max(1, last - first));
+	const tail = Math.min(55, 320 / Math.max(1, visible.length - last - 1));
+	return visible.map((_, i) => clamp(i - first, 0, last - first) * step + Math.max(0, i - last) * tail);
+}
+
+const pullTime = (path: Path) => (!path.shelf ? PULL_MS : 0);
+const travelTime = ({ motion, shelf }: Path) =>
+	motion.contact > 0
+		? ((shelf ? SHELF_CONTACT_MS : LIST_CONTACT_MS) * motion.duration) / motion.contact
+		: motion.duration;
+export const durationOf = (path: Path): number => pullTime(path) + travelTime(path);
+export const contactOf = (path: Path): number =>
+	pullTime(path) + (travelTime(path) * path.motion.contact) / path.motion.duration;
+
+function pulled(from: BookPose, ms: number): BookPose {
+	const t = easeInOut(ms / PULL_MS);
+	return { ...from, y: from.y - from.height * 0.08 * t, z: from.z + 56 * t, tilt: 0.46 * t };
+}
 
 /** La posa dopo `ms` millisecondi, con `scale` pixel per metro: la strada è un arco, le misure cambiano in proporzione, il peso fa il resto. */
-export function poseAt({ from, to, motion }: Path, ms: number, scale: number): BookPose {
-	const { progress, swing, drop } = motion.at(ms / PACE);
+export function poseAt(path: Path, ms: number, scale: number): BookPose {
+	const { to, motion } = path;
+	const elapsed = ms - pullTime(path);
+	const from = !path.shelf ? pulled(path.from, ms) : path.from;
+	if (elapsed < 0) return from;
+	const { progress, swing, drop } = motion.at((elapsed * motion.duration) / travelTime(path));
 	const way = clamp(progress, 0, 1);
 	const dx = to.x - from.x;
 	const dy = to.y - from.y;
 	const distance = Math.hypot(dx, dy) || 1;
 	const bow = Math.sin(Math.PI * way);
-	const size = (a: number, b: number) => a * (b / a) ** way;
+	const size = (a: number, b: number) =>
+		Math.min(from.height, to.height) <= 1 ? mix(a, b, way) : a * (b / a) ** way;
 	return {
 		x: mix(from.x, to.x, progress),
-		y: mix(from.y, to.y, progress) - bow * Math.min(90, distance * 0.16) - drop * scale,
-		z: mix(from.z, to.z, way) + bow * Math.min(180, 40 + distance * 0.2),
+		y: mix(from.y, to.y, progress) - bow * Math.min(54, distance * 0.11) - drop * scale * way,
+		z: mix(from.z, to.z, way) + bow * Math.min(90, 24 + distance * 0.09),
 		thickness: size(from.thickness, to.thickness),
 		height: size(from.height, to.height),
 		tilt: from.tilt * (1 - way) + swing * 1.6 * (dy / distance),
 		roll: -swing * (dx / distance),
-		yaw: bow * 0.42 * (dx / distance)
+		yaw: bow * 0.21 * (dx / distance)
 	};
 }

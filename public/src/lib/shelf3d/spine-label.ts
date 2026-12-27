@@ -273,10 +273,10 @@ export function drawPageEdges(): HTMLCanvasElement {
 	const random = seeded('fogli');
 	for (let x = 0; x < canvas.width; x++) {
 		const signature = Math.abs(((x / canvas.width) * 12) % 1);
-		const gap = x % 4 === 0 ? 9 : 0;
-		const seam = Math.min(signature, 1 - signature) < 0.02 ? 7 : 0;
-		const shade = 92 - gap - seam - random() * 5;
-		ctx.fillStyle = `oklch(${String(shade)}% 0.013 88deg)`;
+		const gap = x % 5 === 0 ? 13 : 0;
+		const seam = Math.min(signature, 1 - signature) < 0.045 ? 12 : 0;
+		const shade = 96 - gap - seam - random() * 8;
+		ctx.fillStyle = `oklch(${String(shade)}% 0.028 84deg)`;
 		ctx.fillRect(x, 0, 1, canvas.height);
 		// Un foglio non è mai una riga perfetta: qualche tratto più chiaro o più scuro lungo il taglio.
 		for (let i = 0; i < 2; i++) {
@@ -301,6 +301,13 @@ function drawBoard(
 	ctx.fillStyle = cssColor(spine.background);
 	ctx.fillRect(0, 0, width, height);
 	drawFibres(ctx, width, height, seed);
+	// Trama e ordito sotto la stampa.
+	for (let i = 0; i < width; i += 3) {
+		ctx.fillStyle = 'rgb(255 240 204 / 5%)';
+		ctx.fillRect(i, 0, 1, height);
+		ctx.fillStyle = 'rgb(24 9 2 / 8%)';
+		ctx.fillRect(0, i, width, 1);
+	}
 }
 
 /** Angoli e spigoli schiariti dall'uso, come sul dorso. */
@@ -348,11 +355,17 @@ export function drawCoverPrint(book: Book, spine: Spine, scale = 4, look: Look =
 	const measure: Measure = (text) => ctx.measureText(text).width;
 	const authorLines = wrapText(book.author.toUpperCase(), 188, 3, measure);
 	for (const [index, line] of authorLines.entries()) ctx.fillText(line, 384, 70 + index * 15);
-	ctx.font = `600 24px ${FONT}`;
+	ctx.font = `bold 24px Georgia, serif`;
 	const lines = wrapText(book.title, 186, 5, measure);
 	for (const [index, line] of lines.entries()) ctx.fillText(line, 384, 145 + index * 29);
 	ctx.fillStyle = accent;
-	ctx.fillRect(362, 306, 44, 1);
+	ctx.fillRect(352, 306, 25, 0.8);
+	ctx.fillRect(391, 306, 25, 0.8);
+	ctx.save();
+	ctx.translate(384, 306);
+	ctx.rotate(Math.PI / 4);
+	ctx.fillRect(-3, -3, 6, 6);
+	ctx.restore();
 	ctx.font = `500 10px ${FONT}`;
 	if (book.genres[0]) ctx.fillText(book.genres[0].toUpperCase(), 384, 329);
 	// Il retro resta sobrio: nessuna sinossi o casa editrice inventata.

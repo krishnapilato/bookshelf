@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 import { curled, sheetShape, wedgeLight, type Hinge } from './reading.ts';
 
-const STEPS = 22;
-const ROWS = 12;
+const STEPS = 40;
+const ROWS = 18;
 const JOINT_STEPS = 10;
 /** Quanto disegno prende il nastro, che è stretto. */
 const JOINT_SHARE = 0.12;
 /** La carta riflette luce da ogni parte: anche dove è in ombra resta calda, mai grigia come il vetro. */
-const GLOW = 0.2;
+const GLOW = 0.085;
 
 /** Le misure di un foglio, e quanto è aperta la copertina sopra di lui. */
 export interface Sheet {
@@ -135,13 +135,23 @@ export class Leaf {
 		this.state = state;
 		const position = this.shape.getAttribute('position');
 		const points = sheetShape(hinge, length, STEPS, cover);
-		const shift = lift * Math.cos(hinge.angle);
+		const side = Math.cos(hinge.angle);
+		const shift = lift * side;
+		const free = Math.min(1, cover, side > 0 ? above : below);
 		for (let row = 0; row <= ROWS; row++) {
-			const y = top + ((bottom - top) * row) / ROWS;
+			const v = row / ROWS;
+			const y = top + (bottom - top) * v;
+			// Il bordo libero si ondula appena, attenuato dal peso dei fogli vicini.
+			const wave = free * (0.0037 + 0.0022 * Math.sin(14 * v + lift * 2000) + 0.0014 * Math.cos(23 * v));
 			for (const [column, flat] of points.entries()) {
 				const at = hinge.curl > 0.002 ? curled(points, column, (y - bottom) / length, hinge, length) : null;
 				const { out, back } = at ?? flat;
-				position.setXYZ(row * (STEPS + 1) + column, out + shift, at ? bottom + at.up * length : y, -back);
+				position.setXYZ(
+					row * (STEPS + 1) + column,
+					out + shift + wave * (column / STEPS) ** 3 * Math.abs(side),
+					at ? bottom + at.up * length : y,
+					-back
+				);
 			}
 		}
 		position.needsUpdate = true;

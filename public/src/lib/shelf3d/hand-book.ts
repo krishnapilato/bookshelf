@@ -20,7 +20,7 @@ import { ageTint } from './wear.ts';
 const coverScale = (): number => (Math.max(window.innerWidth, window.innerHeight) < 1000 ? 2.5 : 4);
 
 /** La stanza si specchia anche sulla carta: presa così com'è, sarebbe accecante. */
-const PAPER = new THREE.Color(0.93, 0.91, 0.86);
+const PAPER = new THREE.Color(0.91, 0.87, 0.78);
 
 /** Quanta stanza si riflette in mano, e quanta luce diffusa le lascia il posto (book-model.ts: 1.6). */
 const ROOM = 0.46;
@@ -99,8 +99,8 @@ export class HandBook {
 				bumpScale: 0.35,
 				roughness: 0.62,
 				vertexColors: true,
-				clearcoat: 0.22,
-				clearcoatRoughness: 0.48
+				clearcoat: 0.07,
+				clearcoatRoughness: 0.7
 			});
 		this.materials = {
 			Label: board(),

@@ -1,5 +1,5 @@
 /**
- * Rigenera il libro, il legno e le icone con Blender (modalità senza interfaccia).
+ * Rigenera il libro, il legno e la caduta con Blender (modalità senza interfaccia).
  * Blender si cerca in $BLENDER, poi nel PATH, poi nelle cartelle di installazione standard.
  */
 import { execFileSync } from 'node:child_process';
@@ -11,7 +11,7 @@ const BUILDS = [
 	['blender/book.py', 'static/models/book.glb'],
 	['blender/book.py', 'static/models/book-shelf.glb', '--shelf'],
 	['blender/wood.py', 'src/lib/shelf3d/wood/oak.webp', 'src/lib/shelf3d/wood/oak-relief.webp'],
-	['blender/icons.py', 'src/lib/components/icons/list.webp', 'src/lib/components/icons/shelf.webp']
+	['blender/drop.py']
 ] as const;
 
 function installedOnWindows(): string | undefined {
@@ -37,5 +37,9 @@ function findBlender(): string {
 
 const blender = findBlender();
 for (const [script, ...outputs] of BUILDS) {
-	execFileSync(blender, ['-b', '--factory-startup', '-P', script, '--', ...outputs], { stdio: 'inherit' });
+	execFileSync(
+		blender,
+		['-b', '--factory-startup', '--python-exit-code', '1', '-P', script, '--', ...outputs],
+		{ stdio: 'inherit' }
+	);
 }

@@ -30,7 +30,7 @@
 	export async function leave(): Promise<void> {
 		if (!scroller) return;
 		const rows = visibleIn(scroller, scroller.querySelectorAll('li'));
-		await leaveInTurn(rows, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-24px)' }], 750, 400);
+		await leaveInTurn(rows, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-24px)' }], 300, 180);
 	}
 
 	function loadMoreIfNearEnd(): void {
@@ -116,19 +116,6 @@
 		list-style: none;
 	}
 
-	/* Salgono piano e si dissolvono dentro, una dopo l'altra. */
-	li.enter {
-		animation: row-in 1100ms cubic-bezier(0.2, 0.6, 0.2, 1) backwards;
-		animation-delay: calc(var(--i, 0) * 60ms);
-	}
-
-	@keyframes row-in {
-		from {
-			opacity: 0;
-			transform: translateY(28px);
-		}
-	}
-
 	li {
 		display: flex;
 		gap: 20px;
@@ -197,6 +184,28 @@
 		li {
 			gap: 14px;
 			padding: 10px 14px;
+		}
+	}
+
+	.author {
+		overflow-wrap: anywhere;
+	}
+
+	@media (hover: hover) {
+		li {
+			transition: background-color 170ms;
+		}
+
+		.place {
+			transition: transform 300ms var(--md-spring-spatial);
+		}
+
+		li:hover {
+			background: var(--md-surface-container);
+		}
+
+		li:hover .place {
+			transform: rotate(-7deg) scale(1.12);
 		}
 	}
 </style>

@@ -1,25 +1,18 @@
-<!-- Una voce del menu dei filtri: scelta, con la spunta, oppure spenta se in catalogo non c'è niente da mostrare. -->
+<!-- Una voce del menu dei filtri: scelta, con la spunta. -->
 <script lang="ts">
 	import Check from '~icons/material-symbols/check-rounded';
 
 	interface Props {
 		option: string;
 		selected: boolean;
-		available?: boolean;
+
 		onchoose: () => void;
 	}
 
-	let { option, selected, available = true, onchoose }: Props = $props();
+	let { option, selected, onchoose }: Props = $props();
 </script>
 
-<button
-	type="button"
-	role="menuitemradio"
-	aria-checked={selected}
-	class={{ selected }}
-	disabled={!available}
-	onclick={onchoose}
->
+<button type="button" role="menuitemradio" aria-checked={selected} class={{ selected }} onclick={onchoose}>
 	{option}
 	{#if selected}<Check aria-hidden="true" />{/if}
 </button>
@@ -34,9 +27,10 @@
 		min-height: 52px;
 		padding: 0 20px;
 		border: 0;
-		font-size: calc(17px * var(--ui-scale));
+		font-size: calc(18px * var(--ui-scale));
 		font-weight: 400;
 		text-align: left;
+		overflow-wrap: anywhere;
 		color: var(--md-on-surface);
 		background: transparent;
 		cursor: pointer;
@@ -49,12 +43,7 @@
 		height: 20px;
 	}
 
-	button:disabled {
-		color: color-mix(in srgb, var(--md-on-surface) 38%, transparent);
-		cursor: default;
-	}
-
-	button:not(.selected, :disabled):hover {
+	button:not(.selected):hover {
 		background: color-mix(in srgb, var(--md-on-surface) 8%, transparent);
 	}
 

@@ -1,14 +1,9 @@
 /** Come si muovono i dorsi quando lo scaffale cambia: la prima volta cadono sul ripiano, una ricerca li sposta. */
 import { NEARBY_PX } from '#lib/shelf3d/measures.ts';
 
-/** Tra un libro che cade e il successivo; tutti insieme durano circa lo stesso, pochi o tanti che siano. */
-const DROP_STEP_MS = 46;
-const MAX_DROP_MS = 1100;
-const FALL_MS = 620;
-/** Quanto rimbalza un libro sottile, in pixel: uno spesso quasi niente. */
-const BOUNCE_PX = 9;
+import { delayOf, dropFrames, DROP_MS } from './drop.ts';
 
-const SHIFT_MS = 900;
+const SHIFT_MS = 520;
 const ENTER_STEP_MS = 22;
 
 /** Un'animazione annullata (un'altra ricerca) conta come finita. */
@@ -29,27 +24,14 @@ export async function dropIn(buttons: readonly HTMLElement[], view: DOMRect): Pr
 		const rect = near(button, view);
 		return rect ? [{ button, rect }] : [];
 	});
-	const step = Math.min(DROP_STEP_MS, MAX_DROP_MS / Math.max(1, falling.length));
 	await Promise.all(
 		falling.map(({ button, rect }, index) => {
-			// Dall'altezza dello scaffale, non dal dorso: in questo momento aspetta ancora sopra il bordo.
-			const above = -(view.height + 40);
-			const heavy = Math.min(1, rect.width / 62);
-			const bounce = -BOUNCE_PX * (1.25 - heavy);
 			return ended(
-				button.animate(
-					[
-						{ transform: `translateY(${String(above)}px)`, easing: 'cubic-bezier(.5,0,.85,.5)' },
-						{ transform: 'translateY(0)', offset: 0.6, easing: 'cubic-bezier(.15,.6,.4,1)' },
-						{
-							transform: `translateY(${String(bounce)}px)`,
-							offset: 0.76,
-							easing: 'cubic-bezier(.6,0,.85,.4)'
-						},
-						{ transform: 'none' }
-					],
-					{ duration: FALL_MS * 1.5, delay: index * step, fill: 'backwards' }
-				)
+				button.animate(dropFrames(rect, view.height + 40), {
+					duration: DROP_MS,
+					delay: delayOf(index, falling.length),
+					fill: 'backwards'
+				})
 			);
 		})
 	);

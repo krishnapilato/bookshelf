@@ -5,6 +5,8 @@ import type { Book } from './types.ts';
 export interface Spine {
 	width: number;
 	height: number;
+	/** Scarto del dorso sul ripiano, in frazioni di altezza. Positivo verso chi guarda. */
+	shelfOffset: number;
 	titleLines: 1 | 2;
 	titleSize: number;
 	titleIndent: number;
@@ -74,16 +76,18 @@ export function spineFor({ id, title, author }: Pick<Book, 'id' | 'title' | 'aut
 	const hasBand = variant === 1;
 	const titleLines = width >= 3.2 && title.length > 12 ? 2 : 1;
 
+	const height = round2(SPINE_HEIGHT * (1 - 0.09 * random() ** 1.6));
 	const printed = spineAuthor(author, width);
 	const authorSpace = Math.max(0, ...printed.lines.map((line) => line.length)) * printed.size * 0.66;
-	const spaceForTitle = SPINE_HEIGHT - 3.6 - (hasBand ? 3.5 : 1.3) - authorSpace;
+	const spaceForTitle = height - 3.6 - (hasBand ? 3.5 : 1.3) - authorSpace;
 	const sizeByWidth = titleLines === 2 ? (width - 0.8) / 2.2 : width * 0.31;
 	const sizeByLength = (spaceForTitle * titleLines) / (title.length * TITLE_CHAR_WIDTH * 1.25);
 	const titleSize = round2(clamp(Math.min(sizeByWidth, sizeByLength), MIN_TITLE_SIZE, MAX_TITLE_SIZE));
 
 	return {
 		width,
-		height: SPINE_HEIGHT,
+		height,
+		shelfOffset: (random() - 0.5) * 0.064,
 		titleLines,
 		titleSize,
 		titleIndent: hasBand ? 0 : 1.3,

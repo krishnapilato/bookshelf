@@ -9,6 +9,7 @@
 	import { dropIn, nearestBook, places, rearrange } from '#lib/motion/shelf-moves.ts';
 	import { NEARBY_PX } from '#lib/shelf3d/measures.ts';
 	import { TEXT } from '#lib/text.ts';
+	import Footer from './Footer.svelte';
 	import Book from './Book.svelte';
 	import Caption from './Caption.svelte';
 	import Plank3D from './Plank3D.svelte';
@@ -52,7 +53,7 @@
 
 	$effect(() => {
 		// Compare dove resterà: se si muovesse, i libri già in volo sembrerebbero mancarlo.
-		if (landing) plank?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'ease-out' });
+		if (landing) plank?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 550, easing: 'ease-out' });
 	});
 
 	/** Dov'erano i dorsi prima che i libri cambiassero. */
@@ -122,8 +123,8 @@
 		);
 		plank.dispatchEvent(new Event('dorso:moving', { bubbles: true }));
 		await Promise.all([
-			leaveInTurn(books, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(56px)' }], 900, 550),
-			leaveInTurn([plank], [{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], 1450, 0)
+			leaveInTurn(books, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(56px)' }], 330, 210),
+			leaveInTurn([plank], [{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], 540, 0)
 		]);
 	}
 
@@ -232,7 +233,8 @@
 		scrolling = setTimeout(() => {
 			scrolling = undefined;
 			// Fermandosi, il primo libro si allinea intero al bordo della tavola.
-			if (scroller && !locked) wheel.glideTo(nearestBook(scroller, entries(items)));
+			if (scroller && !locked && !prefersReducedMotion.current)
+				wheel.glideTo(nearestBook(scroller, entries(items)));
 			const under = items.find(({ book }) => buttons[book.id]?.matches(':hover, :focus-visible'));
 			if (under && !settling) showCaption(under.book);
 		}, 150);
@@ -258,19 +260,12 @@
 	}
 
 	const wheel = new WheelGlide(() => scroller);
+	$effect(() => () => {
+		wheel.stop();
+		clearTimeout(scrolling);
+		clearTimeout(captionTimer);
+	});
 
-	function scrollWithWheel(event: WheelEvent, stopAtEdges: boolean): void {
-		if (!locked) wheel.roll(event, stopAtEdges);
-	}
-
-	useEventListener(
-		() => scroller,
-		'wheel',
-		(event) => {
-			scrollWithWheel(event, true);
-		},
-		{ passive: false }
-	);
 	// La pausa finisce al primo movimento vero dopo il rientro, ovunque sia il puntatore: anche tra due libri o
 	// sul ripiano. Il movimento fatto a scheda aperta, per andare a chiuderla, non conta.
 	useEventListener(
@@ -286,7 +281,8 @@
 		() => window,
 		'wheel',
 		(event) => {
-			if (!scroller?.contains(event.target as Node)) scrollWithWheel(event, false);
+			if (!locked && !event.ctrlKey)
+				wheel.roll(event, Boolean(scroller?.contains(event.target as Node)), prefersReducedMotion.current);
 		},
 		{ passive: false }
 	);
@@ -295,7 +291,10 @@
 		const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
 		const typing = document.activeElement instanceof HTMLInputElement;
 		if (!direction || locked || typing || !scroller) return;
-		scroller.scrollBy({ left: direction * scroller.clientWidth * 0.5, behavior: 'smooth' });
+		scroller.scrollBy({
+			left: direction * scroller.clientWidth * 0.5,
+			behavior: prefersReducedMotion.current ? 'instant' : 'smooth'
+		});
 	}
 </script>
 
@@ -367,7 +366,8 @@
 		/>
 	{/if}
 
-	<div class={['plank', { 'in-3d': plank3d }]} data-part="plank" bind:this={plank} aria-hidden="true">
+	<div class={['plank', { 'in-3d': plank3d }]} data-part="plank" bind:this={plank}>
+		<Footer engraved />
 		<Plank3D
 			ondrawn={() => {
 				plank3d = true;
@@ -512,7 +512,6 @@
 
 	.plank {
 		position: relative;
-		z-index: 0;
 		margin-top: -8px;
 	}
 
@@ -536,12 +535,6 @@
 			url('../shelf3d/wood/oak.webp') center bottom / 1716px 250px;
 	}
 
-	/* Se ne va quando quella in 3D, che le sta sopra, è già arrivata. */
-	.plank-top,
-	.plank-front {
-		transition: opacity 0.15s 0.45s;
-	}
-
 	.plank.in-3d > :is(.plank-top, .plank-front) {
 		opacity: 0;
 	}
@@ -550,6 +543,8 @@
 	.plank-shadow {
 		height: 56px;
 		margin: 0 1.2%;
+		filter: blur(2px);
+		mask-image: linear-gradient(90deg, transparent, #000 5% 95%, transparent);
 		background:
 			linear-gradient(180deg, rgb(28 39 51 / 24%), rgb(28 39 51 / 0%) 9px) no-repeat,
 			radial-gradient(

@@ -27,7 +27,9 @@ test('a tap opens the book, the arrows turn the pages, and Esc puts it back', as
 	await expect(spoken).toContainText('Scheda della biblioteca');
 	await page.keyboard.press('ArrowLeft');
 	await expect(spoken).toContainText('Frontespizio');
-	await page.keyboard.press('Home');
+	await page.keyboard.press('Escape');
+	await expect(bookDialog(page)).toBeVisible();
+	await expect(page).toHaveURL(/libro=/);
 	await expect(open).toBeAttached();
 
 	await page.keyboard.press('Escape');
@@ -35,13 +37,15 @@ test('a tap opens the book, the arrows turn the pages, and Esc puts it back', as
 	expect(errors).toStrictEqual([]);
 });
 
-test('the keyboard opens the book too, and its controls show only then', async ({ page }) => {
+test('keyboard controls stay hidden until focused', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 60_000 });
 	await spines(page).nth(1).focus();
 	await page.keyboard.press('Enter');
 	const open = await inHand(page);
+	await expect(page.locator('.tools')).toHaveCSS('opacity', '0');
 	await open.focus();
+	await expect(page.locator('.tools')).toHaveCSS('opacity', '1');
 	await page.keyboard.press('Enter');
 	await expect(bookDialog(page).getByRole('button', { name: 'Chiudi il libro' })).toBeAttached();
 	await bookDialog(page).getByRole('button', { name: 'Pagina dopo' }).press('Enter');

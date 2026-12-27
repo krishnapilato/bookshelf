@@ -6,9 +6,9 @@ import { LOCALE } from '#lib/text.ts';
 import type { Criteria } from './criteria.ts';
 import { genresInUse, lettersInUse, matchesFilters } from './filters.ts';
 import { authorLetter, normalize } from './format.ts';
-import type { Book, SearchPage } from './types.ts';
+import { PAGE_SIZE, type Book, type SearchPage } from './types.ts';
 
-export const PAGE_SIZE = 48;
+export { PAGE_SIZE };
 /** All'apertura: gli ultimi libri arrivati in biblioteca. */
 const OPENING_SIZE = 50;
 

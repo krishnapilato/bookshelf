@@ -7,9 +7,9 @@ import type { Placement } from './engine.ts';
 import { plankSide } from './measures.ts';
 
 /** Quanto sporge davanti al libro, e da quanto in alto non si vede più (pixel). */
-const REACH = 24;
+const REACH = 38;
 const FADES_AT = 46;
-const DARK = 0.62;
+const DARK = 0.8;
 /** Il dorso è tondo: sporge di tanto, in altezze di libro, e l'ombra comincia da lì sotto. */
 const BULGE = 0.011;
 
@@ -64,11 +64,7 @@ export class Contact {
 			const left = Math.max(-edge, pose.x - width / 2 - pose.thickness / 2);
 			const right = Math.min(edge, pose.x - width / 2 + pose.thickness / 2);
 			if (near <= 0 || right <= left || count >= this.mesh.instanceMatrix.count) continue;
-			this.at.position.set(
-				(left + right) / 2,
-				height / 2 - floor + 0.4,
-				Math.max(0, pose.z) + pose.height * BULGE
-			);
+			this.at.position.set((left + right) / 2, height / 2 - floor + 0.4, pose.z + pose.height * BULGE);
 			this.at.scale.set(right - left, 1, REACH * near);
 			this.at.updateMatrix();
 			this.mesh.setMatrixAt(count++, this.at.matrix);

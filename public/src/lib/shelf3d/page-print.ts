@@ -3,6 +3,7 @@ import { cardRows } from '#lib/catalog/pages.ts';
 import type { Book } from '#lib/catalog/types.ts';
 import { LIBRARY, TEXT } from '#lib/text.ts';
 import type { Spine } from '#lib/catalog/spine.ts';
+import { seeded } from './wear.ts';
 import { cssColor, wrapText } from './spine-label.ts';
 
 const FONT = '"Roboto Flex Variable", system-ui, sans-serif';
@@ -29,13 +30,37 @@ function edges(ctx: CanvasRenderingContext2D): void {
 	}
 }
 
+/** Fibre corte e variazioni di densità della pasta, in un campione riutilizzato su ogni foglio. */
+function pulp(): HTMLCanvasElement {
+	const tile = document.createElement('canvas');
+	tile.width = tile.height = 256;
+	const ctx = tile.getContext('2d');
+	if (!ctx) return tile;
+	const random = seeded('cellulosa');
+	for (let i = 0; i < 8500; i++) {
+		const x = random() * 256,
+			y = random() * 256;
+		ctx.strokeStyle = random() < 0.54 ? 'rgb(109 79 42 / 12%)' : 'rgb(255 255 255 / 54%)';
+		ctx.lineWidth = 0.4 + random();
+		ctx.beginPath();
+		ctx.moveTo(x, y);
+		ctx.lineTo(x + random() * 5 - 2.5, y + random() * 5 - 2.5);
+		ctx.stroke();
+	}
+	return tile;
+}
+
+let fibres: HTMLCanvasElement | undefined;
+
 function sheet(): [HTMLCanvasElement, CanvasRenderingContext2D | null] {
 	const canvas = document.createElement('canvas');
 	canvas.width = WIDTH;
 	canvas.height = HEIGHT;
 	const ctx = canvas.getContext('2d');
 	if (ctx) {
-		ctx.fillStyle = '#fff';
+		ctx.fillStyle = '#fcfaf4';
+		ctx.fillRect(0, 0, WIDTH, HEIGHT);
+		ctx.fillStyle = ctx.createPattern((fibres ??= pulp()), 'repeat') ?? '#fcfaf4';
 		ctx.fillRect(0, 0, WIDTH, HEIGHT);
 		edges(ctx);
 		ctx.textAlign = 'center';
@@ -52,7 +77,7 @@ function lines(
 	top: number,
 	most: number
 ): number {
-	ctx.font = `${String(weight)} ${String(size)}px ${FONT}`;
+	ctx.font = `${String(weight)} ${String(size)}px ${size >= 34 ? 'Georgia, serif' : FONT}`;
 	const rows = wrapText(text, WIDTH * 0.74, most, (part) => ctx.measureText(part).width);
 	for (const [index, row] of rows.entries()) ctx.fillText(row, WIDTH / 2, top + index * size * 1.2);
 	return top + rows.length * size * 1.2;

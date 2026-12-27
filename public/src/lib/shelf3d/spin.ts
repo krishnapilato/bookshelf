@@ -53,21 +53,23 @@ export function createSpin(mass: number): Spin {
 			turn = { yaw: turn.yaw + yaw, pitch: clamp(turn.pitch + pitch, MAX_PITCH) };
 			// La velocità è una media: un tremolio della mano all'ultimo istante non conta.
 			const seconds = Math.max(ms, 8) / 1000;
+			const keep = Math.exp(-seconds / 0.032);
 			speed = {
-				yaw: clamp(speed.yaw * 0.6 + (yaw / seconds) * 0.4, MAX_SPEED),
-				pitch: clamp(speed.pitch * 0.6 + (pitch / seconds) * 0.4, MAX_SPEED)
+				yaw: clamp(speed.yaw * keep + (yaw / seconds) * (1 - keep), MAX_SPEED),
+				pitch: clamp(speed.pitch * keep + (pitch / seconds) * (1 - keep), MAX_SPEED)
 			};
 		},
 		hold() {
 			speed = { yaw: 0, pitch: 0 };
 		},
 		coast(ms) {
-			const seconds = Math.min(ms, 50) / 1000;
+			// Integrale dello smorzamento, uguale a 60 e 120 Hz anche se si perde un fotogramma.
+			const left = Math.exp(-Math.max(0, ms) / (1000 * coasting));
+			const travel = coasting * (1 - left);
 			turn = {
-				yaw: turn.yaw + speed.yaw * seconds,
-				pitch: clamp(turn.pitch + speed.pitch * seconds, MAX_PITCH)
+				yaw: turn.yaw + speed.yaw * travel,
+				pitch: clamp(turn.pitch + speed.pitch * travel, MAX_PITCH)
 			};
-			const left = Math.exp(-seconds / coasting);
 			speed = { yaw: speed.yaw * left, pitch: speed.pitch * left };
 			return Math.hypot(speed.yaw, speed.pitch) > STILL;
 		},

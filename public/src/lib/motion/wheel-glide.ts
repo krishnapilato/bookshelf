@@ -15,17 +15,20 @@ export class WheelGlide {
 	constructor(private readonly target: () => HTMLElement | undefined) {}
 
 	/** `stopAtEdges`: in fondo la rotella torna alla pagina. */
-	roll(event: WheelEvent, stopAtEdges: boolean): void {
+	roll(event: WheelEvent, stopAtEdges: boolean, instant = false): void {
 		const scroller = this.target();
 		if (!scroller || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
 		const max = scroller.scrollWidth - scroller.clientWidth;
 		const delta = event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? LINE_PX : 1);
 		const from = this.frame ? this.goal : scroller.scrollLeft;
-		const atEdge = (delta < 0 && from <= 0) || (delta > 0 && from >= max - 1);
+		const atEdge = delta < 0 ? from <= 0 : from >= max - 1;
 		if (max <= 0 || (stopAtEdges && atEdge)) return;
 		event.preventDefault();
 		this.goal = Math.min(max, Math.max(0, from + delta));
-		this.start(from);
+		if (instant) {
+			this.stop();
+			scroller.scrollLeft = this.goal;
+		} else this.start(from);
 	}
 
 	/** Arriva qui, piano. */

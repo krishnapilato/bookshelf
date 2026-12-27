@@ -18,8 +18,8 @@ const AIR_BEND = 0.24;
 const FINGER_BEND = 0.3;
 const MAX_BEND = 0.85;
 /** Quanto si solleva, da sola, la copertina o la pagina che si può prendere. */
-const COVER_NUDGE = 0.24;
-const LEAF_NUDGE = 0.05;
+const COVER_NUDGE = 0.31;
+const LEAF_NUDGE = 0.075;
 /** In quanto l'angolo si arriccia, e quanto ne resta mentre il dito lo porta. */
 const CURL_RATE = 9;
 const CURL_HELD = 0.45;
@@ -279,7 +279,7 @@ export function createReading(count: number): Reading {
  */
 export function wedgeLight(gap: number, along: number): number {
 	const narrow = clamp(1 - gap / 2.3, 0, 1);
-	return 1 - 0.46 * narrow * Math.exp(-along * 1.5) - 0.12 * Math.exp(-along * 13);
+	return 1 - 0.31 * narrow * Math.exp(-along * 1.8) - 0.36 * Math.exp(-along * 12);
 }
 
 /** Un punto della pagina vista di taglio: dal dorso (`along` 0) al bordo libero (1). */
@@ -307,7 +307,7 @@ export function sheetShape(
 	let back = 0;
 	for (let i = 0; i < steps; i++) {
 		const u = (i + 0.5) / steps;
-		const sewn = 0.34 * side * Math.exp(-u * 9);
+		const sewn = side * 0.72 * Math.exp(-u * 11);
 		const direction = clamp(angle + sewn + bend * room * (u - 0.25), 0, cover);
 		out += (Math.sin(direction) * length) / steps;
 		back += (Math.cos(direction) * length) / steps;
