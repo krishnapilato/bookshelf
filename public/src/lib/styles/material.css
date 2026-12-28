@@ -276,14 +276,14 @@ textarea {
 /* In portrait mode, use the extra height to make spine titles easier to read. */
 @media (width <= 560px) and (height > 500px) {
 	:root {
-		--shelf-em: clamp(6px, calc((100dvh - 380px) / 30), 16px);
+		--shelf-em: clamp(5.2px, calc((100dvh - 404px) / 30), 16px);
 	}
 }
 
 /* Horizontal phone: all the height to books. */
 @media (height <= 500px) {
 	:root {
-		--shelf-em: clamp(4.5px, calc((100svh - 190px) / 30), 13px);
+		--shelf-em: clamp(3.75px, calc((100svh - 218px) / 30), 13px);
 	}
 }
 

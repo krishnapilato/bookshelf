@@ -585,7 +585,7 @@
 		}
 
 		.scroller {
-			padding-top: 40px;
+			padding-top: 20px;
 		}
 
 		.plank-shadow {
@@ -596,7 +596,6 @@
 	/* Keep horizontal touch scrolling within the shelf. */
 	@media (hover: none) {
 		.scroller {
-			padding-top: 56px;
 			touch-action: pan-x pinch-zoom;
 		}
 	}

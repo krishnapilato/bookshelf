@@ -130,11 +130,24 @@
 		height: 27px;
 	}
 
+	@media (width <= 560px), (height <= 500px) {
+		.preferences {
+			right: max(16px, env(safe-area-inset-right));
+			bottom: max(12px, env(safe-area-inset-bottom));
+		}
+
+		.icon-btn {
+			width: 48px;
+			height: 48px;
+		}
+	}
+
 	.panel {
 		position: absolute;
 		bottom: calc(100% + 12px);
 		right: 0;
-		width: min(290px, calc(100vw - 32px));
+		box-sizing: border-box;
+		width: min(324px, calc(100vw - 32px));
 		padding: 16px;
 		border: 1px solid var(--md-outline-variant);
 		border-radius: var(--md-shape-l);
