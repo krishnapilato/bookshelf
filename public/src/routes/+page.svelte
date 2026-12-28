@@ -23,11 +23,18 @@
 	import ViewSwitch from '#lib/components/ViewSwitch.svelte';
 	import BookModal from '#lib/components/BookModal.svelte';
 	import Footer from '#lib/components/Footer.svelte';
+	import Preferences from '#lib/components/Preferences.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	onMount(wakeOnTouch);
+	let localeKey = $state(0);
+	onMount(() => {
+		wakeOnTouch();
+		const updateLanguage = () => localeKey++;
+		window.addEventListener('bookshelf-language-change', updateLanguage);
+		return () => window.removeEventListener('bookshelf-language-change', updateLanguage);
+	});
 
 	/** Quanti libri si preparano per il primo volo: quelli che uno schermo largo mostra. */
 	const WARM_BOOKS = 60;
@@ -280,45 +287,46 @@
 </svelte:head>
 
 <div class="page">
-	<main class={{ list, switching }}>
-		<h1 class="sr-only">{TEXT.heading}</h1>
+	{#key localeKey}<main class={{ list, switching }}>
+			<h1 class="sr-only">{TEXT.heading}</h1>
 
-		<div class="top" bind:this={top}>
-			<SearchBar bind:value={search} {resultText}>
-				{#snippet filter()}
-					<ViewSwitch {criteria} onswitch={() => void switchView()} />
-					<FilterMenu
-						filters={data.criteria.filters}
-						bind:open={menuOpen}
-						letters={data.letters}
-						genres={data.genres}
-						onchange={(filters: Filters) => {
-							update({ ...criteria, query: queryText(search), filters });
-						}}
-					/>
-				{/snippet}
-			</SearchBar>
-		</div>
+			<div class="top" bind:this={top}>
+				<SearchBar bind:value={search} {resultText}>
+					{#snippet preferences()}<Preferences />{/snippet}
+					{#snippet filter()}
+						<ViewSwitch {criteria} onswitch={() => void switchView()} />
+						<FilterMenu
+							filters={data.criteria.filters}
+							bind:open={menuOpen}
+							letters={data.letters}
+							genres={data.genres}
+							onchange={(filters: Filters) => {
+								update({ ...criteria, query: queryText(search), filters });
+							}}
+						/>
+					{/snippet}
+				</SearchBar>
+			</div>
 
-		{#if list}
-			<BookList bind:this={view} {items} arriving={arrival !== 'none'} onneedmore={() => void loadMore()} />
-		{:else}
-			<Shelf
-				bind:this={view}
-				{items}
-				arriving={arrival !== 'none'}
-				flat={arrival === 'flying'}
-				ondrawn={() => {
-					shelfDrawn?.();
-					openLinked();
-				}}
-				{away}
-				locked={opened !== null || menuOpen || switching}
-				onopen={openBook}
-				onneedmore={() => void loadMore()}
-			/>
-		{/if}
-	</main>
+			{#if list}
+				<BookList bind:this={view} {items} arriving={arrival !== 'none'} onneedmore={() => void loadMore()} />
+			{:else}
+				<Shelf
+					bind:this={view}
+					{items}
+					arriving={arrival !== 'none'}
+					flat={arrival === 'flying'}
+					ondrawn={() => {
+						shelfDrawn?.();
+						openLinked();
+					}}
+					{away}
+					locked={opened !== null || menuOpen || switching}
+					onopen={openBook}
+					onneedmore={() => void loadMore()}
+				/>
+			{/if}
+		</main>{/key}
 
 	{#if list && !switching}<Footer />{:else if list}<div class="footer-space"></div>{/if}
 </div>
@@ -362,7 +370,7 @@
 		font-size: calc(18px * var(--ui-scale));
 		line-height: 1.5;
 		color: var(--md-on-surface);
-		background: linear-gradient(170deg, #eaf2fa 0%, #f5f7f7 43%, #faf5ea 100%);
+		background: linear-gradient(170deg, var(--page-top) 0%, var(--page-mid) 43%, var(--page-bottom) 100%);
 	}
 
 	main {

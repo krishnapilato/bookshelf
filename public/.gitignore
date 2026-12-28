@@ -9,3 +9,6 @@ test-results
 
 # Copiati da demo/vite.config.ts
 demo/static
+
+.vercel
+.env*

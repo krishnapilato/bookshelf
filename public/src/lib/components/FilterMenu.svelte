@@ -161,7 +161,7 @@
 						}}
 					>
 						<span class="item-text">
-							<span class="item-label">{FILTERS[key].title}</span>
+							<span class="item-label">{TEXT.filters[key]}</span>
 							<span class={['item-value', { set: filters[key] !== ALL }]}>
 								{filters[key] === ALL ? TEXT.filters.hints[key] : filters[key]}
 							</span>
@@ -183,9 +183,9 @@
 			</span>
 
 			<span class="pane" hidden={openKey === null} bind:this={values}>
-				<button type="button" class="back" onclick={back} aria-label={FILTERS[shownKey].title}>
+				<button type="button" class="back" onclick={back} aria-label={TEXT.filters[shownKey]}>
 					<Back aria-hidden="true" />
-					{TEXT.filters.back} <strong>{FILTERS[shownKey].title}</strong>
+					{TEXT.filters.back} <strong>{TEXT.filters[shownKey]}</strong>
 				</button>
 				{#if shownKey === 'letter'}
 					<FilterOption

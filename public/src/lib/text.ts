@@ -23,7 +23,7 @@ export const ADDRESS = {
 	book: 'libro'
 };
 
-export const TEXT = {
+const BASE_TEXT = {
 	title: `Catalogo — ${LIBRARY}`,
 	description: `Cerca un libro sugli scaffali della ${LIBRARY}.`,
 	heading: `Catalogo della ${LIBRARY}`,
@@ -89,4 +89,88 @@ export const TEXT = {
 		'Pagina bianca.',
 		'Pagina bianca.'
 	]
+};
+
+export type Language = 'it' | 'en';
+let language: Language = 'it';
+
+const EN: Record<string, unknown> = {
+	title: 'Catalog — Community Library',
+	description: 'Find a book on the Community Library shelves.',
+	heading: 'Community Library catalog',
+	shelf: 'Shelf',
+	list: 'List',
+	books: 'Books',
+	showShelf: 'Show shelf',
+	showList: 'Show as a list',
+	'search.label': 'Search by title or author',
+	'results.empty': 'The shelves are being filled. Come back soon.',
+	'results.none': 'No books found. Ask at the desk and we will help you find one.',
+	'filters.name': 'Filters',
+	'filters.hints.genre': 'For example, novels or history',
+	'filters.hints.letter': 'First letter of the surname',
+	'filters.hints.period': 'When the book was published',
+	'filters.back': 'Back',
+	'filters.allGenres': 'All genres',
+	'filters.allYears': 'All years',
+	'filters.all': 'All',
+	'filters.allLetters': 'All letters',
+	'filters.none': 'none active',
+	'filters.reset': 'Clear filters',
+	'filters.genre': 'Genre',
+	'filters.letter': 'Author initial',
+	'filters.period': 'Publication year',
+	'filters.otherGenres': 'Other',
+	'filters.before': (year: number) => `Before ${String(year)}`,
+	'filters.since': (year: number) => `Since ${String(year)}`,
+	'filters.authorsIn': (letter: string) => `Authors beginning with ${letter}`,
+	'filters.surnamesIn': (letter: string) => `Authors whose surname begins with ${letter}`,
+	'results.found': (total: number, shown: number, isList: boolean) =>
+		total === 1
+			? '1 book found.'
+			: `${new Intl.NumberFormat('en-US').format(total)} books found${shown < total ? ` — ${isList ? 'scroll' : 'scroll the shelf'} to see them all.` : '.'}`,
+	'book.open': 'Open book',
+	'book.shut': 'Close book',
+	'book.before': 'Previous page',
+	'book.after': 'Next page',
+	'book.close': 'Close book card',
+	'book.putBack': 'Return to shelf',
+	'book.others': ' and others',
+	'card.title': 'Title',
+	'card.author': 'Author',
+	'card.genre': 'Genre',
+	'card.year': 'Year',
+	'card.since': 'In the library since',
+	'print.exLibris': 'Ex libris',
+	spreads: (book: Book, card: string): string[] => [
+		'Endpaper.',
+		`Half title: ${book.title}.`,
+		`Title page: ${book.title}, by ${book.author}.`,
+		`Library card. ${card}. Ex libris: Community Library.`,
+		'Blank page.',
+		'Blank page.'
+	]
+};
+
+function translated(path: string, value: unknown): unknown {
+	if (typeof value !== 'object' || value === null) return EN[path] ?? value;
+	return new Proxy(value, {
+		get(target, key, receiver) {
+			const child = Reflect.get(target, key, receiver) as unknown;
+			return typeof key === 'string' ? translated(path ? `${path}.${key}` : key, child) : child;
+		}
+	});
+}
+
+export const TEXT = new Proxy(BASE_TEXT, {
+	get(target, key, receiver) {
+		const value = Reflect.get(target, key, receiver) as unknown;
+		return language === 'en' && typeof key === 'string' ? translated(key, value) : value;
+	}
+}) as typeof BASE_TEXT;
+
+export const currentLanguage = (): Language => language;
+export const setLanguage = (next: Language): void => {
+	language = next;
+	if (typeof window !== 'undefined') window.dispatchEvent(new Event('bookshelf-language-change'));
 };
