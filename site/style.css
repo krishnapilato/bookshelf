@@ -547,6 +547,7 @@ footer {
 /* Il titolo sta a metà tra la barra e i libri, che cominciano al 36% del fotogramma. */
 .motion .hero .stage {
 	padding-top: 64px;
+	background: linear-gradient(170deg, #e2eefb, #f1f6fa 43%, #faf6f0);
 }
 
 .motion .opening {
@@ -608,9 +609,18 @@ footer {
 	will-change: transform;
 }
 
-/* Lo sfondo sfocato serve solo sotto i fotogrammi ritagliati; prima si vede lo scaffale nitido. */
-.motion .hero:not(.risen) .plate {
+/* Uno scaffale alla volta: intero finché è fermo, nel volo finché il libro lo tocca, poi quello senza il libro. */
+.motion .hero.flying .back > :not(.gap, .plate),
+.motion .hero:not(.risen) :is(.gap, .plate) {
 	visibility: hidden;
+}
+
+/* Il cielo del tramonto; quello del mattino è dello `.stage`. Gli stessi colori del catalogo a quell'ora (public/src/lib/shelf3d/daylight.ts). */
+.dusk {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(170deg, #eeecf6, #faf2ec 43%, #fde8d2);
+	opacity: 0;
 }
 
 .motion .shelf > * {
@@ -987,7 +997,7 @@ footer {
 	display: grid;
 	place-items: center;
 	padding: 112px var(--gutter);
-	background: #f8f0da;
+	background: #f9edd1;
 }
 
 .leaf p {

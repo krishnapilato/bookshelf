@@ -24,17 +24,20 @@ gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
 			}
 		});
 
-	// Apertura: il volo di un libro, preso fotogramma per fotogramma dallo scaffale 3D vero. Dal fotogramma `cut`
-	// il libro è ritagliato: sotto resta lo sfondo fermo, e tra i due piani passa il titolo (scripts/cutout.mjs).
+	// Apertura: scorrendo passa la giornata, dal mattino al tramonto, e un libro esce, si apre e diventa la pagina.
+	// I fotogrammi vengono dallo scaffale 3D vero (scripts/flight.mjs). Dal fotogramma `cut` il libro è da solo:
+	// sotto resta lo scaffale senza di lui, che si sfoca, e tra i due piani passa il titolo.
 	const small = innerWidth < 860;
 	const folder = small ? 'flight-small' : 'flight';
-	const last = small ? 49 : 99;
-	const cut = small ? 7 : 15;
+	const last = small ? 48 : 96;
+	const cut = small ? 10 : 20;
 	const hero = document.querySelector('.hero');
 	const stage = hero.querySelector('.stage');
 	const front = hero.querySelector('.front');
-	const plate = Object.assign(new Image(), { src: `${folder}/plate.webp`, alt: '', className: 'plate' });
-	hero.querySelector('.back').append(plate);
+	const [evening, gap, plate] = ['evening', 'gap', 'plate'].map((name) =>
+		Object.assign(new Image(), { src: `${folder}/${name}.webp`, alt: '', className: name })
+	);
+	hero.querySelector('.back').append(evening, gap, plate);
 	const frames = [];
 	const flight = { frame: 0 };
 	const canvas = front.querySelector('canvas');
@@ -44,7 +47,12 @@ gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
 		while (i > 0 && !frames[i]) i--;
 		pen.clearRect(0, 0, canvas.width, canvas.height);
 		if (i > 0) pen.drawImage(frames[i], 0, 0, canvas.width, canvas.height);
+		hero.classList.toggle('flying', i > 0);
 		hero.classList.toggle('risen', i >= cut);
+		// Lo scaffale si sfoca mentre il libro si stacca, in un quinto del volo.
+		const soft = gsap.utils.clamp(0, 1, (flight.frame - cut) / (last * 0.2));
+		plate.style.opacity = soft;
+		gap.style.opacity = 1 - soft;
 	};
 	for (let i = 1; i <= last; i++) {
 		const image = new Image();
@@ -64,7 +72,7 @@ gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
 	const sentence = leaf.querySelector('p');
 	const page = () => {
 		const [x, y, w, h] = [front.offsetLeft, front.offsetTop, front.offsetWidth, front.offsetHeight];
-		const box = { left: x + 0.522 * w, right: x + 0.748 * w, top: y + 0.224 * h, bottom: y + 0.765 * h };
+		const box = { left: x + 0.527 * w, right: x + 0.754 * w, top: y + 0.226 * h, bottom: y + 0.79 * h };
 		return { ...box, width: box.right - box.left, height: box.bottom - box.top };
 	};
 	const inset = ({ left, right, top, bottom }) =>
@@ -99,17 +107,18 @@ gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
 				invalidateOnRefresh: true
 			}
 		})
-		// Un attimo fermo: lo scaffale e la frase, prima che succeda qualcosa.
+		// Prima cambia la luce: lo scaffale del mattino diventa quello del tramonto, e il cielo con lui.
+		.fromTo(['.dusk', evening], { opacity: 0 }, { opacity: 1, duration: 0.1, ease: 'sine.inOut' }, 0.02)
 		.fromTo(
 			'.shelf',
 			{ yPercent: 100 * parseFloat(getComputedStyle(hero).getPropertyValue('--drop')) },
 			{ yPercent: 0, duration: 0.18 },
 			0.04
 		)
-		.to(flight, { frame: last, duration: 0.62, onUpdate: draw }, 0.04)
+		.to(flight, { frame: last, duration: 0.56, onUpdate: draw }, 0.12)
 		// Il titolo si allontana mentre il libro gli sale davanti, e sparisce prima che il libro si apra.
-		.to('.opening', { y: -56, scale: 0.94, duration: 0.3 }, 0.06)
-		.to('.opening', { autoAlpha: 0, duration: 0.1 }, 0.26)
+		.to('.opening', { y: -56, scale: 0.94, duration: 0.3 }, 0.12)
+		.to('.opening', { autoAlpha: 0, duration: 0.1 }, 0.31)
 		// Il frontespizio si svuota, poi la pagina cresce fino a diventare lo schermo.
 		.fromTo(leaf, { autoAlpha: 0, clipPath: () => inset(page()) }, { autoAlpha: 1, duration: 0.04 }, 0.7)
 		.to(leaf, { clipPath: 'inset(0px 0px 0px 0px)', duration: 0.14, ease: 'power2.inOut' }, 0.75)

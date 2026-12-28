@@ -27,7 +27,7 @@ const page = readFileSync('index.html', 'utf8')
 	.replace('<html lang="en">', '<html lang="it">')
 	.replace(' aria-current="true"', '')
 	.replace(/(<a\s[^>]*aria-label="IT, Italiano")/, '$1 aria-current="true"')
-	.replace(/src="(app-\w+)\.webp"/g, 'src="$1-it.webp"');
+	.replace(/src="((?:app|desk)-\w+)\.webp"/g, 'src="$1-it.webp"');
 
 const unused = Object.keys(italian).filter((key) => !used.has(key));
 if (unused.length > 0) throw new Error(`it.json: frasi che la pagina non ha più: ${unused.join(' | ')}`);
