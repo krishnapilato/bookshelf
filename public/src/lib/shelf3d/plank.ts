@@ -1,82 +1,58 @@
 /**
- * The shelf: a solid oak table, from the bottom of the wall to the front edge, which is the natural one of the
- * tree, just irregular. The wood (blender/wood.py) is the rounded table: turns the edge without interrupting.
+ * The oak shelf modeled in Blender (blender/plank.py), lettering included. Here it is only shortened to the
+ * view: the model is longer than any screen.
  */
 import * as THREE from 'three';
+import { loadModel } from './book-model.ts';
 import oak from './wood/oak.webp?url';
 import relief from './wood/oak-relief.webp?url';
+import board from './wood/plank.glb?url';
 
-/** Pixel of the scene: how long the image of the wood, where the plan begins and ends, how thick the table is. */
+/** How long the wood image is and where the front edge stands (blender/plank.py), in scene pixels. */
 const IMAGE_LENGTH = 1716;
-const IMAGE_ACROSS = 244;
-/** Deep as a book. */
-const BACK = -292;
 const FRONT = 62;
-const THICK = 33;
-const ROUND = 5;
-const UNDER = 26;
-const SEGMENTS = 120;
-/** From where you look at the front edge is closer, then wider: so the table is in its view. */
+/** Seen from the reader, the front edge is closer and so wider: this keeps the whole board in view. */
 const FRONT_SCALE = 1800 / (1800 - FRONT);
 const MARGIN = 6;
+/** Vertex color is divided by this, so the lit rim of the cuts can outshine the board. */
+const BRIGHTEST = 1.4;
+/** The carved lettering with some wood around it. On a narrower board it tightens a little. */
+const LETTERING = 316;
 
 export interface Wood {
 	map: THREE.Texture;
 	relief: THREE.Texture;
+	board: THREE.BufferGeometry;
 }
 
 export async function loadWood(anisotropy: number): Promise<Wood> {
 	const loader = new THREE.TextureLoader();
-	const [map, bumps] = await Promise.all([loader.loadAsync(oak), loader.loadAsync(relief)]);
+	const [map, bumps, model] = await Promise.all([
+		loader.loadAsync(oak),
+		loader.loadAsync(relief),
+		loadModel(board)
+	]);
 	map.colorSpace = THREE.SRGBColorSpace;
 	for (const texture of [map, bumps]) {
 		texture.wrapS = texture.wrapT = THREE.MirroredRepeatWrapping;
 		texture.anisotropy = anisotropy;
 	}
-	return { map, relief: bumps };
+	const mesh = model.getObjectByProperty('isMesh', true) as THREE.Mesh;
+	return { map, relief: bumps, board: mesh.geometry };
 }
-
-/**
- * Map the shelf profile from the back edge to the underside of the front lip onto the texture.
- */
-function profile(): { z: number; y: number; along: number }[] {
-	const points: { z: number; y: number }[] = [BACK, -180, -90, -30, 0, 30, FRONT - ROUND].map((z) => ({
-		z,
-		y: 0
-	}));
-	for (const [cy, from] of [
-		[-ROUND, Math.PI / 2],
-		[ROUND - THICK, 0]
-	] as const) {
-		for (let i = 1; i <= 4; i++) {
-			const angle = from - ((i / 4) * Math.PI) / 2;
-			points.push({ z: FRONT - ROUND + ROUND * Math.cos(angle), y: cy + ROUND * Math.sin(angle) });
-		}
-		if (from > 0) points.push({ z: FRONT, y: -THICK / 2 });
-	}
-	points.push({ z: FRONT - UNDER, y: -THICK });
-	let along = 0;
-	return points.map((point, i) => {
-		const before = points[i - 1];
-		if (before) along += Math.hypot(point.z - before.z, point.y - before.y);
-		return { ...point, along };
-	});
-}
-
-/** The edge of the tree: long waves and some small, always the same. */
-const wander = (x: number): number =>
-	2.1 * Math.sin(x * 0.0083 + 1.3) + 1.3 * Math.sin(x * 0.0217 + 4.1) + 0.5 * Math.sin(x * 0.071 + 0.4);
 
 export class Plank {
-	readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
-	private readonly points = profile();
+	readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+	/** Where the points of the model stand along the board, and their light, before shortening it. */
+	private readonly along: THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
+	private readonly light: THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
 	private width = 0;
 
-	constructor({ map, relief: bumps }: Wood) {
-		const geometry = new THREE.PlaneGeometry(1, 1, SEGMENTS, this.points.length - 1);
-		const color = new Float32Array(geometry.getAttribute('position').count * 3);
-		geometry.setAttribute('color', new THREE.BufferAttribute(color, 3));
+	constructor({ map, relief: bumps, board: geometry }: Wood) {
+		this.along = geometry.getAttribute('position').clone();
+		this.light = geometry.getAttribute('color').clone();
 		const material = new THREE.MeshStandardMaterial({
+			color: new THREE.Color().setScalar(BRIGHTEST),
 			map,
 			bumpMap: bumps,
 			bumpScale: 2.2,
@@ -96,34 +72,25 @@ export class Plank {
 		this.mesh.visible = strength > 0;
 		this.mesh.material.opacity = strength;
 		this.mesh.position.y = floor;
-		if (view !== this.width) this.build(view);
+		if (view !== this.width) this.shorten((view - MARGIN * 2) / FRONT_SCALE);
 		this.width = view;
 	}
 
-	private build(view: number): void {
+	/** What is beyond the two ends folds onto them. */
+	private shorten(width: number): void {
 		const { geometry } = this.mesh;
 		const position = geometry.getAttribute('position');
 		const uv = geometry.getAttribute('uv');
 		const color = geometry.getAttribute('color');
-		const width = (view - MARGIN * 2) / FRONT_SCALE;
-		const length = this.points.at(-1)?.along ?? 1;
-		// The image ends where the under of the table begins; further back than it is wide, it mirrors.
-		const image = length - UNDER;
-		for (const [row, { z, y, along }] of this.points.entries()) {
-			// Towards the wall comes less light.
-			const depth = Math.min(1, Math.max(0, (z - BACK) / (FRONT - BACK)));
-			const shade = (0.52 + 0.48 * Math.min(1, depth * 1.25)) * (1 - 0.29 * (y / THICK) ** 2);
-			for (let column = 0; column <= SEGMENTS; column++) {
-				const at = row * (SEGMENTS + 1) + column;
-				const x = (column / SEGMENTS - 0.5) * width;
-				const edge = Math.max(0, (z - FRONT + ROUND * 3) / (ROUND * 3));
-				position.setXYZ(at, x, y, z + (wander(x) - 3) * edge);
-				uv.setXY(at, x / IMAGE_LENGTH + 0.5, Math.max(0, image - along) / IMAGE_ACROSS);
-				const light = shade * (1 - 0.17 * ((2 * x) / width) ** 2);
-				color.setXYZ(at, light, light, light);
-			}
+		const tight = Math.min(1, width / LETTERING);
+		for (let i = 0; i < position.count; i++) {
+			const x = THREE.MathUtils.clamp(this.along.getX(i) * tight, -width / 2, width / 2);
+			position.setX(i, x);
+			uv.setX(i, x / IMAGE_LENGTH + 0.5);
+			// The sides get less light than the middle.
+			const side = 1 - 0.17 * ((2 * x) / width) ** 2;
+			color.setXYZ(i, this.light.getX(i) * side, this.light.getY(i) * side, this.light.getZ(i) * side);
 		}
 		for (const attribute of [position, uv, color]) attribute.needsUpdate = true;
-		geometry.computeVertexNormals();
 	}
 }

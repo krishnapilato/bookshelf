@@ -7,7 +7,7 @@
 	import { Debounced, watch } from 'runed';
 	import { bookParams, queryText, writeCriteria, type Criteria } from '#lib/catalog/criteria.ts';
 	import type { Filters } from '#lib/catalog/filters.ts';
-	import { localizedText } from '#lib/text.ts';
+	import { TEXT } from '#lib/text.ts';
 	import type { OpenedBook } from '#lib/catalog/shelf.ts';
 	import type { ViewFlight } from '#lib/motion/view-switch.ts';
 	import { spineFor } from '#lib/catalog/spine.ts';
@@ -23,7 +23,6 @@
 	import ViewSwitch from '#lib/components/ViewSwitch.svelte';
 	import BookModal from '#lib/components/BookModal.svelte';
 	import Footer from '#lib/components/Footer.svelte';
-	import Preferences from '#lib/components/Preferences.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -72,9 +71,9 @@
 	const list = $derived(criteria.view === 'list');
 	const items = $derived(loaded.map((book) => ({ book, spine: spineFor(book) })));
 	const resultText = $derived.by(() => {
-		if (data.total === null) return loaded.length > 0 ? '' : $localizedText.results.empty;
-		if (data.total === 0) return $localizedText.results.none;
-		return $localizedText.results.found(data.total, loaded.length, list);
+		if (data.total === null) return loaded.length > 0 ? '' : TEXT.results.empty;
+		if (data.total === 0) return TEXT.results.none;
+		return TEXT.results.found(data.total, loaded.length, list);
 	});
 
 	/** Search and filters end in the URL; the server responds with the right shelf. */
@@ -177,7 +176,7 @@
 		const moved = before - top.getBoundingClientRect().top;
 		if (moved === 0) return;
 		top.animate([{ transform: `translateY(${String(moved)}px)` }, { transform: 'none' }], {
-			duration: 740,
+			duration: 1100,
 			easing: 'cubic-bezier(.4,0,.2,1)'
 		});
 	}
@@ -278,13 +277,13 @@
 </script>
 
 <svelte:head>
-	<title>{$localizedText.title}</title>
-	<meta name="description" content={$localizedText.description} />
+	<title>{TEXT.title}</title>
+	<meta name="description" content={TEXT.description} />
 </svelte:head>
 
 <div class="page">
 	<main class={{ list, switching }}>
-		<h1 class="sr-only">{$localizedText.heading}</h1>
+		<h1 class="sr-only">{TEXT.heading}</h1>
 
 		<div class="top" bind:this={top}>
 			<SearchBar bind:value={search} {resultText}>
@@ -324,7 +323,6 @@
 	</main>
 
 	{#if list && !switching}<Footer />{:else if list}<div class="footer-space"></div>{/if}
-	<Preferences />
 </div>
 
 <canvas class="stage" bind:this={stage} aria-hidden="true"></canvas>

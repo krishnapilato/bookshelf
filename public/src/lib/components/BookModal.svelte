@@ -13,7 +13,7 @@
 	import { feel } from '#lib/motion/feel.ts';
 	import type { Flight3D } from '#lib/shelf3d/held-book.ts';
 	import { report } from '#lib/report.ts';
-	import { localizedText } from '#lib/text.ts';
+	import { TEXT } from '#lib/text.ts';
 	import Book from './Book.svelte';
 
 	interface Props {
@@ -145,6 +145,13 @@
 
 	/** The arrows turn the book, or the pages if it is open. Home puts it back three quarters, or closes it. */
 	function turnWithKeys(event: KeyboardEvent): void {
+		if (event.key === 'Escape') {
+			// The browser lets `cancel` be refused only once: at the second Esc it would close the dialog by itself,
+			// with the book still on its way back.
+			event.preventDefault();
+			dismiss();
+			return;
+		}
 		const beside = NEIGHBOURS[event.key];
 		if (beside && inHand) {
 			event.preventDefault();
@@ -343,24 +350,18 @@
 	{#if in3d && flight}
 		<div class={['tools', { ready: inHand }]} inert={!inHand}>
 			{#if page !== null}
-				<button type="button" onclick={() => flight?.turnPage(-1)}>{$localizedText.book.before}</button>
+				<button type="button" onclick={() => flight?.turnPage(-1)}>{TEXT.book.before}</button>
 			{/if}
 			<button type="button" onclick={toggle}>
-				{page === null ? $localizedText.book.open : $localizedText.book.shut}
+				{page === null ? TEXT.book.open : TEXT.book.shut}
 			</button>
 			{#if page !== null && page < PAGES}
-				<button type="button" onclick={() => flight?.turnPage(1)}>{$localizedText.book.after}</button>
+				<button type="button" onclick={() => flight?.turnPage(1)}>{TEXT.book.after}</button>
 			{/if}
 		</div>
 	{/if}
 
-	<button
-		type="button"
-		class="close"
-		onclick={close}
-		aria-label={$localizedText.book.close}
-		title={$localizedText.book.putBack}
-	>
+	<button type="button" class="close" onclick={close} aria-label={TEXT.book.close} title={TEXT.book.putBack}>
 		<Close aria-hidden="true" />
 	</button>
 </dialog>

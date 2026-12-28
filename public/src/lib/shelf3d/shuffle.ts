@@ -37,11 +37,16 @@ const ABOVE = 1.15;
 const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
 const easeInOut = (t: number): number => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
+/** From 1, a thin book, to 0, a thick one. */
+const lightness = ({ thickness, height }: BookPose): number => clamp01(1.3 - (thickness / height) * 7);
+
+/** A thick book takes longer to lift and to slide; a thin one is off at once. */
+const pace = (pose: BookPose): number => 1.2 - 0.4 * lightness(pose);
+
 /** A book at a time, but everyone together never lasts too long. */
 const turn = (index: number, count: number, step: number, most: number): number =>
 	index * Math.min(step, most / Math.max(1, count));
 
-/** `weight`: 0 sottile, 1 spesso. */
 export function rise(now: number, index: number, count: number, spin: number): Move {
 	return { kind: 'rise', start: now + turn(index, count, RISE_STEP_MS, MAX_RISE_MS), ms: RISE_MS, spin };
 }
@@ -65,7 +70,8 @@ export function fall(now: number, from: From): Move {
 
 function risen(move: Extract<Move, { kind: 'rise' }>, pose: BookPose, t: number): Moved {
 	// First he gives off slowly, as pulled; then he leaves.
-	const up = t ** 2.6;
+	const light = lightness(pose);
+	const up = t ** (3.2 - light);
 	const loose = Math.sin(Math.PI * Math.min(1, t * 1.4));
 	return {
 		done: t >= 1,
@@ -75,7 +81,7 @@ function risen(move: Extract<Move, { kind: 'rise' }>, pose: BookPose, t: number)
 			y: pose.y - (pose.y + pose.height) * up,
 			z: pose.z + 70 * Math.min(1, t * 2.4),
 			tilt: Math.max(pose.tilt * (1 - t), 0.45 * loose),
-			roll: pose.roll + move.spin * up
+			roll: pose.roll + move.spin * up * (0.6 + 0.9 * light)
 		}
 	};
 }
@@ -91,24 +97,26 @@ function glided(move: Extract<Move, { kind: 'glide' }>, pose: BookPose, t: numbe
 	const far = Math.min(1, Math.abs(distance) / 420);
 	// He leans more than he goes further: he passes in front of those who move little.
 	const speed = bow ** 2;
+	// Thin, it hops and lags behind; thick, it slides low and almost straight.
+	const loose = 0.6 + 0.8 * lightness(pose);
 	return {
 		done: false,
 		hit: 0,
 		pose: {
 			...pose,
 			x: from.x + distance * way,
-			y: pose.y + (from.y - pose.y) * rest - bow * (8 + 34 * far),
+			y: pose.y + (from.y - pose.y) * rest - bow * (8 + 34 * far) * loose,
 			z: pose.z + (from.z - pose.z) * rest + bow * (26 + 150 * far),
 			tilt: pose.tilt + from.tilt * rest + bow * 0.3 * far,
 			// He thinks backwards than the bike, like a book pushed from the bottom.
-			roll: pose.roll + from.roll * rest + Math.sign(distance) * speed * 0.16 * far
+			roll: pose.roll + from.roll * rest + Math.sign(distance) * speed * 0.16 * far * loose
 		}
 	};
 }
 
 function dropped(move: Extract<Move, { kind: 'drop' }>, pose: BookPose, t: number): Moved {
 	const start = move.from ?? { x: pose.x, y: -pose.height * ABOVE, z: 46, tilt: 0.3, roll: 0 };
-	const light = clamp01(1.3 - (pose.thickness / pose.height) * 7);
+	const light = lightness(pose);
 	const height = altitude(t, pose.thickness / pose.height);
 	const air = t < CONTACT ? height : 0;
 	const hit = move.landed || t < CONTACT ? 0 : 0.45 + 0.55 * (1 - light);
@@ -129,7 +137,8 @@ function dropped(move: Extract<Move, { kind: 'drop' }>, pose: BookPose, t: numbe
 
 /** The current pose for a book whose resting pose is `pose`. */
 export function moved(move: Move, pose: BookPose, now: number): Moved {
-	const t = clamp01((now - move.start) / move.ms);
+	const ms = move.kind === 'drop' ? move.ms : move.ms * pace(pose);
+	const t = clamp01((now - move.start) / ms);
 	if (move.kind === 'rise') return risen(move, pose, t);
 	if (move.kind === 'glide') return glided(move, pose, t);
 	return dropped(move, pose, t);

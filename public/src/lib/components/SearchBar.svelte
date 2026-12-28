@@ -1,7 +1,7 @@
 <!-- The Google Pill Search Bar, with the filter in right and the count of the results below. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { localizedText } from '#lib/text.ts';
+	import { TEXT } from '#lib/text.ts';
 	import Search from '~icons/material-symbols/search-rounded';
 
 	interface Props {
@@ -26,8 +26,8 @@
 			type="search"
 			name="q"
 			bind:value
-			aria-label={$localizedText.search.label}
-			placeholder={$localizedText.search.label}
+			aria-label={TEXT.search.label}
+			placeholder={TEXT.search.label}
 			autocomplete="off"
 			spellcheck="false"
 			maxlength="80"

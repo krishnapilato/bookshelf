@@ -16,6 +16,8 @@ const DAMPING = 0.95;
 /** The air folds the page running: the free part stays back, or goes on if you pull your finger. */
 const AIR_BEND = 0.3;
 const FINGER_BEND = 0.38;
+/** Held still halfway, the paper stays arched: the finger has its edge, and the seam pulls it back. */
+const HELD_BEND = 0.45;
 const MAX_BEND = 0.85;
 /** How much you lift, alone, the cover or the page you can take. */
 const COVER_NUDGE = 0.31;
@@ -95,6 +97,8 @@ class Pages implements Reading {
 	private loose = false;
 	/** Where the finger wants what it holds. */
 	private wanted = 0;
+	/** Which way the held page arches: the edge leads from where it was taken. The cover is board, and does not. */
+	private arch = 0;
 	private pace = 1;
 
 	constructor(count: number) {
@@ -135,6 +139,7 @@ class Pages implements Reading {
 		this.loose = false;
 		this.held = what;
 		this.wanted = this.heldHinge()?.angle ?? 0;
+		this.arch = typeof what === 'number' ? (this.wanted > HALF_WAY ? -HELD_BEND : HELD_BEND) : 0;
 	}
 
 	pull(angle: number): void {
@@ -226,7 +231,8 @@ class Pages implements Reading {
 		const force = (goal - part.angle) * stiff - part.speed * 2 * Math.sqrt(stiff) * DAMPING;
 		part.speed += force * dt;
 		part.angle += part.speed * dt;
-		const bend = clamp(part.speed * (held ? FINGER_BEND : -AIR_BEND), -MAX_BEND, MAX_BEND);
+		const curve = held ? part.speed * FINGER_BEND + this.arch * Math.sin(part.angle) : -part.speed * AIR_BEND;
+		const bend = clamp(curve, -MAX_BEND, MAX_BEND);
 		part.bend += (bend - part.bend) * (1 - Math.exp(-dt * 9));
 		if (held || Math.abs(goal - part.angle) > STILL || Math.abs(part.speed) > STILL * 4) return true;
 		part.angle = goal;

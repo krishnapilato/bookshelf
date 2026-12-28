@@ -11,14 +11,14 @@ export const VIEW_HEIGHT = 360;
 
 const models = new Map<string, Promise<THREE.Group>>();
 
+export const loadModel = async (url: string): Promise<THREE.Group> =>
+	(await new GLTFLoader().loadAsync(url)).scene;
+
 /** Load each model once and reuse it for the rest of the visit. */
 export function loadBookModel(url: string): Promise<THREE.Group> {
 	const known = models.get(url);
 	if (known) return known;
-	const model = document.fonts
-		.load(`600 40px "Roboto Flex Variable"`)
-		.then(() => new GLTFLoader().loadAsync(url))
-		.then((gltf) => gltf.scene);
+	const model = document.fonts.load(`600 40px "Roboto Flex Variable"`).then(() => loadModel(url));
 	models.set(url, model);
 	model.catch(() => {
 		models.delete(url);

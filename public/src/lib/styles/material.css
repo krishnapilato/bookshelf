@@ -92,47 +92,6 @@
 	color-scheme: light;
 }
 
-:root[data-theme='dark'] {
-	color-scheme: dark;
-
-	--md-primary: #adc6ff;
-	--md-on-primary: #102f60;
-	--md-secondary-container: #3f4759;
-	--md-on-secondary-container: #dbe2f9;
-	--md-surface: #111318;
-	--md-on-surface: #e2e2e9;
-	--md-on-surface-variant: #c4c6d0;
-	--md-surface-container-lowest: #1e1f25;
-	--md-surface-container-low: #1e1f25;
-	--md-surface-container: #282a2f;
-	--md-surface-container-high: #282a2f;
-	--md-surface-container-highest: #33353a;
-	--md-outline: #8e9099;
-	--md-outline-variant: #44474f;
-	--page-top: #171b22;
-	--page-mid: #111318;
-	--page-bottom: #1c1a17;
-}
-
-.shelf-3d,
-.flight,
-.plank canvas,
-.plank-top,
-.plank-front {
-	transition: filter 220ms ease-out;
-}
-
-:root[data-theme='dark'] .shelf-3d,
-:root[data-theme='dark'] .flight,
-:root[data-theme='dark'] .plank canvas {
-	filter: brightness(0.7) saturate(0.88) contrast(1.06);
-}
-
-:root[data-theme='dark'] .plank-top,
-:root[data-theme='dark'] .plank-front {
-	filter: brightness(0.66) saturate(0.86);
-}
-
 @media (width <= 900px) {
 	:root {
 		--shelf-width: calc(100% - 24px);

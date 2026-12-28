@@ -4,7 +4,7 @@
 	import { useEventListener, watch } from 'runed';
 	import type { ShelfItem } from '#lib/catalog/shelf.ts';
 	import { leaveInTurn, visibleIn } from '#lib/motion/leave.ts';
-	import { localizedText } from '#lib/text.ts';
+	import { TEXT } from '#lib/text.ts';
 	import Book from './Book.svelte';
 
 	interface Props {
@@ -49,14 +49,14 @@
 	useEventListener(() => scroller, 'scroll', loadMoreIfNearEnd, { passive: true });
 </script>
 
-<section class="list" aria-label={$localizedText.list}>
+<section class="list" aria-label={TEXT.list}>
 	<!-- Without anything to press inside, it is the same list that you reach and it flows from keyboard. -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
 		class="scroller"
 		data-part="list"
 		role="group"
-		aria-label={$localizedText.books}
+		aria-label={TEXT.books}
 		tabindex="0"
 		bind:this={scroller}
 	>

@@ -33,6 +33,8 @@ test('a tap opens the book, the arrows turn the pages, and Esc puts it back', as
 	await expect(open).toBeAttached();
 
 	await page.keyboard.press('Escape');
+	// Still there while the book flies home, and only then gone.
+	expect(await bookDialog(page).count()).toBe(1);
 	await expect(bookDialog(page)).toHaveCount(0, { timeout: 60_000 });
 	expect(errors).toStrictEqual([]);
 });

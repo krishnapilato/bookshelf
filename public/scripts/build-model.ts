@@ -11,6 +11,7 @@ const BUILDS = [
 	['blender/book.py', 'static/models/book.glb'],
 	['blender/book.py', 'static/models/book-shelf.glb', '--shelf'],
 	['blender/wood.py', 'src/lib/shelf3d/wood/oak.webp', 'src/lib/shelf3d/wood/oak-relief.webp'],
+	['blender/plank.py', 'src/lib/shelf3d/wood/plank.glb'],
 	['blender/drop.py']
 ] as const;
 

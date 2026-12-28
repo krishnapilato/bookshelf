@@ -15,7 +15,7 @@
 [![Vercel](https://img.shields.io/badge/Vercel-fra1-000000?style=flat-square&logo=vercel&logoColor=white)](https://bookshelf-catalog.vercel.app)
 
 The public catalog lets readers browse an interactive 3D shelf or a list and search or filter the full collection.
-It is read-only and uses no cookies or personal data. Theme and language preferences are stored in the browser.
+It is read-only and uses no cookies or personal data.
 
 <table>
   <tr>
@@ -35,7 +35,6 @@ It is read-only and uses no cookies or personal data. Theme and language prefere
 - Pick up a book, rotate it by dragging, and zoom with a pinch or the mouse wheel. Flick down to return it.
 - Tap or pull the cover to open it. Turn the pages to see the endpapers, title page and library card.
 - Share a link to a book. Back closes the book, and a sideways flick opens a neighboring volume.
-- Choose Italian or English and a light or dark theme from the Preferences button.
 
 The mobile layout supports touch targets around 48 px, screen cutouts and landscape orientation.
 The catalog has been tried with 10,000 books. It loads 50 initially, then loads pages of 48 as readers scroll.
@@ -67,7 +66,7 @@ when a frame needs to be drawn. A CSS shelf is available without WebGL.
 ```mermaid
 flowchart LR
     subgraph build [Development]
-        blender["blender/ · Python"] -- "npm run model" --> assets["Book meshes, wood textures and drop samples"]
+        blender["blender/ · Python"] -- "npm run model" --> assets["Book and shelf meshes, wood textures and drop samples"]
         rust["physics/ · Rust"] -- "npm run physics" --> table["flight-table.json"]
     end
     subgraph runtime [Browser]
@@ -87,20 +86,20 @@ dimensions across TypeScript, Blender and Rust.
 
 ## Directory guide
 
-| Path                  | Contents                                                              |
-| --------------------- | --------------------------------------------------------------------- |
-| `blender/`            | Python scripts for book meshes, wood textures and the drop simulation |
-| `physics/`            | Rust motion model compiled to WASI and run with Node                  |
-| `scripts/`            | Commands that generate assets and mock data                           |
-| `demo/`               | Serverless demo for GitHub Pages                                      |
-| `e2e/`                | Playwright browser tests                                              |
-| `src/routes/`         | Pages and HTTP endpoints                                              |
-| `src/lib/catalog/`    | Catalog data, filters, URL parameters and book spine designs          |
-| `src/lib/server/`     | Data access                                                           |
-| `src/lib/components/` | Interface components                                                  |
-| `src/lib/motion/`     | Transitions between the shelf, list and book details                  |
-| `src/lib/shelf3d/`    | Three.js scenes and book animation                                    |
-| `src/lib/styles/`     | Material 3 styles                                                     |
+| Path                  | Contents                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------- |
+| `blender/`            | Python scripts for the books, the carved shelf, wood textures and the drop simulation |
+| `physics/`            | Rust motion model compiled to WASI and run with Node                                  |
+| `scripts/`            | Commands that generate assets and mock data                                           |
+| `demo/`               | Serverless demo for GitHub Pages                                                      |
+| `e2e/`                | Playwright browser tests                                                              |
+| `src/routes/`         | Pages and HTTP endpoints                                                              |
+| `src/lib/catalog/`    | Catalog data, filters, URL parameters and book spine designs                          |
+| `src/lib/server/`     | Data access                                                                           |
+| `src/lib/components/` | Interface components                                                                  |
+| `src/lib/motion/`     | Transitions between the shelf, list and book details                                  |
+| `src/lib/shelf3d/`    | Three.js scenes and book animation                                                    |
+| `src/lib/styles/`     | Material 3 styles                                                                     |
 
 Unit tests live next to their source files. See the [repository map](../docs/mappa.md) for the other applications.
 

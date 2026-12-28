@@ -16,6 +16,15 @@ describe('a book that leaves', () => {
 	});
 });
 
+it('a thick book leaves and slides later than a thin one', () => {
+	const [thin, thick] = [36, 70].map((thickness) => ({ ...pose, thickness }));
+	if (!thin || !thick) throw new Error('No poses');
+	const up = rise(0, 0, 1, 0.1);
+	expect(moved(up, thick, 300).pose.y).toBeGreaterThan(moved(up, thin, 300).pose.y + 20);
+	const along = glide(0, 0, at(100), pose.x, false);
+	expect(moved(along, thick, 400).pose.x).toBeLessThan(moved(along, thin, 400).pose.x - 20);
+});
+
 describe('a book that stays', () => {
 	it('goes from its old place to the new one, and ends exactly there', () => {
 		const move = glide(0, 0, at(100), pose.x, false);

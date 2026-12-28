@@ -77,6 +77,19 @@ describe('reading', () => {
 		expect(reading.turned).toBe(0);
 	});
 
+	it('keeps a page arched while the finger holds it still, and flat once it is down', () => {
+		const reading = createReading(2);
+		reading.openAt(0);
+		settle(reading);
+		reading.hold(0);
+		reading.pull(1.4);
+		for (let i = 0; i < 90; i++) reading.step(16);
+		expect(reading.leaves[0]?.bend).toBeGreaterThan(0.3);
+		reading.letGo();
+		settle(reading);
+		expect(reading.leaves[0]?.bend).toBe(0);
+	});
+
 	it('barely lifting the cover lets it fall shut', () => {
 		const reading = createReading(2);
 		reading.hold('cover');

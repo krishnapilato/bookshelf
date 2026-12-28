@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BookPose } from './engine.ts';
-import { lean, leanGoal, Sway, tipped } from './shelf-physics.ts';
+import { lean, leanGoal, pushed, Sway, tipped } from './shelf-physics.ts';
 
 const pose: BookPose = { x: 100, y: 200, z: 0, thickness: 40, height: 390, tilt: 0, roll: 0, yaw: 0 };
 
@@ -29,7 +29,18 @@ describe('leaning', () => {
 		expect(Math.abs(Math.sin(goals[0] ?? 0)) * pose.height).toBeLessThan(gap);
 		for (const [i, goal] of goals.slice(1).entries())
 			expect(Math.abs(goal)).toBeLessThan(Math.abs(goals[i] ?? 0));
-		expect(leanGoal(1, gap, pose.height)).toBe(0);
+		// The two sides lean towards each other without touching.
+		const both = Math.abs(leanGoal(-1, gap, pose.height)) + Math.abs(leanGoal(1, gap, pose.height));
+		expect(leanGoal(1, gap, pose.height)).toBeGreaterThan(0);
+		expect(both * pose.height).toBeLessThan(gap);
+	});
+
+	it('pushes the neighbours away, the near and thin ones more', () => {
+		expect(pushed(-1, 1, 0.5)).toBeGreaterThan(0);
+		expect(pushed(1, 1, 0.5)).toBeCloseTo(-pushed(-1, 1, 0.5));
+		expect(pushed(-1, 1, 0.5)).toBeGreaterThan(pushed(-2, 1, 0.5));
+		expect(pushed(-1, 1, 0)).toBeGreaterThan(pushed(-1, 1, 1));
+		expect(pushed(0, 1, 0.5)).toBeCloseTo(0);
 	});
 
 	it('comes to rest, and upright again when its neighbour returns', () => {

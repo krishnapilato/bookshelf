@@ -1,8 +1,7 @@
 /**
- * Interface copy and screen reader messages. Keep URL values independent of the selected language.
+ * Interface copy and screen reader messages.
  */
 import type { Book } from '#lib/catalog/types.ts';
-import { get, writable } from 'svelte/store';
 
 export const LOCALE = 'it-IT';
 
@@ -23,7 +22,7 @@ export const ADDRESS = {
 	book: 'libro'
 };
 
-export const italianText = {
+export const TEXT = {
 	title: `Catalogo — ${LIBRARY}`,
 	description: `Cerca un libro sugli scaffali della ${LIBRARY}.`,
 	heading: `Catalogo della ${LIBRARY}`,
@@ -89,83 +88,4 @@ export const italianText = {
 		'Pagina bianca.',
 		'Pagina bianca.'
 	]
-};
-
-export type Language = 'it' | 'en';
-const englishText: typeof italianText = {
-	title: 'Catalog — Community Library',
-	description: 'Find a book on the Community Library shelves.',
-	heading: 'Community Library catalog',
-	shelf: 'Shelf',
-	list: 'List',
-	books: 'Books',
-	showShelf: 'Show shelf',
-	showList: 'Show as a list',
-	search: {
-		label: 'Search by title or author'
-	},
-	results: {
-		empty: 'The shelves are being filled. Come back soon.',
-		none: 'No books found. Ask at the desk and we will help you find one.',
-		found: (total: number, shown: number, isList: boolean) =>
-			total === 1
-				? '1 book found.'
-				: `${new Intl.NumberFormat('en-US').format(total)} books found${shown < total ? ` — ${isList ? 'scroll' : 'scroll the shelf'} to see them all.` : '.'}`
-	},
-	filters: {
-		name: 'Filters',
-		hints: {
-			genre: 'For example, novels or history',
-			letter: 'First letter of the surname',
-			period: 'When the book was published'
-		},
-		back: 'Back',
-		allGenres: 'All genres',
-		allYears: 'All years',
-		all: 'All',
-		allLetters: 'All letters',
-		none: 'none active',
-		reset: 'Clear filters',
-		genre: 'Genre',
-		letter: 'Author initial',
-		period: 'Publication year',
-		otherGenres: 'Other',
-		before: (year: number) => `Before ${String(year)}`,
-		since: (year: number) => `Since ${String(year)}`,
-		authorsIn: (letter: string) => `Authors beginning with ${letter}`,
-		surnamesIn: (letter: string) => `Authors whose surname begins with ${letter}`
-	},
-	book: {
-		open: 'Open book',
-		shut: 'Close book',
-		before: 'Previous page',
-		after: 'Next page',
-		close: 'Close book card',
-		putBack: 'Return to shelf',
-		others: ' and others'
-	},
-	card: {
-		title: 'Title',
-		author: 'Author',
-		genre: 'Genre',
-		year: 'Year',
-		since: 'In the library since'
-	},
-	print: italianText.print,
-	spreads: (book: Book, card: string): string[] => [
-		'Endpaper.',
-		`Half title: ${book.title}.`,
-		`Title page: ${book.title}, by ${book.author}.`,
-		`Library card. ${card}. Ex libris: Community Library.`,
-		'Blank page.',
-		'Blank page.'
-	]
-};
-
-export const localizedText = writable(italianText);
-export const readText = (): typeof italianText => get(localizedText);
-
-export const setLanguage = (next: Language): void => {
-	document.documentElement.lang = next;
-	localizedText.set(next === 'en' ? englishText : italianText);
 };

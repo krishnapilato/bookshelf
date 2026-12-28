@@ -161,6 +161,7 @@ const sound = new Sound();
  * waiting.
  */
 export function wakeOnTouch(): () => void {
+	if (typeof AudioContext === 'undefined' || typeof AudioBuffer === 'undefined') return () => undefined;
 	let prepared = false;
 	const prepare = () => {
 		if (!prepared) sound.prepare();

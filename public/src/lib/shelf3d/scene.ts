@@ -9,7 +9,7 @@ import { NEARBY_PX, PLANK_OVERLAP } from './measures.ts';
 import { heaviness } from './motion.ts';
 import { leanWithin, onPlank } from './on-plank.ts';
 import { Rearranging } from './rearranging.ts';
-import { lean, leanGoal, Sway, tipped, type Wobble } from './shelf-physics.ts';
+import { lean, leanGoal, pushed, Sway, tipped, type Wobble } from './shelf-physics.ts';
 
 export interface SceneBook {
 	item: ShelfItem;
@@ -25,6 +25,8 @@ export interface ShelfScene {
 interface Lean {
 	tilt: number;
 	visible: boolean;
+	/** Off the shelf, in the reader's hand. */
+	out?: boolean;
 	/** Sideways lean into the gap left by a neighboring book. */
 	side: Wobble;
 }
@@ -39,13 +41,11 @@ export interface SceneEvents {
 	onrolling: (pace: number) => void;
 }
 
-/**
- * How much a book that falls shakes the neighbors (radians to the second), and how many books prepare before
- * showing.
- */
-const SHAKE = 0.16;
+/** How hard a book put back pushes its neighbors, compared to one that falls. */
+const HOME_PUSH = 3;
 /** Faster than this (pixel per second) the books pass under the pointer without bending. */
 const PASSING = 260;
+/** How many books prepare before showing. */
 const FIRST_BOOKS = 24;
 
 /** Eases toward the target tilt (1 forward, 0 upright). Returns true while it is moving. */
@@ -153,19 +153,31 @@ export async function createShelfScene(
 		const shown = synced.row.flatMap(({ placement, away }) => (away ? [] : [placement]));
 		const shuffling = shuffle.step(now, shown, width);
 		for (const { placement, hit } of shuffle.hits) land(synced, placement, hit, width);
+		welcome(synced);
 		const tipping = tipBooks(synced, calm.matches ? 0 : sway.angle, width);
 		synced.placements.push(...whole(shuffle.leaving, width));
 		return shuffling || swaying || tipping;
 	}
 
 	/** Play the impact sound and transfer some motion to neighboring books. */
-	function land({ row }: Synced, { item, pose }: Placement, hit: number, width: number): void {
+	function land(synced: Synced, placement: Placement, hit: number, width: number): void {
+		const { item, pose } = placement;
 		events.onevent('thud', { x: (pose.x / width) * 2 - 1, heavy: heaviness(item.spine), force: hit });
-		const at = row.findIndex(({ placement }) => placement.item.book.id === item.book.id);
-		for (const side of [-1, 1]) {
-			const neighbour = row[at + side];
-			// Positive angles lean left.
-			if (neighbour) neighbour.lean.side.speed -= side * SHAKE * hit;
+		push(synced, placement, hit);
+	}
+
+	function push({ row }: Synced, hitting: Placement, force: number): void {
+		const at = row.findIndex(({ placement }) => placement.item === hitting.item);
+		for (const [index, { placement, lean: own }] of row.entries())
+			own.side.speed += pushed(index - at, force, heaviness(placement.item.spine));
+	}
+
+	/** A book put back makes its own room. */
+	function welcome(synced: Synced): void {
+		for (const { placement, lean: own, away } of synced.row) {
+			if (own.out && !away && !calm.matches)
+				push(synced, placement, HOME_PUSH * (0.5 + heaviness(placement.item.spine)));
+			own.out = away;
 		}
 	}
 

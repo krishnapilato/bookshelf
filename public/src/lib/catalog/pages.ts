@@ -1,7 +1,7 @@
 /**
  * Use catalog metadata for printed pages and screen reader announcements.
  */
-import { LOCALE, readText } from '#lib/text.ts';
+import { LOCALE, TEXT } from '#lib/text.ts';
 import type { Book } from './types.ts';
 
 /** Endpaper, half title, title page with the library card on the reverse, bookplate, and blank page. */
@@ -20,7 +20,7 @@ const day = new Intl.DateTimeFormat(LOCALE, {
 
 /** Library card rows on the back of the title page. */
 export function cardRows({ title, author, genres, year, addedAt }: Book): [string, string][] {
-	const { card } = readText();
+	const { card } = TEXT;
 	const rows: [string, string | undefined][] = [
 		[card.title, title],
 		[card.author, author],
@@ -36,5 +36,5 @@ export function spreadText(book: Book, turned: number): string {
 	const card = cardRows(book)
 		.map(([name, value]) => `${name}: ${value}`)
 		.join('. ');
-	return readText().spreads(book, card)[turned] ?? '';
+	return TEXT.spreads(book, card)[turned] ?? '';
 }

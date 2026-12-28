@@ -13,6 +13,11 @@ export interface Wobble {
 /** How much of the vacuum you take who leans, and how much you follow those behind it. */
 const LEAN_SHARE = 0.5;
 const FOLLOWERS = [1, 0.4, 0.15];
+/** The other side of the gap gives way less: together the two sides never fill it. */
+const FAR_SHARE = 0.2;
+/** A book that lands or comes home pushes its neighbors apart, each a little less (radians per second). */
+const PUSH = 0.16;
+const RIPPLE = 0.8;
 /** Appoggiandosi bounce a little; putting it straight no, because the book is coming. */
 const LEAN_PULL = 62;
 const LEAN_DAMPING = 0.36;
@@ -49,11 +54,17 @@ function settle(wobble: Wobble, goal: number, pull: number, damping: number, sec
 
 /**
  * The angle at which a book stands at `places` places from the void: those on the left (negative) fall to the
- * right. One part is supported, the one from which the book came by pulling them: the others remain straight.
+ * right, those on the right just give way to the left.
  */
 export function leanGoal(places: number, gap: number, height: number): number {
-	const share = places < 0 ? FOLLOWERS[-places - 1] : undefined;
-	return share === undefined ? 0 : -(LEAN_SHARE * gap * share) / height;
+	const follows = FOLLOWERS[Math.abs(places) - 1] ?? 0;
+	const share = places < 0 ? -LEAN_SHARE : FAR_SHARE;
+	return follows === 0 ? 0 : (share * gap * follows) / height;
+}
+
+/** The speed given to a book at `places` places from the one that hits: away from it, and thick books move less. */
+export function pushed(places: number, force: number, heavy: number): number {
+	return -Math.sign(places) * PUSH * force * RIPPLE ** (Math.abs(places) - 1) * (1.3 - 0.5 * heavy);
 }
 
 /** One step of the support: `uprighting` if you put it straight because the neighbor returns. */

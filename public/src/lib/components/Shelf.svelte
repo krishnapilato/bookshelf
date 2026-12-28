@@ -8,7 +8,7 @@
 	import { WheelGlide } from '#lib/motion/wheel-glide.ts';
 	import { dropIn, nearestBook, places, rearrange } from '#lib/motion/shelf-moves.ts';
 	import { NEARBY_PX } from '#lib/shelf3d/measures.ts';
-	import { localizedText } from '#lib/text.ts';
+	import { TEXT } from '#lib/text.ts';
 	import Footer from './Footer.svelte';
 	import Book from './Book.svelte';
 	import Caption from './Caption.svelte';
@@ -309,7 +309,7 @@
 <section
 	class="shelf"
 	data-part="shelf"
-	aria-label={$localizedText.shelf}
+	aria-label={TEXT.shelf}
 	bind:clientHeight={view.height}
 	bind:clientWidth={view.width}
 	style:--shelf-height={view.height}
@@ -373,7 +373,7 @@
 	{/if}
 
 	<div class={['plank', { 'in-3d': plank3d }]} data-part="plank" bind:this={plank}>
-		<Footer engraved />
+		<Footer engraved carved={plank3d} />
 		<Plank3D
 			ondrawn={() => {
 				plank3d = true;

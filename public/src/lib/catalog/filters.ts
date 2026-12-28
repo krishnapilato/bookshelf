@@ -1,15 +1,15 @@
-import { italianText, LOCALE, readText } from '#lib/text.ts';
+import { LOCALE, TEXT } from '#lib/text.ts';
 import { authorLetter } from './format.ts';
 import type { Book } from './types.ts';
 
-export const ALL = italianText.filters.all;
+export const ALL = TEXT.filters.all;
 
 const PERIODS = [
-	{ label: italianText.filters.before(1990), from: 0, to: 1989 },
+	{ label: TEXT.filters.before(1990), from: 0, to: 1989 },
 	{ label: '1990–1999', from: 1990, to: 1999 },
 	{ label: '2000–2009', from: 2000, to: 2009 },
 	{ label: '2010–2019', from: 2010, to: 2019 },
-	{ label: italianText.filters.since(2020), from: 2020, to: 9999 }
+	{ label: TEXT.filters.since(2020), from: 2020, to: 9999 }
 ];
 
 export const LETTERS = Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i));
@@ -37,7 +37,7 @@ export function noFilters(): Filters {
 /** In the menu the active letter reads better as "Authors in C". */
 export function activeFilterLabels(filters: Filters): string[] {
 	return FILTER_KEYS.filter((key) => filters[key] !== ALL).map((key) =>
-		key === 'letter' ? readText().filters.authorsIn(filters.letter) : filters[key]
+		key === 'letter' ? TEXT.filters.authorsIn(filters.letter) : filters[key]
 	);
 }
 

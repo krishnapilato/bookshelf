@@ -8,6 +8,7 @@
  * leave the place to those of the page, identi.
  */
 import type { ShelfItem } from '#lib/catalog/shelf.ts';
+import type { BookPose } from '#lib/shelf3d/engine.ts';
 import { matchingEyeHeight } from '#lib/shelf3d/book-model.ts';
 import { BOOK_HEIGHT_M, plankSide } from '#lib/shelf3d/measures.ts';
 import { getEngine, type Engine, type Stage as EngineStage } from '#lib/shelf3d/engine.ts';
@@ -20,6 +21,7 @@ import {
 	poseAt,
 	shelfDelays,
 	listDelays,
+	outside,
 	PULL_MS
 } from './flight-path.ts';
 import { closeRow, openRow } from './list-rows.ts';
@@ -41,10 +43,12 @@ export interface ViewFlight {
 	abort: () => void;
 }
 
-const LIFT_MS = 320;
-const LIFT_STEP_MS = 20;
+const LIFT_MS = 480;
+const LIFT_STEP_MS = 50;
 /** With so many books the step is shortened: the departure always lasts to the maximum so. */
-const MAX_LIFT_STAGGER_MS = 175;
+const MAX_LIFT_STAGGER_MS = 350;
+/** How long the point of view takes to move from one view to the other. */
+const TURN_MS = 1600;
 
 /** Almost frontal view: in the list the book spine is flat. */
 const LIST_EYE = 90;
@@ -105,7 +109,7 @@ function farewellPlank(hidden: HTMLElement[]): ((delay?: number) => void) | null
 		void copy
 			.animate([{ opacity: 1 }, { opacity: 0 }], {
 				delay,
-				duration: 520,
+				duration: 900,
 				easing: 'ease-in-out',
 				fill: 'forwards'
 			})
@@ -115,10 +119,9 @@ function farewellPlank(hidden: HTMLElement[]): ((delay?: number) => void) | null
 	};
 }
 
-/** Books without a visible list row recede along the depth axis. */
-function tucked(pose: Traveller['pose']): Traveller['pose'] {
-	return { ...pose, height: 1, thickness: 0.2, z: -65, tilt: 0 };
-}
+/** Beyond the top or the bottom of the window, on the side where the book is in the list. */
+const waiting = (shelf: BookPose, inList: BookPose): BookPose =>
+	outside(shelf, inList.y < window.innerHeight / 2, window.innerWidth, window.innerHeight);
 
 /** He holds the books as they pass: where they are, what is hidden below, when they are finished. */
 class Stage implements ViewFlight {
@@ -127,6 +130,8 @@ class Stage implements ViewFlight {
 	private stage: ShelfStage;
 	private target: ShelfStage;
 	private stageStart = Infinity;
+	/** The shadows on the shelf last as long as there are books on it. */
+	private groundMs = TURN_MS;
 	private finish: (() => void) | undefined;
 	private leavePlank: ((delay?: number) => void) | null = null;
 	/** What is hidden while drawing the stage: in the end it becomes visible. */
@@ -176,11 +181,11 @@ class Stage implements ViewFlight {
 
 	/** Shadows and viewpoints pass from the starting view to the arrival. */
 	private currentStage(now: number): ShelfStage {
-		const t = easeInOut((now - this.stageStart) / 880);
+		const since = now - this.stageStart;
 		return {
 			floor: this.target.ground > 0 ? this.target.floor : this.stage.floor,
-			ground: mix(this.stage.ground, this.target.ground, t),
-			eyeHeight: mix(this.stage.eyeHeight, this.target.eyeHeight, t)
+			ground: mix(this.stage.ground, this.target.ground, easeInOut(since / this.groundMs)),
+			eyeHeight: mix(this.stage.eyeHeight, this.target.eyeHeight, easeInOut(since / TURN_MS))
 		};
 	}
 
@@ -267,8 +272,10 @@ class Stage implements ViewFlight {
 		);
 		const scale = height / BOOK_HEIGHT_M;
 		const lastStart = this.schedule(to, scale);
+		if (to === 'list') this.groundMs = lastStart + PULL_MS;
 		this.leavePlank?.(lastStart + PULL_MS / 2);
 		this.leavePlank = null;
+		const rowless = new Set(this.books.filter((book) => !this.reveals.has(book)));
 		return this.loop((now) => {
 			let going = false;
 			for (const book of this.books) {
@@ -283,7 +290,9 @@ class Stage implements ViewFlight {
 					this.reveals.delete(book);
 				}
 				book.pose = poseAt(flight, ms, scale);
-				if (ms >= durationOf(flight)) {
+				// Out of the window nobody sees a book settle.
+				const leaves = to === 'list' && rowless.has(book);
+				if (ms >= (leaves ? contactOf(flight) : durationOf(flight))) {
 					flight.landed = true;
 					book.pose = flight.to;
 					const spine = to === 'list' ? spineOf(book.item.book.id) : null;
@@ -312,8 +321,8 @@ class Stage implements ViewFlight {
 					)
 				: listDelays(arriving.map(({ arrives }) => arrives));
 		for (const [index, { book, spine, target, arrives }] of arriving.entries()) {
-			const end = to === 'list' && !arrives ? tucked(book.home) : target;
-			if (to === 'shelf' && !book.visible) book.pose = tucked(target);
+			const end = to === 'list' && !arrives ? waiting(book.home, target) : target;
+			if (to === 'shelf' && !book.visible) book.pose = waiting(target, book.home);
 			const distance = Math.hypot(end.x - book.pose.x, end.y - book.pose.y) / scale;
 			const motion = motionFor(thicknessOf(book.item.spine), distance, to === 'shelf');
 			const start = now + (delays[index] ?? 0);
