@@ -16,10 +16,14 @@
 		type FilterKey,
 		type Filters
 	} from '#lib/catalog/filters.ts';
-	import { TEXT } from '#lib/text.ts';
+	import { getText, locale } from '#lib/text.ts';
 	import FilterOption from './FilterOption.svelte';
 	import { genreFamilies } from '#lib/catalog/genres.ts';
 
+	let text = $derived.by(() => {
+		$locale;
+		return getText();
+	});
 	interface Props {
 		filters: Filters;
 		open: boolean;
@@ -49,7 +53,7 @@
 	);
 	const active = $derived(activeFilterLabels(filters));
 	/** Per chi usa un lettore di schermo: quali filtri sono attivi. A vista c'è sempre e solo il nome del menu. */
-	const label = $derived(active.length === 0 ? TEXT.filters.none : active.join(' · '));
+	const label = $derived(active.length === 0 ? text.filters.none : active.join(' · '));
 	function back(): void {
 		openKey = null;
 		void tick().then(() => previous?.focus());
@@ -114,7 +118,7 @@
 
 {#snippet choice(option: string)}
 	<FilterOption
-		option={option === ALL ? (shownKey === 'genre' ? TEXT.filters.allGenres : TEXT.filters.allYears) : option}
+		option={option === ALL ? (shownKey === 'genre' ? text.filters.allGenres : text.filters.allYears) : option}
 		selected={filters[shownKey] === option}
 		onchoose={() => {
 			apply({ ...filters, [shownKey]: option });
@@ -137,18 +141,18 @@
 		onclick={toggle}
 		aria-haspopup="menu"
 		aria-expanded={open}
-		aria-label="{TEXT.filters.name}: {label}"
+		aria-label="{text.filters.name}: {label}"
 	>
 		<!-- L'icona compare sul telefono, dove i comandi stanno sotto il campo. -->
 		<Tune class="trigger-icon" aria-hidden="true" />
-		<span class="trigger-label">{TEXT.filters.name}</span>
+		<span class="trigger-label">{text.filters.name}</span>
 		{#if active.length > 0}<span class="badge" aria-hidden="true">{active.length}</span>{/if}
 		<span class={['chevron', { flipped: open }]}>
 			<Expand aria-hidden="true" />
 		</span>
 	</button>
 
-	<span class={['menu', { open }]} role="menu" aria-label={TEXT.filters.name} inert={!open}>
+	<span class={['menu', { open }]} role="menu" aria-label={text.filters.name} inert={!open}>
 		<span class={['track', { 'showing-options': openKey !== null }]}>
 			<span class="pane" hidden={openKey !== null}>
 				{#each FILTER_KEYS as key (key)}
@@ -161,9 +165,9 @@
 						}}
 					>
 						<span class="item-text">
-							<span class="item-label">{TEXT.filters[key]}</span>
+							<span class="item-label">{text.filters[key]}</span>
 							<span class={['item-value', { set: filters[key] !== ALL }]}>
-								{filters[key] === ALL ? TEXT.filters.hints[key] : filters[key]}
+								{filters[key] === ALL ? text.filters.hints[key] : filters[key]}
 							</span>
 						</span>
 						<Next aria-hidden="true" />
@@ -177,19 +181,19 @@
 							apply(noFilters());
 						}}
 					>
-						{TEXT.filters.reset}
+						{text.filters.reset}
 					</button>
 				{/if}
 			</span>
 
 			<span class="pane" hidden={openKey === null} bind:this={values}>
-				<button type="button" class="back" onclick={back} aria-label={TEXT.filters[shownKey]}>
+				<button type="button" class="back" onclick={back} aria-label={text.filters[shownKey]}>
 					<Back aria-hidden="true" />
-					{TEXT.filters.back} <strong>{TEXT.filters[shownKey]}</strong>
+					{text.filters.back} <strong>{text.filters[shownKey]}</strong>
 				</button>
 				{#if shownKey === 'letter'}
 					<FilterOption
-						option={TEXT.filters.allLetters}
+						option={text.filters.allLetters}
 						selected={filters.letter === ALL}
 						onchoose={() => {
 							apply({ ...filters, letter: ALL });
@@ -201,7 +205,7 @@
 								type="button"
 								role="menuitemradio"
 								aria-checked={filters.letter === letter}
-								aria-label={TEXT.filters.surnamesIn(letter)}
+								aria-label={text.filters.surnamesIn(letter)}
 								class={['letter', { selected: filters.letter === letter }]}
 								disabled={!letters.includes(letter)}
 								onclick={() => {

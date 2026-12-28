@@ -16,9 +16,13 @@
 	import { feel } from '#lib/motion/feel.ts';
 	import type { Flight3D } from '#lib/shelf3d/held-book.ts';
 	import { report } from '#lib/report.ts';
-	import { TEXT } from '#lib/text.ts';
+	import { getText, locale } from '#lib/text.ts';
 	import Book from './Book.svelte';
 
+	let text = $derived.by(() => {
+		$locale;
+		return getText();
+	});
 	interface Props {
 		opened: OpenedBook;
 		/** Il libro lascia lo scaffale: da qui in poi lo disegna il volo. */
@@ -340,16 +344,16 @@
 	{#if in3d && flight}
 		<div class={['tools', { ready: inHand }]} inert={!inHand}>
 			{#if page !== null}
-				<button type="button" onclick={() => flight?.turnPage(-1)}>{TEXT.book.before}</button>
+				<button type="button" onclick={() => flight?.turnPage(-1)}>{text.book.before}</button>
 			{/if}
-			<button type="button" onclick={toggle}>{page === null ? TEXT.book.open : TEXT.book.shut}</button>
+			<button type="button" onclick={toggle}>{page === null ? text.book.open : text.book.shut}</button>
 			{#if page !== null && page < PAGES}
-				<button type="button" onclick={() => flight?.turnPage(1)}>{TEXT.book.after}</button>
+				<button type="button" onclick={() => flight?.turnPage(1)}>{text.book.after}</button>
 			{/if}
 		</div>
 	{/if}
 
-	<button type="button" class="close" onclick={close} aria-label={TEXT.book.close} title={TEXT.book.putBack}>
+	<button type="button" class="close" onclick={close} aria-label={text.book.close} title={text.book.putBack}>
 		<Close aria-hidden="true" />
 	</button>
 </dialog>

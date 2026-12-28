@@ -7,7 +7,7 @@
 	import { Debounced, watch } from 'runed';
 	import { bookParams, queryText, writeCriteria, type Criteria } from '#lib/catalog/criteria.ts';
 	import type { Filters } from '#lib/catalog/filters.ts';
-	import { TEXT } from '#lib/text.ts';
+	import { getText, locale } from '#lib/text.ts';
 	import type { OpenedBook } from '#lib/catalog/shelf.ts';
 	import type { ViewFlight } from '#lib/motion/view-switch.ts';
 	import { spineFor } from '#lib/catalog/spine.ts';
@@ -26,15 +26,13 @@
 	import Preferences from '#lib/components/Preferences.svelte';
 	import type { PageProps } from './$types';
 
+	let text = $derived.by(() => {
+		$locale;
+		return getText();
+	});
 	let { data }: PageProps = $props();
 
-	let localeKey = $state(0);
-	onMount(() => {
-		wakeOnTouch();
-		const updateLanguage = () => localeKey++;
-		window.addEventListener('bookshelf-language-change', updateLanguage);
-		return () => window.removeEventListener('bookshelf-language-change', updateLanguage);
-	});
+	onMount(wakeOnTouch);
 
 	/** Quanti libri si preparano per il primo volo: quelli che uno schermo largo mostra. */
 	const WARM_BOOKS = 60;
@@ -78,9 +76,9 @@
 	const list = $derived(criteria.view === 'list');
 	const items = $derived(loaded.map((book) => ({ book, spine: spineFor(book) })));
 	const resultText = $derived.by(() => {
-		if (data.total === null) return loaded.length > 0 ? '' : TEXT.results.empty;
-		if (data.total === 0) return TEXT.results.none;
-		return TEXT.results.found(data.total, loaded.length, list);
+		if (data.total === null) return loaded.length > 0 ? '' : text.results.empty;
+		if (data.total === 0) return text.results.none;
+		return text.results.found(data.total, loaded.length, list);
 	});
 
 	/** Ricerca e filtri finiscono nell'URL; il server risponde con lo scaffale giusto. */
@@ -282,51 +280,51 @@
 </script>
 
 <svelte:head>
-	<title>{TEXT.title}</title>
-	<meta name="description" content={TEXT.description} />
+	<title>{text.title}</title>
+	<meta name="description" content={text.description} />
 </svelte:head>
 
 <div class="page">
-	{#key localeKey}<main class={{ list, switching }}>
-			<h1 class="sr-only">{TEXT.heading}</h1>
+	<main class={{ list, switching }}>
+		<h1 class="sr-only">{text.heading}</h1>
 
-			<div class="top" bind:this={top}>
-				<SearchBar bind:value={search} {resultText}>
-					{#snippet preferences()}<Preferences />{/snippet}
-					{#snippet filter()}
-						<ViewSwitch {criteria} onswitch={() => void switchView()} />
-						<FilterMenu
-							filters={data.criteria.filters}
-							bind:open={menuOpen}
-							letters={data.letters}
-							genres={data.genres}
-							onchange={(filters: Filters) => {
-								update({ ...criteria, query: queryText(search), filters });
-							}}
-						/>
-					{/snippet}
-				</SearchBar>
-			</div>
+		<div class="top" bind:this={top}>
+			<SearchBar bind:value={search} {resultText}>
+				{#snippet preferences()}<Preferences />{/snippet}
+				{#snippet filter()}
+					<ViewSwitch {criteria} onswitch={() => void switchView()} />
+					<FilterMenu
+						filters={data.criteria.filters}
+						bind:open={menuOpen}
+						letters={data.letters}
+						genres={data.genres}
+						onchange={(filters: Filters) => {
+							update({ ...criteria, query: queryText(search), filters });
+						}}
+					/>
+				{/snippet}
+			</SearchBar>
+		</div>
 
-			{#if list}
-				<BookList bind:this={view} {items} arriving={arrival !== 'none'} onneedmore={() => void loadMore()} />
-			{:else}
-				<Shelf
-					bind:this={view}
-					{items}
-					arriving={arrival !== 'none'}
-					flat={arrival === 'flying'}
-					ondrawn={() => {
-						shelfDrawn?.();
-						openLinked();
-					}}
-					{away}
-					locked={opened !== null || menuOpen || switching}
-					onopen={openBook}
-					onneedmore={() => void loadMore()}
-				/>
-			{/if}
-		</main>{/key}
+		{#if list}
+			<BookList bind:this={view} {items} arriving={arrival !== 'none'} onneedmore={() => void loadMore()} />
+		{:else}
+			<Shelf
+				bind:this={view}
+				{items}
+				arriving={arrival !== 'none'}
+				flat={arrival === 'flying'}
+				ondrawn={() => {
+					shelfDrawn?.();
+					openLinked();
+				}}
+				{away}
+				locked={opened !== null || menuOpen || switching}
+				onopen={openBook}
+				onneedmore={() => void loadMore()}
+			/>
+		{/if}
+	</main>
 
 	{#if list && !switching}<Footer />{:else if list}<div class="footer-space"></div>{/if}
 </div>

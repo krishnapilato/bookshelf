@@ -1,9 +1,13 @@
 <!-- La barra di ricerca a pillola di Google, con il filtro dentro a destra e il conteggio dei risultati sotto. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { TEXT } from '#lib/text.ts';
+	import { getText, locale } from '#lib/text.ts';
 	import Search from '~icons/material-symbols/search-rounded';
 
+	let text = $derived.by(() => {
+		$locale;
+		return getText();
+	});
 	interface Props {
 		value: string;
 		resultText: string;
@@ -27,8 +31,8 @@
 			type="search"
 			name="q"
 			bind:value
-			aria-label={TEXT.search.label}
-			placeholder={TEXT.search.label}
+			aria-label={text.search.label}
+			placeholder={text.search.label}
 			autocomplete="off"
 			spellcheck="false"
 			maxlength="80"

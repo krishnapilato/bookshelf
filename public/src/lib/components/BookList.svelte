@@ -7,9 +7,13 @@
 	import { useEventListener, watch } from 'runed';
 	import type { ShelfItem } from '#lib/catalog/shelf.ts';
 	import { leaveInTurn, visibleIn } from '#lib/motion/leave.ts';
-	import { TEXT } from '#lib/text.ts';
+	import { getText, locale } from '#lib/text.ts';
 	import Book from './Book.svelte';
 
+	let text = $derived.by(() => {
+		$locale;
+		return getText();
+	});
 	interface Props {
 		items: ShelfItem[];
 		/** I libri stanno arrivando in volo: le righe ci sono ma non si vedono, le apre ognuno arrivando. */
@@ -52,14 +56,14 @@
 	useEventListener(() => scroller, 'scroll', loadMoreIfNearEnd, { passive: true });
 </script>
 
-<section class="list" aria-label={TEXT.list}>
+<section class="list" aria-label={text.list}>
 	<!-- Senza niente da premere dentro, è l'elenco stesso che si raggiunge e si scorre da tastiera. -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
 		class="scroller"
 		data-part="list"
 		role="group"
-		aria-label={TEXT.books}
+		aria-label={text.books}
 		tabindex="0"
 		bind:this={scroller}
 	>

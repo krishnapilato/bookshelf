@@ -8,8 +8,12 @@
 	import ShelfIcon from '~icons/material-symbols/shelves-rounded';
 	import { writeCriteria, type Criteria } from '#lib/catalog/criteria.ts';
 
-	import { TEXT } from '#lib/text.ts';
+	import { getText, locale } from '#lib/text.ts';
 
+	let text = $derived.by(() => {
+		$locale;
+		return getText();
+	});
 	interface Props {
 		criteria: Criteria;
 		/** Il clic semplice passa di qui, per animare il cambio; con Ctrl o da tasto centrale resta un link. */
@@ -19,7 +23,7 @@
 	let { criteria, onswitch }: Props = $props();
 
 	const list = $derived(criteria.view === 'list');
-	const label = $derived(list ? TEXT.showShelf : TEXT.showList);
+	const label = $derived(list ? text.showShelf : text.showList);
 	const href = $derived.by(() => {
 		const params = writeCriteria({ ...criteria, view: list ? 'shelf' : 'list' }).toString();
 		return params ? resolve(`/?${params}`) : resolve('/');
@@ -39,7 +43,7 @@
 >
 	<span class="to-list"><ListIcon aria-hidden="true" /></span>
 	<span class="to-shelf"><ShelfIcon aria-hidden="true" /></span>
-	<span class="view-label">{list ? TEXT.shelf : TEXT.list}</span>
+	<span class="view-label">{list ? text.shelf : text.list}</span>
 </a>
 
 <style>

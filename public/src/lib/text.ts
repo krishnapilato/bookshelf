@@ -3,6 +3,7 @@
  * file, i generi (catalog/genres.ts) e il catalogo.
  */
 import type { Book } from '#lib/catalog/types.ts';
+import { writable } from 'svelte/store';
 
 export const LOCALE = 'it-IT';
 
@@ -93,6 +94,7 @@ const BASE_TEXT = {
 
 export type Language = 'it' | 'en';
 let language: Language = 'it';
+export const locale = writable<Language>('it');
 
 const EN: Record<string, unknown> = {
 	title: 'Catalog — Community Library',
@@ -162,15 +164,20 @@ function translated(path: string, value: unknown): unknown {
 	});
 }
 
-export const TEXT = new Proxy(BASE_TEXT, {
-	get(target, key, receiver) {
-		const value = Reflect.get(target, key, receiver) as unknown;
-		return language === 'en' && typeof key === 'string' ? translated(key, value) : value;
-	}
-}) as typeof BASE_TEXT;
+function createText() {
+	return new Proxy(BASE_TEXT, {
+		get(target, key, receiver) {
+			const value = Reflect.get(target, key, receiver) as unknown;
+			return language === 'en' && typeof key === 'string' ? translated(key, value) : value;
+		}
+	}) as typeof BASE_TEXT;
+}
+
+export const TEXT = createText();
+export const getText = (): typeof BASE_TEXT => createText();
 
 export const currentLanguage = (): Language => language;
 export const setLanguage = (next: Language): void => {
 	language = next;
-	if (typeof window !== 'undefined') window.dispatchEvent(new Event('bookshelf-language-change'));
+	locale.set(next);
 };

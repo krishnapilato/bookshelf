@@ -8,13 +8,17 @@
 	import { WheelGlide } from '#lib/motion/wheel-glide.ts';
 	import { dropIn, nearestBook, places, rearrange } from '#lib/motion/shelf-moves.ts';
 	import { NEARBY_PX } from '#lib/shelf3d/measures.ts';
-	import { TEXT } from '#lib/text.ts';
+	import { getText, locale } from '#lib/text.ts';
 	import Footer from './Footer.svelte';
 	import Book from './Book.svelte';
 	import Caption from './Caption.svelte';
 	import Plank3D from './Plank3D.svelte';
 	import Shelf3D from './Shelf3D.svelte';
 
+	let text = $derived.by(() => {
+		$locale;
+		return getText();
+	});
 	interface Props {
 		items: ShelfItem[];
 		/** I libri stanno arrivando in volo: lo scaffale è al suo posto, ma vuoto. */
@@ -303,7 +307,7 @@
 <section
 	class="shelf"
 	data-part="shelf"
-	aria-label={TEXT.shelf}
+	aria-label={text.shelf}
 	bind:clientHeight={view.height}
 	bind:clientWidth={view.width}
 	style:--shelf-height={view.height}
