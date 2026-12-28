@@ -530,3 +530,44 @@ test('la durata di un prestito la decide il banco, e i rinnovi non finiscono', a
 	assert.deepEqual(await due(), [33, 30]);
 	await assert.rejects(db.query('select public.renew_loan(999999, 3)'), /no_loan/);
 });
+
+// Il tetto del proxy Go: sta qui perché questo Postgres ha già tutte le migrazioni della biblioteca.
+test('il proxy si ferma al tetto della settimana e del mese', async () => {
+	const phone = 'ab'.repeat(32);
+	const use = async (hash = phone) =>
+		(await db.query<{ id: number; allowed: boolean }>('select * from public.proxy_device($1)', [hash])).rows[0];
+	const already = (days: number, requests: number) =>
+		db.exec(`truncate public.proxy_usage; insert into public.proxy_usage
+			values ((now() at time zone 'utc')::date - ${days}, ${requests})`);
+	await db.query("insert into public.devices (name, token_hash) values ('Banco', $1)", [phone]);
+
+	assert.equal(await use('cd'.repeat(32)), undefined, 'un telefono sconosciuto non passa');
+	assert.equal((await db.query('select 1 from public.proxy_usage')).rows.length, 0, 'e non consuma il tetto');
+	assert.equal((await use())!.allowed, true);
+
+	for (const [days, requests, allowed] of [
+		[0, 4_999, true],
+		[6, 5_000, false],
+		[7, 5_000, true],
+		[29, 15_000, false],
+		[30, 15_000, true]
+	] as const) {
+		await already(days, requests);
+		assert.equal((await use())!.allowed, allowed, `${requests} richieste ${days} giorni fa`);
+	}
+	await already(0, 4_999);
+	assert.deepEqual([(await use())!.allowed, (await use())!.allowed], [true, false], 'l’ultima passa, la successiva no');
+
+	for (const role of ['anon', 'authenticated'])
+		await assert.rejects(
+			db.transaction(async (tx) => {
+				await tx.exec(`set local role ${role}`);
+				await tx.query('select public.proxy_allow()');
+			}),
+			/permission denied/
+		);
+	await db.transaction(async (tx) => {
+		await tx.exec('set local role service_role');
+		await tx.query('select * from public.proxy_device($1)', [phone]);
+	});
+});

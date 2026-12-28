@@ -29,7 +29,10 @@ func newServer() *server {
 		log.Print("SUPABASE_URL o SUPABASE_SECRET_KEY mancanti o non validi")
 	}
 	return &server{
-		DB: database{Client: client, URL: url, Key: key},
+		// Il database non segue i reindirizzamenti: porterebbero la chiave segreta a un altro indirizzo.
+		DB: database{Client: &http.Client{Timeout: client.Timeout, CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		}}, URL: url, Key: key},
 		// In ordine di precedenza, un gruppo alla volta.
 		Sources: [][]source{{
 			sbn{Client: client, Base: "https://opac.sbn.it"},
@@ -41,12 +44,12 @@ func newServer() *server {
 				"?version=1.1&operation=searchRetrieve&recordSchema=MARC21-xml&maximumRecords=5&query=isbn%3D"},
 			marc{Client: client, Label: "Libris", Address: "https://libris.kb.se/xsearch?format=marcxml&n=5&query=isbn:"},
 		}, {
-			// Per ultime: hanno quasi tutto, ma mescolano le edizioni di un libro.
+			// Per ultima: ha quasi tutto, ma mescola le edizioni di un libro.
 			openLibrary{Client: client, Base: "https://openlibrary.org"},
-			googleBooks{Client: client, Base: "https://www.googleapis.com", Key: strings.TrimSpace(os.Getenv("GOOGLE_BOOKS_KEY"))},
 		}},
 		PerDevice:  newLimiter(60, time.Minute),
-		PerAddress: newLimiter(10, 10*time.Minute),
+		PerAddress: newLimiter(120, time.Minute),
+		Pairing:    newLimiter(10, 10*time.Minute),
 		// Un import di diecimila libri sono quattrocento gruppi: abbastanza, senza lasciare porte aperte.
 		PerStaff: newLimiter(600, time.Minute),
 	}

@@ -49,6 +49,15 @@ func (s *server) staff(next http.HandlerFunc) http.HandlerFunc {
 			fail(w, http.StatusUnauthorized, "not_staff")
 			return
 		}
+		allowed, err := s.DB.Allow(r.Context())
+		if err != nil {
+			broken(w, r, err)
+			return
+		}
+		if !allowed {
+			overQuota(w, r)
+			return
+		}
 		next(w, r)
 	}
 }

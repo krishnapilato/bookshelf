@@ -59,18 +59,23 @@ func (db database) rpc(ctx context.Context, name string, args any, into any) err
 	return db.do(ctx, http.MethodPost, "rpc/"+name, args, into, "")
 }
 
-// DeviceByToken trova il telefono non revocato con questo gettone (ne riceve l'impronta) e ne segna l'uso.
-func (db database) DeviceByToken(ctx context.Context, tokenHash string) (int64, bool, error) {
+// UseDevice trova il telefono non revocato con questo gettone (ne riceve l'impronta), ne segna l'uso e conta la
+// richiesta. L'id è zero se il telefono non c'è; allowed è falso se il tetto della settimana o del mese è raggiunto.
+func (db database) UseDevice(ctx context.Context, tokenHash string) (id int64, allowed bool, err error) {
 	var rows []struct {
-		ID int64 `json:"id"`
+		ID      int64 `json:"id"`
+		Allowed bool  `json:"allowed"`
 	}
-	path := "devices?select=id&revoked_at=is.null&token_hash=eq." + url.QueryEscape(tokenHash)
-	if err := db.do(ctx, http.MethodGet, path, nil, &rows, ""); err != nil || len(rows) == 0 {
+	if err := db.rpc(ctx, "proxy_device", map[string]string{"p_token_hash": tokenHash}, &rows); err != nil || len(rows) == 0 {
 		return 0, false, err
 	}
-	seen := map[string]string{"last_seen_at": time.Now().UTC().Format(time.RFC3339)}
-	_ = db.do(ctx, http.MethodPatch, fmt.Sprintf("devices?id=eq.%d", rows[0].ID), seen, nil, "return=minimal")
-	return rows[0].ID, true, nil
+	return rows[0].ID, rows[0].Allowed, nil
+}
+
+// Allow conta una richiesta del personale e dice se rientra nel tetto della settimana e del mese.
+func (db database) Allow(ctx context.Context) (allowed bool, err error) {
+	err = db.rpc(ctx, "proxy_allow", map[string]any{}, &allowed)
+	return allowed, err
 }
 
 // UsePairingCode consuma un codice monouso valido e restituisce il nome dato al telefono. Il PATCH con il

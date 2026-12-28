@@ -83,7 +83,7 @@ flowchart LR
     end
     android["android/<br/>Kotlin · Compose"]
     proxy["proxy/<br/>Go · Cloud Run · Milan"]
-    sources["OPAC SBN · swisscovery · DNB<br/>Libris · Open Library · Google Books"]
+    sources["OPAC SBN · swisscovery · DNB<br/>Libris · Open Library"]
     data[("supabase/<br/>Postgres · Frankfurt")]
     subgraph private [Private space · kept apart]
         personal["supabase/functions/personal<br/>passkeys · Edge Function"]
@@ -211,8 +211,8 @@ check fails.
 - Beyond a few tens of thousands of books, search has to move to the database; the place to do it is isolated.
 - Without a graphics card the processor draws the 3D, more slowly.
 - Italy's national catalog (OPAC SBN) answers from its app's undocumented address, which can change without notice. The text
-  of a title page is searched only in Open Library and Google Books; for private people almost only in Open Library:
-  without a key, Google Books often refuses requests.
+  of a title page is searched only in Open Library; the private space also tries Google Books, which often refuses requests
+  without a key.
 - A private person who loses their passkey cannot get back in yet, and a profile cannot be deleted from the app yet.
 
 ## Try it

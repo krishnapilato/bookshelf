@@ -1,11 +1,14 @@
 package proxy
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -85,6 +88,7 @@ type fakeDB struct {
 	devices  map[string]int64
 	calls    []string
 	books    map[string]int
+	full     bool // il tetto della settimana o del mese è raggiunto
 }
 
 func (f *fakeDB) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -112,15 +116,19 @@ func (f *fakeDB) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.Unmarshal(body, &d)
 		f.devices[d.TokenHash] = int64(len(f.devices) + 1)
 		w.WriteHeader(http.StatusCreated)
-	case r.URL.Path == "/rest/v1/devices" && r.Method == http.MethodGet:
-		id, ok := f.devices[strings.TrimPrefix(q.Get("token_hash"), "eq.")]
+	case r.URL.Path == "/rest/v1/rpc/proxy_device":
+		var args struct {
+			TokenHash string `json:"p_token_hash"`
+		}
+		_ = json.Unmarshal(body, &args)
+		id, ok := f.devices[args.TokenHash]
 		if !ok {
 			_, _ = w.Write([]byte(`[]`))
 			return
 		}
-		_ = json.NewEncoder(w).Encode([]map[string]int64{{"id": id}})
-	case r.URL.Path == "/rest/v1/devices" && r.Method == http.MethodPatch:
-		w.WriteHeader(http.StatusNoContent)
+		_ = json.NewEncoder(w).Encode([]map[string]any{{"id": id, "allowed": !f.full}})
+	case r.URL.Path == "/rest/v1/rpc/proxy_allow":
+		_ = json.NewEncoder(w).Encode(!f.full)
 	case r.URL.Path == "/auth/v1/user":
 		if r.Header.Get("Authorization") != "Bearer "+staffToken {
 			w.WriteHeader(http.StatusUnauthorized)
@@ -163,7 +171,8 @@ func testServer(t *testing.T, db *fakeDB) *httptest.Server {
 	s := &server{
 		DB:         database{Client: backend.Client(), URL: backend.URL, Key: "sb_secret_test"},
 		PerDevice:  newLimiter(100, time.Minute),
-		PerAddress: newLimiter(3, time.Minute),
+		PerAddress: newLimiter(100, time.Minute),
+		Pairing:    newLimiter(3, time.Minute),
 		PerStaff:   newLimiter(100, time.Minute),
 	}
 	front := httptest.NewServer(s.Handler())
@@ -240,6 +249,94 @@ func TestPairingIsRateLimited(t *testing.T) {
 	}
 	if last != http.StatusTooManyRequests {
 		t.Fatalf("al quarto tentativo in un minuto: %d", last)
+	}
+}
+
+func TestAddressComesFromGoogleNotFromTheCaller(t *testing.T) {
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", http.NoBody)
+	r.Header.Add("X-Forwarded-For", "203.0.113.1, 203.0.113.2")
+	r.Header.Add("X-Forwarded-For", "198.51.100.7")
+	if got := clientAddress(r); got != "198.51.100.7" {
+		t.Errorf("indirizzo %q: i primi li scrive chi chiama", got)
+	}
+}
+
+func TestSlowSendersAreCutOffButSlowWorkIsNot(t *testing.T) {
+	const within = 100 * time.Millisecond
+	front := httptest.NewServer(receive(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-r.Context().Done():
+		case <-time.After(3 * within):
+			w.WriteHeader(http.StatusNoContent)
+		}
+	}), within))
+	defer front.Close()
+	if status, _ := call(t, "POST", front.URL, "", `{}`); status != http.StatusNoContent {
+		t.Errorf("un lavoro lungo non va interrotto: %d", status)
+	}
+	if status, _ := call(t, "POST", front.URL, "", strings.Repeat("x", maxBody+1)); status != http.StatusBadRequest {
+		t.Errorf("richiesta troppo grande: %d", status)
+	}
+
+	conn, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", front.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close() }()
+	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
+	// Promette dieci byte e ne manda uno.
+	_, _ = conn.Write([]byte("POST / HTTP/1.1\r\nHost: prova\r\nContent-Length: 10\r\n\r\n{"))
+	line, err := bufio.NewReader(conn).ReadString('\n')
+	if err != nil || !strings.Contains(line, "400") {
+		t.Errorf("chi manda goccia a goccia va fermato: %q, %v", line, err)
+	}
+}
+
+func TestInsistentAddressNeverReachesTheDatabase(t *testing.T) {
+	db := &fakeDB{devices: map[string]int64{}}
+	front := testServer(t, db)
+	token := strings.Repeat("ab", 32)
+	for range 100 {
+		if status, _ := call(t, "GET", front.URL+"/v1/isbn/9788804668299", token, ""); status != http.StatusUnauthorized {
+			t.Fatalf("gettone inventato: %d", status)
+		}
+	}
+	if status, _ := call(t, "GET", front.URL+"/v1/isbn/9788804668299", token, ""); status != http.StatusTooManyRequests {
+		t.Fatalf("oltre il limite dell'indirizzo: %d", status)
+	}
+	if len(db.calls) != 100 {
+		t.Errorf("chiamate al database %d, voglio 100", len(db.calls))
+	}
+}
+
+func TestFullQuotaStopsPhonesAndStaff(t *testing.T) {
+	token := strings.Repeat("ab", 32)
+	db := &fakeDB{devices: map[string]int64{hash(token): 1}, books: map[string]int{}, full: true}
+	front := testServer(t, db)
+	if status, _ := call(t, "POST", front.URL+"/v1/books", token, `{"title":"X"}`); status != http.StatusTooManyRequests {
+		t.Errorf("telefono oltre il tetto: %d", status)
+	}
+	if status, _ := call(t, "POST", front.URL+"/v1/import", staffToken, `{"import":7,"rows":[{"title":"X"}]}`); status != http.StatusTooManyRequests {
+		t.Errorf("import oltre il tetto: %d", status)
+	}
+	if len(db.books) != 0 {
+		t.Errorf("oltre il tetto non si scrive niente: %v", db.books)
+	}
+}
+
+func TestLimiterForgetsOldKeysAndStaysSmall(t *testing.T) {
+	now := time.Unix(0, 0)
+	l := newLimiter(1, time.Minute)
+	l.clock = func() time.Time { return now }
+	for i := range maxKeys {
+		l.Allow(strconv.Itoa(i))
+	}
+	if l.Allow("nuova") {
+		t.Error("memoria piena di chiavi recenti: una nuova aspetta")
+	}
+	now = now.Add(time.Minute)
+	if !l.Allow("nuova") || len(l.seen) != 1 {
+		t.Errorf("passata la finestra le vecchie spariscono: ne restano %d", len(l.seen))
 	}
 }
 

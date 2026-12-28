@@ -161,7 +161,7 @@ volutamente dal terracotta del sito e del gestionale; in comune con loro ha il m
 ```mermaid
 flowchart LR
     app([App Android]) -- "ISBN o testo letto<br/>+ permesso del telefono" --> fn["Funzione in Go<br/>valida · limita · ripulisce"]
-    fn -- "SBN, poi le altre; chiavi solo qui" --> src["OPAC SBN · swisscovery · DNB<br/>Libris · Open Library · Google Books"]
+    fn -- "SBN, poi le altre; chiavi solo qui" --> src["OPAC SBN · swisscovery · DNB<br/>Libris · Open Library"]
     fn -- "candidati ripuliti" --> app
     app -- "conferma del libro" --> fn
     fn -- "scrive" --> db[(Supabase · Postgres)]

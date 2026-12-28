@@ -1,14 +1,16 @@
 // Package proxy è la funzione che sta tra l'app Android e il resto del mondo: associa i telefoni, cerca i
-// libri nelle fonti, li ripulisce e li scrive nel catalogo. Le chiavi (Supabase, Google Books) vivono solo qui.
+// libri nelle fonti, li ripulisce e li scrive nel catalogo. La chiave di Supabase vive solo qui.
 package proxy
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -23,19 +25,26 @@ import (
 type server struct {
 	DB      database
 	Sources [][]source
-	// Quante richieste al minuto per telefono, e quanti tentativi di associazione per indirizzo ogni 10 minuti.
+	// Quante richieste per telefono, per persona del personale e per indirizzo, e quanti tentativi di associazione per
+	// indirizzo. Il tetto della settimana e del mese sta nel database (proxy_allow): non si azzera quando la funzione si spegne.
 	PerDevice  *limiter
 	PerStaff   *limiter
 	PerAddress *limiter
+	Pairing    *limiter
 }
 
 const (
 	maxBody     = 16 << 10
 	cacheMaxAge = 30 * 24 * time.Hour
 	maxText     = 300
+	// Entro quanto deve arrivare una richiesta: chi la manda goccia a goccia non tiene occupata la funzione.
+	readTimeout = 10 * time.Second
 )
 
-var hexCode = regexp.MustCompile(`^[0-9a-f]{48}$`)
+var (
+	hexCode  = regexp.MustCompile(`^[0-9a-f]{48}$`)
+	hexToken = regexp.MustCompile(`^[0-9a-f]{64}$`)
+)
 
 // Handler restituisce le rotte della funzione. Tutte le risposte sono JSON, senza cache.
 func (s *server) Handler() http.Handler {
@@ -56,8 +65,30 @@ func (s *server) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
-		mux.ServeHTTP(w, r)
+		// Prima di tutto il resto: un indirizzo che insiste non arriva né al database né alle fonti.
+		if !s.PerAddress.Allow(clientAddress(r)) {
+			fail(w, http.StatusTooManyRequests, "slow_down")
+			return
+		}
+		receive(mux, readTimeout).ServeHTTP(w, r)
+	})
+}
+
+// receive legge la richiesta per intero, entro una dimensione e un tempo, prima di lavorarci. La scadenza vale solo per
+// la lettura: lasciata attiva, interromperebbe a metà un import lungo.
+func receive(next http.Handler, within time.Duration) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Dove la scadenza non si può impostare resta quella di Cloud Run.
+		control := http.NewResponseController(w)
+		_ = control.SetReadDeadline(time.Now().Add(within))
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
+		if err != nil {
+			fail(w, http.StatusBadRequest, "bad_request")
+			return
+		}
+		_ = control.SetReadDeadline(time.Time{})
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		next.ServeHTTP(w, r)
 	})
 }
 
@@ -79,6 +110,12 @@ func broken(w http.ResponseWriter, r *http.Request, err error) {
 	fail(w, http.StatusBadGateway, "unavailable")
 }
 
+// overQuota: finito il tetto della settimana o del mese, si riparte da soli quando i giorni più vecchi escono dal conto.
+func overQuota(w http.ResponseWriter, r *http.Request) {
+	slog.ErrorContext(r.Context(), "tetto di richieste raggiunto")
+	fail(w, http.StatusTooManyRequests, "slow_down")
+}
+
 func read(r *http.Request, into any) error {
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
@@ -97,9 +134,10 @@ func hash(secret string) string {
 }
 
 func clientAddress(r *http.Request) string {
-	// Su Cloud Run il primo indirizzo di X-Forwarded-For è quello del client.
-	if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {
-		return strings.TrimSpace(strings.Split(forwarded, ",")[0])
+	// Vale l'ultimo indirizzo, che lo aggiunge Google: quelli prima li può scrivere chi chiama.
+	if forwarded := r.Header.Values("X-Forwarded-For"); len(forwarded) > 0 {
+		all := strings.Join(forwarded, ",")
+		return strings.TrimSpace(all[strings.LastIndex(all, ",")+1:])
 	}
 	host, _, _ := net.SplitHostPort(r.RemoteAddr)
 	return host
@@ -109,17 +147,21 @@ func clientAddress(r *http.Request) string {
 func (s *server) device(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-		if !ok || len(token) != 64 {
+		if !ok || !hexToken.MatchString(token) {
 			fail(w, http.StatusUnauthorized, "not_paired")
 			return
 		}
-		id, found, err := s.DB.DeviceByToken(r.Context(), hash(token))
+		id, allowed, err := s.DB.UseDevice(r.Context(), hash(token))
 		if err != nil {
 			broken(w, r, err)
 			return
 		}
-		if !found {
+		if id == 0 {
 			fail(w, http.StatusUnauthorized, "not_paired")
+			return
+		}
+		if !allowed {
+			overQuota(w, r)
 			return
 		}
 		if !s.PerDevice.Allow(strconv.FormatInt(id, 10)) {
@@ -132,7 +174,7 @@ func (s *server) device(next http.HandlerFunc) http.HandlerFunc {
 
 // pair scambia il codice monouso del QR con un gettone tutto del telefono, che resta solo sul telefono.
 func (s *server) pair(w http.ResponseWriter, r *http.Request) {
-	if !s.PerAddress.Allow(clientAddress(r)) {
+	if !s.Pairing.Allow(clientAddress(r)) {
 		fail(w, http.StatusTooManyRequests, "slow_down")
 		return
 	}
