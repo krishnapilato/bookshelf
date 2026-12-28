@@ -20,6 +20,7 @@
 	import BookList from '#lib/components/BookList.svelte';
 	import { wakeOnTouch } from '#lib/motion/feel.ts';
 	import { report } from '#lib/report.ts';
+	import { css, daylight } from '#lib/shelf3d/daylight.ts';
 	import ViewSwitch from '#lib/components/ViewSwitch.svelte';
 	import BookModal from '#lib/components/BookModal.svelte';
 	import Footer from '#lib/components/Footer.svelte';
@@ -28,6 +29,13 @@
 	let { data }: PageProps = $props();
 
 	onMount(wakeOnTouch);
+	onMount(() => {
+		const { top: high, mid, bottom } = daylight();
+		const { style } = document.documentElement;
+		style.setProperty('--page-top', css(high));
+		style.setProperty('--page-mid', css(mid));
+		style.setProperty('--page-bottom', css(bottom));
+	});
 
 	/** How many books prepare for the first flight: those that a wide screen shows. */
 	const WARM_BOOKS = 60;

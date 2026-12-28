@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import type { ShelfItem } from '#lib/catalog/shelf.ts';
 import { addLights, alignCamera, fitShadows, LEAN, placeLights, TILT } from './book-model.ts';
+import { daylight } from './daylight.ts';
 import { idle, nextFrame } from './engine.ts';
 import { OpenBook } from './open-book.ts';
 import { MODEL_DEPTH } from './measures.ts';
@@ -22,10 +23,11 @@ const coverScale = (): number => (Math.max(window.innerWidth, window.innerHeight
 /** The room also mirrors on the paper: taken as it is, it would be blinding. */
 const PAPER = new THREE.Color(0.91, 0.87, 0.78);
 
-/** How much room is reflected in the hand, and how much diffused light leaves the place (book-model.ts: 1.6). */
+/** How much room is reflected in the hand, and what share of the diffused light leaves it the place. */
 const ROOM = 0.46;
-const SKY = 1.6;
-const SKY_LESS = 1.02;
+const SKY_LESS = 0.64;
+/** The cover turns towards the low sun: in hand it takes no more than this, or the paper burns out. */
+const MOST_SUN = 2.2;
 /** The cutting of the pages, already clear, takes less. */
 const PAGES_LESS = 0.2;
 
@@ -230,7 +232,10 @@ export class HandBook {
 		const room = pose.held ** 2;
 		this.scene.environmentIntensity = ROOM * room;
 		this.materials.Pages.color.copy(this.paper).multiplyScalar(1 - PAGES_LESS * room);
-		if (this.sky instanceof THREE.HemisphereLight) this.sky.intensity = SKY - SKY_LESS * room;
+		const { power, skyPower } = daylight();
+		const [sun] = this.lights;
+		if (sun) sun.intensity = THREE.MathUtils.lerp(power, Math.min(power, MOST_SUN), room);
+		if (this.sky instanceof THREE.HemisphereLight) this.sky.intensity = skyPower * (1 - SKY_LESS * room);
 	}
 
 	/** Advance the ribbon and return true while it is moving. */

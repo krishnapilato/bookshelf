@@ -17,9 +17,11 @@
 	--md-surface-container-highest: #dde3ea;
 	--md-outline: #747775;
 	--md-outline-variant: #c4c7c5;
-	--page-top: #eaf2fa;
-	--page-mid: #f5f7f7;
-	--page-bottom: #faf5ea;
+
+	transition:
+		--page-top 900ms ease-out,
+		--page-mid 900ms ease-out,
+		--page-bottom 900ms ease-out;
 
 	/*
 	 * The canvases of the book spines: real colors from tied, damped because they are well next to the
@@ -96,6 +98,25 @@
 	:root {
 		--shelf-width: calc(100% - 24px);
 	}
+}
+
+/* Registered as colors, so the page passes gently to the light of the hour (daylight.ts). */
+@property --page-top {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #eaf2fa;
+}
+
+@property --page-mid {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #f5f7f7;
+}
+
+@property --page-bottom {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #faf5ea;
 }
 
 /* Throughout the site the text is not selected; the fields are the exception, below. */

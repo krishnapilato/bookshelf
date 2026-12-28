@@ -1,6 +1,7 @@
 /** Shared models, lighting and camera setup for the shelf and the book viewer. */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { css, daylight } from './daylight.ts';
 import { GROUND_SHADOW, SHELF_DEPTH, WALL_GAP, WALL_SHADOW } from './measures.ts';
 
 export const TILT = THREE.MathUtils.degToRad(20);
@@ -27,11 +28,10 @@ export function loadBookModel(url: string): Promise<THREE.Group> {
 }
 
 export function addLights(scene: THREE.Scene): THREE.DirectionalLight[] {
-	// Use neutral daylight to preserve the colors of the covers.
-	scene.add(new THREE.HemisphereLight(0xffffff, 0xc9ced6, 1.6));
-	const key = new THREE.DirectionalLight(0xfffcf7, 1.6);
-	// Place the key light high and forward so shadows fall under and behind the books.
-	key.position.set(-200, 1100, 1400);
+	const { key: color, power, from, sky, skyPower } = daylight();
+	scene.add(new THREE.HemisphereLight(css(sky), 0xc9ced6, skyPower));
+	const key = new THREE.DirectionalLight(css(color), power);
+	key.position.set(...from);
 	const top = new THREE.DirectionalLight(0xffffff, 0.8);
 	top.position.set(300, 1500, -500);
 	// Only the key light casts shadows, avoiding a second shadow pass for the fill light.
@@ -52,7 +52,7 @@ export function addLights(scene: THREE.Scene): THREE.DirectionalLight[] {
 /** Lighting relative to the base: same appearance in the canvas of the shelves and the flight. */
 export function placeLights(lights: THREE.DirectionalLight[], floor: number): void {
 	for (const [index, light] of lights.entries()) {
-		light.position.y = floor + (index === 0 ? 1100 : 1500);
+		light.position.y = floor + (index === 0 ? daylight().from[1] : 1500);
 		light.target.position.set(0, floor, -100);
 	}
 }
@@ -117,7 +117,9 @@ export function createShadowRoom(scene: THREE.Scene): ShadowRoom {
 			wall.visible = strength > 0;
 			ground.visible = onGround && strength > 0;
 			(ground.material as THREE.Material).opacity = GROUND_SHADOW * strength;
-			(wall.material as THREE.Material).opacity = WALL_SHADOW * strength;
+			// A low light would throw a gray block beside the books, on a wall the page does not show.
+			const beside = Math.min(1, (200 / Math.abs(daylight().from[0])) ** 1.5);
+			(wall.material as THREE.Material).opacity = WALL_SHADOW * strength * beside;
 		},
 		dispose() {
 			for (const mesh of [ground, wall]) {
