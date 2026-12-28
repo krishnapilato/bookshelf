@@ -1,6 +1,6 @@
 /**
- * La mano sul libro: un dito lo gira, ne apre la copertina o volta le pagine; due lo avvicinano; un tocco lo apre. Un
- * colpo verso il basso lo rimette a posto, uno di lato, accanto al libro, passa al vicino sullo scaffale.
+ * The hand on the book: a finger turns it, opens the cover or turns the pages; two approaches it; a touch opens
+ * it. A shot down puts it in place, one side, next to the book, passes to the neighbor on the shelf.
  */
 import { SvelteMap } from 'svelte/reactivity';
 import type { Flight3D } from '#lib/shelf3d/held-book.ts';
@@ -12,35 +12,35 @@ interface Point {
 }
 
 export interface HandParts {
-	/** Il libro, quando è arrivato in mano. */
+	/** The book, when it came to hand. */
 	flight: () => Flight3D | null;
-	/** Dove sta il libro: la sua metà divide le due pagine. */
+	/** Where the book stands: its half divides the two pages. */
 	middle: () => number;
 	onclose: () => void;
 	onneighbour: (by: 1 | -1) => void;
 }
 
-/** Meno di così è un tocco, non un trascinamento: un dito trema più di un mouse. */
+/** Less than that is a touch, not a drag: a finger trembles more than a mouse. */
 const TAP_PX = 6;
 const TAP_TOUCH_PX = 14;
-/** Tenuto fermo un attimo prima di lasciarlo, il libro resta dov'è. */
+/** Hold still a moment before leaving him, the book stays where it is. */
 const STILL_MS = 90;
-/** Un lancio verso il basso: più veloce di così (px/ms), e molto più in giù che di lato. */
+/** A downward launch: faster than so (px/ms), and much lower than on the side. */
 const THROW_SPEED = 1.15;
 const THROW_PX = 60;
-/** Un colpo di lato, o in giù, fuori dal libro. */
+/** A side shot, or down, out of the book. */
 const SWIPE_PX = 64;
-/** Quanto avvicina uno scatto della rotella. */
+/** How close is a shot of the wheel. */
 const WHEEL_ZOOM = 0.0011;
 
-/** Cosa sta facendo la mano: gira il libro, muove una parte, scorre accanto, lo avvicina con due dita. */
+/** What the hand is doing: turn the book, move a part, scrolls next, approaches it with two fingers. */
 type Doing = 'book' | 'part' | 'beside' | 'pinch' | null;
 
 export class BookHand {
-	/** La mano tiene qualcosa, o ha sotto qualcosa da prendere: lo dice il cursore. */
+	/** The hand holds something, or has something to take: the cursor says it. */
 	gripped = $state(false);
 	over = $state(false);
-	/** Il gesto appena finito non era un clic: la scheda non si chiude. */
+	/** The gesture just finished was not a click: the tab does not close. */
 	swiped = false;
 
 	private doing: Doing = null;
@@ -49,7 +49,7 @@ export class BookHand {
 	private last: Point = { x: 0, y: 0, at: 0 };
 	private moved = false;
 	private tapRoom = TAP_PX;
-	/** Velocità verso il basso, px/ms, smorzata. */
+	/** Speed down, px/ms, damped. */
 	private falling = 0;
 	private spread = 0;
 
@@ -131,7 +131,7 @@ export class BookHand {
 		else if (doing === 'book') this.letGo(flight, event.timeStamp);
 	}
 
-	/** Un tocco apre il libro; da aperto volta la pagina toccata. */
+	/** A touch opens the book; from open turn the page touched. */
 	private tap(flight: Flight3D, x: number): void {
 		this.swiped = true;
 		if (flight.page === null) flight.open();
@@ -170,7 +170,7 @@ export class BookHand {
 		this.parts.flight()?.unhover();
 	}
 
-	/** Arriva il secondo dito: ciò che faceva il primo si ferma dov'è. */
+	/** Here comes the second finger: what he did the first stops where he is. */
 	private stop(flight: Flight3D): void {
 		if (this.doing === 'part') flight.letGo();
 		else flight.hold();

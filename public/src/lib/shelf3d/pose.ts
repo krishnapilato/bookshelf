@@ -1,10 +1,10 @@
-/** Le pose del libro estratto: sullo scaffale, fuori, in mano chiuso e in mano aperto. Solo conti. */
+/** The poses of the book extracted: on the shelf, outside, in closed hand and in open hand. */
 import { matchingEyeHeight, VIEW_HEIGHT } from './book-model.ts';
 import { BOOK_HEIGHT_M, MODEL_DEPTH } from './measures.ts';
 import type { Motion } from './motion.ts';
 import { shortest, type Turn } from './spin.ts';
 
-/** Una posa: centro in pixel della finestra, misure, piega verso chi guarda (0–1) e giro (radianti). */
+/** A pose stores the center and dimensions in window pixels, tilt from 0 to 1, and angles in radians. */
 export interface Pose {
 	x: number;
 	y: number;
@@ -14,35 +14,35 @@ export interface Pose {
 	tilt: number;
 	yaw: number;
 	pitch: number;
-	/** 0 gira sul dorso, come sullo scaffale; 1 gira sul centro del libro, come in mano. */
+	/** 0 turns on the book spine, as on the shelf; 1 turns on the center of the book, as in hand. */
 	held: number;
-	/** Quanto resta indietro per il suo peso, in radianti. */
+	/** What's left behind for his weight, in radians. */
 	swing: number;
 	eyeHeight: number;
 }
 
-/** Un tratto del viaggio: da una posa all'altra, con i tempi della fisica. */
+/** A part of the journey: from one pose to another, with the times of physics. */
 export interface Leg {
 	from: Pose;
 	to: Pose;
 	motion: Motion;
 }
 
-/** Nella scheda lo sguardo è all'altezza del centro del libro. */
+/** In the tab the look is at the height of the center of the book. */
 const EYE_HEIGHT = 0;
-/** Aperto, si guarda quasi di fronte, appena dall'alto: si leggono le due pagine. */
+/** Open, you look almost in front, just from the top: you read the two pages. */
 const READING: Turn = { yaw: -1.5, pitch: 0.3 };
-/** Due pagine affiancate, rispetto all'altezza del libro; con un po' d'aria attorno. */
+/** Two pages flanked, compared to the height of the book; with a little air around. */
 const SPREAD = 1.5;
-/** Alto quanto il suo posto da aperto: la prospettiva lo avvicina, quindi un poco meno. */
+/** As high as its open place: the perspective approaches it, so a little less. */
 const READING_HEIGHT = 0.94;
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export function standing(rect: DOMRect, tilt: number, shelfOffset: number): Pose {
 	const shelfView = document.querySelector('[data-part="layer"]')?.getBoundingClientRect();
-	// Le due scene hanno origini verticali diverse. Pareggiare solo l'altezza locale
-	// della camera lascia un salto di prospettiva sui punti fuori dal piano del dorso.
+	// The two scenes have different vertical origins. Only the local height of the room leaves a leap of
+	// perspective on the points outside the book spine floor.
 	const eyeHeight = shelfView
 		? matchingEyeHeight(shelfView, { top: 0, height: window.innerHeight })
 		: VIEW_HEIGHT;
@@ -61,7 +61,7 @@ export function standing(rect: DOMRect, tilt: number, shelfOffset: number): Pose
 	};
 }
 
-/** Fuori dallo scaffale, verso chi guarda: più su, più vicino, ancora piegato. */
+/** Outside the shelf, towards those who look: more up, closer, still bent. */
 export function lifted(pose: Pose): Pose {
 	return {
 		...pose,
@@ -72,17 +72,17 @@ export function lifted(pose: Pose): Pose {
 	};
 }
 
-/** Quanto è alto il libro aperto nel suo posto: due pagine devono stare nella finestra. */
+/** How tall is the book opened in its place: two pages have to stay in the window. */
 function readingHeight(height: number): number {
 	return Math.min(height * READING_HEIGHT, (window.innerWidth * 0.97) / SPREAD);
 }
 
 /**
- * In mano a chi guarda, girato come lo si vuole. Aprendolo (`open` da 0 a 1) si mette di fronte e si sposta, così la
- * piega tra le due pagine resta al centro; e si stringe, se due pagine non ci stanno.
+ * In the hand of those who look, turned as you want. Opening (`open` from 0 to 1) puts in front and moves, so
+ * the fold between the two pages remains at the center; and tightens, if two pages are not there.
  */
 export function inHand(rect: DOMRect, proportion: number, turn: Turn, open = 0): Pose {
-	// Si stringe prima di spostarsi: su un telefono la copertina non esce di lato.
+	// It tightens before moving: on a phone the cover does not go side by side.
 	const height = mix(rect.height, readingHeight(rect.height), 1 - (1 - open) ** 2);
 	const yaw = mix(open > 0 ? shortest(turn.yaw) : turn.yaw, READING.yaw, open);
 	return {
@@ -100,7 +100,7 @@ export function inHand(rect: DOMRect, proportion: number, turn: Turn, open = 0):
 	};
 }
 
-/** Dove sta la cucitura sullo schermo: le pagine girano attorno a lei. */
+/** Where the seam is on the screen: the pages turn around it. */
 export function seamX({ x, yaw, height }: Pose): number {
 	return x + (Math.sin(yaw) * MODEL_DEPTH * height) / 2;
 }
@@ -116,7 +116,7 @@ export function poseAt({ from, to, motion }: Leg, ms: number): Pose {
 		thickness: blend('thickness'),
 		height: blend('height'),
 		tilt: blend('tilt'),
-		// Girando, il peso porta il libro un poco oltre e poi indietro.
+		// Turning around, the weight brings the book a little further and then back.
 		yaw: blend('yaw', progress),
 		pitch: blend('pitch'),
 		held: blend('held'),
@@ -125,7 +125,7 @@ export function poseAt({ from, to, motion }: Leg, ms: number): Pose {
 	};
 }
 
-/** Metri tra due pose, alla grandezza del libro sullo scaffale. */
+/** Between two poses, the size of the book on the shelf. */
 export function metres(a: Pose, b: Pose): number {
 	return (Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) / Math.min(a.height, b.height)) * BOOK_HEIGHT_M;
 }

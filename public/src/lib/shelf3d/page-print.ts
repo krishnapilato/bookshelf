@@ -1,4 +1,4 @@
-/** Cosa c'è stampato sulle prime pagine: solo quello che la biblioteca sa davvero del libro. */
+/** What is printed on the first pages: only what the library really knows about the book. */
 import { cardRows } from '#lib/catalog/pages.ts';
 import type { Book } from '#lib/catalog/types.ts';
 import { LIBRARY, TEXT } from '#lib/text.ts';
@@ -12,7 +12,7 @@ const HEIGHT = 1200;
 const INK = '#2b2723';
 const FAINT = '#6f675d';
 
-/** I bordi di un foglio sono appena più scuri: è da lì che la carta invecchia. */
+/** The edges of a sheet are just darker: it is from there that the paper ages. */
 function edges(ctx: CanvasRenderingContext2D): void {
 	const depth = 46;
 	for (const [x0, y0, x1, y1] of [
@@ -30,7 +30,7 @@ function edges(ctx: CanvasRenderingContext2D): void {
 	}
 }
 
-/** Fibre corte e variazioni di densità della pasta, in un campione riutilizzato su ogni foglio. */
+/** Short fibers and density variations of the dough, in a reused sample on each sheet. */
 function pulp(): HTMLCanvasElement {
 	const tile = document.createElement('canvas');
 	tile.width = tile.height = 256;
@@ -84,8 +84,8 @@ function lines(
 }
 
 /**
- * La carta da guardia: un motivo minuto da legatoria, rombi e punti, nella tinta della tela. Copre l'interno della
- * copertina e il primo foglio.
+ * The guard card: a minute pattern from tied, robes and stitches, in the canvas color. Cover the inside of the
+ * cover and the first sheet.
  */
 export function drawEndpaper(spine: Spine): HTMLCanvasElement {
 	const [canvas, ctx] = sheet();
@@ -119,7 +119,7 @@ export function drawBlank(): HTMLCanvasElement {
 	return sheet()[0];
 }
 
-/** L'occhietto: soltanto il titolo, piccolo, in alto. */
+/** The eyelet: only the title, small, high. */
 export function drawHalfTitle({ title }: Book): HTMLCanvasElement {
 	const [canvas, ctx] = sheet();
 	if (!ctx) return canvas;
@@ -151,7 +151,7 @@ export function drawTitlePage({ title, author, genres, year }: Book): HTMLCanvas
 	return canvas;
 }
 
-/** La scheda della biblioteca, come il cartoncino incollato nei libri in prestito. */
+/** The library card, such as the paperboard glued into the books on loan. */
 export function drawCard(book: Book): HTMLCanvasElement {
 	const [canvas, ctx] = sheet();
 	if (!ctx) return canvas;

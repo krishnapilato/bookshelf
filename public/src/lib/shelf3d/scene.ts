@@ -1,7 +1,6 @@
 /**
- * Scaffale in 3D. I bottoni HTML restano la fonte di verità (posizione, ricerca, filtri,
- * tastiera, screen reader): a ogni fotogramma la scena legge i loro rettangoli e stati
- * e mette ogni libro 3D esattamente sopra il suo bottone.
+ * The HTML buttons remain the source of truth (position, search, filters, keyboard, screen reader): at each
+ * frame the scene reads their rectangles and states and puts each 3D book exactly over its button.
  */
 import type { ShelfItem } from '#lib/catalog/shelf.ts';
 import { getEngine, type Placement } from './engine.ts';
@@ -22,31 +21,34 @@ export interface ShelfScene {
 	dispose: () => void;
 }
 
-/** Quanto è piegato verso chi guarda, e se si vedeva. */
+/** Forward tilt and visibility in the previous frame. */
 interface Lean {
 	tilt: number;
 	visible: boolean;
-	/** Quanto pende di lato, nel vuoto di un vicino. */
+	/** Sideways lean into the gap left by a neighboring book. */
 	side: Wobble;
 }
 
-/** Cosa la scena racconta a chi la usa. */
+/** Callbacks for rendering, sound and scroll feedback. */
 export interface SceneEvents {
 	onrendered: () => void;
-	/** I libri aspettano ancora di cadere sullo scaffale. */
+	/** The books are still waiting to fall on the shelf. */
 	waiting: () => boolean;
 	onevent: (what: BookEvent, felt: Felt) => void;
-	/** Lo scaffale scorre, a questi pixel al secondo. */
+	/** Horizontal scroll speed in pixels per second. */
 	onrolling: (pace: number) => void;
 }
 
-/** Quanto un libro che cade scuote i vicini (radianti al secondo), e quanti libri si preparano prima di mostrarsi. */
+/**
+ * How much a book that falls shakes the neighbors (radians to the second), and how many books prepare before
+ * showing.
+ */
 const SHAKE = 0.16;
-/** Più veloce di così (pixel al secondo) i libri passano sotto il puntatore senza piegarsi. */
+/** Faster than this (pixel per second) the books pass under the pointer without bending. */
 const PASSING = 260;
 const FIRST_BOOKS = 24;
 
-/** Insegue la posa voluta (1 piegato, 0 dritto). Restituisce true finché il libro si sta muovendo. */
+/** Eases toward the target tilt (1 forward, 0 upright). Returns true while it is moving. */
 function easeTilt(lean: Lean, target: number, ease: number): boolean {
 	lean.tilt += (target - lean.tilt) * ease;
 	if (Math.abs(target - lean.tilt) >= 0.001) return true;
@@ -61,7 +63,7 @@ interface Synced {
 	floor: number;
 	state: string;
 	placements: Placement[];
-	/** Tutti i libri vicini, anche quello uscito, nell'ordine dello scaffale. */
+	/** All the books nearby, even the one coming out, in the order of the shelf. */
 	row: { placement: Placement; lean: Lean; away: boolean }[];
 }
 
@@ -82,9 +84,9 @@ export async function createShelfScene(
 	let rendered = false;
 	let wasMoving = false;
 	let rolled = false;
-	/** Il libro che sta rientrando: i vicini gli fanno posto. */
+	/** The returning book. Its neighbors leave room for it. */
 	let returning: string | null = null;
-	/** Programmi e primi dorsi sono pronti: da qui in poi si può disegnare senza inciampare. */
+	/** Shaders and the first spine textures are ready. */
 	let warmed = false;
 	const sway = new Sway();
 	const shuffle = new Rearranging();
@@ -104,7 +106,7 @@ export async function createShelfScene(
 		frame(performance.now());
 	}
 
-	/** I dorsi HTML si muovono da soli (cadono, si spostano, escono): si ridisegna finché non hanno finito. */
+	/** Keep rendering while the HTML spines are moving. */
 	function followMoving(): void {
 		animateUntil = performance.now() + 2600;
 		invalidate();
@@ -115,9 +117,9 @@ export async function createShelfScene(
 		invalidate();
 	}
 
-	/** I libri pendono verso il vuoto, e tutti insieme quando lo scaffale scorre. */
+	/** Books lean into nearby gaps and sway during horizontal scrolling. */
 	function tipBooks({ row, seconds, placements }: Synced, swaying: number, width: number): boolean {
-		// Con due libri fuori, il vuoto che conta è quello di chi non sta tornando.
+		// With two books out, lean into the gap left by the book that is staying out.
 		const gapAt = row.findIndex(({ away, placement }) => away && placement.item.book.id !== returning);
 		const gap = row[gapAt]?.placement;
 		let moving = false;
@@ -135,7 +137,7 @@ export async function createShelfScene(
 		return moving;
 	}
 
-	/** Quelli che stanno sulla tavola. */
+	/** Keep only books that fit on the shelf. */
 	function whole(placements: Placement[], width: number): Placement[] {
 		return placements.flatMap((placement) => {
 			const pose = onPlank(placement.pose, width);
@@ -143,7 +145,7 @@ export async function createShelfScene(
 		});
 	}
 
-	/** La fisica dei libri; vero finché qualcosa si muove. */
+	/** Advance the motion and return true while any book is moving. */
 	function moveBooks(now: number, width: number, synced: Synced): boolean {
 		const swaying = !calm.matches && sway.step(scroller?.scrollLeft ?? 0, synced.seconds);
 		if (swaying || rolled) events.onrolling(swaying ? sway.speed : 0);
@@ -156,18 +158,18 @@ export async function createShelfScene(
 		return shuffling || swaying || tipping;
 	}
 
-	/** Un libro ha toccato il ripiano: si sente, e i vicini lo sentono. */
+	/** Play the impact sound and transfer some motion to neighboring books. */
 	function land({ row }: Synced, { item, pose }: Placement, hit: number, width: number): void {
 		events.onevent('thud', { x: (pose.x / width) * 2 - 1, heavy: heaviness(item.spine), force: hit });
 		const at = row.findIndex(({ placement }) => placement.item.book.id === item.book.id);
 		for (const side of [-1, 1]) {
 			const neighbour = row[at + side];
-			// Un angolo positivo pende a sinistra.
+			// Positive angles lean left.
 			if (neighbour) neighbour.lean.side.speed -= side * SHAKE * hit;
 		}
 	}
 
-	/** Dove stanno i dorsi lungo lo scaffale, senza animazioni: si rileggono solo quando cambiano. */
+	/** Cache the resting bounds of the book spines until the layout changes. */
 	let layout: { left: number; right: number }[] = [];
 
 	function measure(): void {
@@ -179,7 +181,7 @@ export async function createShelfScene(
 		});
 	}
 
-	/** I libri che si possono vedere: gli altri, anche centinaia, non si guardano nemmeno. */
+	/** Skip books far outside the viewport. */
 	function nearby(now: number, width: number): SceneBook[] {
 		if (now < animateUntil || !(scroller instanceof HTMLElement)) return books;
 		if (layout.length !== books.length) measure();
@@ -196,7 +198,7 @@ export async function createShelfScene(
 		Math.abs(sway.speed) < PASSING &&
 		el.matches(':is(:hover, :focus-visible):not([data-returning])');
 
-	/** Un libro copia posizione e misure del suo bottone; lontano dalla vista non si disegna. */
+	/** Use the button bounds to position and size visible books. */
 	function syncBook({ item, el }: SceneBook, view: DOMRect, into: Synced): void {
 		const rect = el.getBoundingClientRect();
 		if (rect.right < view.left - NEARBY_PX || rect.left > view.right + NEARBY_PX) {
@@ -206,9 +208,9 @@ export async function createShelfScene(
 		const lean = leans.get(item.book.id) ?? { tilt: 0, visible: false, side: { angle: 0, speed: 0 } };
 		leans.set(item.book.id, lean);
 		const style = getComputedStyle(el);
-		// Niente trasparenze: cambierebbero programma grafico a metà movimento. O c'è, o non c'è.
+		// Treat visibility as binary so the shader stays the same during motion.
 		const visible = style.visibility !== 'hidden' && rect.width > 0 && Number(style.opacity) > 0.5;
-		// Il volo termina già nella posa di riposo: nessun secondo scatto al passaggio di superficie.
+		// The flight arrives at the resting pose, so switching render surfaces does not cause a jump.
 		if (visible && !lean.visible) lean.tilt = 0;
 		lean.visible = visible;
 		into.moving = easeTilt(lean, pointedAt(el, item.book.id) ? 1 : 0, into.ease) || into.moving;
@@ -234,7 +236,7 @@ export async function createShelfScene(
 	function frame(now: number): void {
 		frameId = 0;
 		if (disposed || document.hidden) return;
-		// Dopo una pausa si riparte da un passo normale: uno lungo farebbe scattare i libri che si raddrizzano.
+		// After a break you start from a normal step: a long one would take the books that straighten up.
 		const since = now - lastFrame;
 		const ms = since > 80 || since < 0 ? 1000 / 60 : since;
 		lastFrame = now;
@@ -257,12 +259,12 @@ export async function createShelfScene(
 	}
 
 	function draw({ state, placements, floor, moving }: Synced): void {
-		// Anche il primo fotogramma fermo: quello prima aveva ancora i libri in movimento.
+		// Even the first still frame: the first one still had the books in motion.
 		const same = state === lastState && !moving && !wasMoving;
 		wasMoving = moving;
 		if (same) return;
 		lastState = state;
-		// Se un dorso aspetta ancora la stampa, al prossimo fotogramma si continua.
+		// Request another frame while spine textures are still being generated.
 		if (engine.drawBooks(canvas, placements, { floor, ground: 1, plank: 1 })) {
 			wasMoving = true;
 			invalidate();
@@ -272,7 +274,7 @@ export async function createShelfScene(
 		events.onrendered();
 	}
 
-	/** Prima che il primo libro si muova, tutto ciò che costa è già fatto. */
+	/** Prepare shaders and spine textures before the first book moves. */
 	async function warm(): Promise<void> {
 		await engine.warm(books.slice(0, FIRST_BOOKS).map(({ item }) => item));
 		if (warmed) return;
@@ -281,7 +283,7 @@ export async function createShelfScene(
 		invalidate();
 	}
 
-	// Nessun rAF e nessuna lettura del layout a scaffale fermo.
+	// While the shelf is idle, skip animation frames and layout reads.
 	const resize = new ResizeObserver(() => {
 		layout = [];
 		invalidate();

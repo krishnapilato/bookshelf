@@ -1,7 +1,8 @@
 /**
- * Un guasto che non ferma la pagina (niente WebGL, un modello che non arriva): chi legge vede la versione semplice,
- * chi mantiene trova nella console dove è successo e perché. Unico punto del sito che scrive nella console.
+ * A failure that does not stop the page (no WebGL, a model that does not come): who reads the simple version,
+ * who maintains finds in the console where it happened and why. Unique point of the site that writes in the
+ * console.
  */
 export function report(where: string, error: unknown): void {
-	console.warn(`[dorso] ${where}:`, error);
+	console.warn(`[bookshelf] ${where}:`, error);
 }

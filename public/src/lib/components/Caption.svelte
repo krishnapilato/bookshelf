@@ -12,10 +12,7 @@
 </div>
 
 <style>
-	/*
-	 * Il "rich tooltip" di Material: un riquadro arrotondato e appena sollevato, senza punta, come nelle app
-	 * di Google. Compare sopra il libro piegato e lo segue scivolando da un dorso all'altro.
-	 */
+	/* Material's "rich tooltip": a rounded and just raised pane, without tip, as in Google's apps. */
 	.caption {
 		position: absolute;
 		top: -104px;
@@ -66,7 +63,7 @@
 		color: var(--md-on-surface-variant);
 	}
 
-	/* Telefoni, piccoli o di traverso: con il dito non c'è passaggio, e lo spazio serve ai libri. */
+	/* Telephones, small or transverse: with the finger there is no passage, and the space serves the books. */
 	@media (hover: none), (height <= 500px), ((width <= 560px) and (height < 700px)) {
 		.caption {
 			display: none;

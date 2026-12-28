@@ -1,12 +1,12 @@
 /**
- * Rigenera il libro, il legno e la caduta con Blender (modalità senza interfaccia).
- * Blender si cerca in $BLENDER, poi nel PATH, poi nelle cartelle di installazione standard.
+ * It regenerates the book, wood and fall with Blender (no interface mode). Blender looks for $BLENDER, then in
+ * the PATH, then in the standard installation folders.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** Ogni programma di Blender e i file che produce. */
+/** Every Blender program and the files it produces. */
 const BUILDS = [
 	['blender/book.py', 'static/models/book.glb'],
 	['blender/book.py', 'static/models/book-shelf.glb', '--shelf'],
@@ -32,7 +32,7 @@ function findBlender(): string {
 			continue;
 		}
 	}
-	throw new Error('Blender non trovato: installalo o indica il percorso in BLENDER.');
+	throw new Error('Blender was not found. Install it or set BLENDER to the executable path.');
 }
 
 const blender = findBlender();

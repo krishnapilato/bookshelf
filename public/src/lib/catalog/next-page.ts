@@ -1,4 +1,4 @@
-/** Le pagine successive dei risultati, chieste al server mentre si scorre. La dimostrazione la sostituisce. */
+/** The next pages of the results, ask the server while running. The demonstration replaces it. */
 import { resolve } from '$app/paths';
 import * as v from 'valibot';
 import { writeCriteria, type Criteria } from './criteria.ts';
@@ -12,6 +12,6 @@ export async function nextPage(criteria: Criteria, from: number): Promise<Search
 		redirect: 'error'
 	});
 	if (!response.ok || response.headers.get('content-type')?.split(';')[0] !== 'application/json')
-		throw new Error('Risposta del catalogo non valida');
+		throw new Error('Invalid catalog response');
 	return v.parse(searchPageSchema, await response.json());
 }

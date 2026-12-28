@@ -1,17 +1,13 @@
-<!-- La barra di ricerca a pillola di Google, con il filtro dentro a destra e il conteggio dei risultati sotto. -->
+<!-- The Google Pill Search Bar, with the filter in right and the count of the results below. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { getText, locale } from '#lib/text.ts';
+	import { localizedText } from '#lib/text.ts';
 	import Search from '~icons/material-symbols/search-rounded';
 
-	let text = $derived.by(() => {
-		$locale;
-		return getText();
-	});
 	interface Props {
 		value: string;
 		resultText: string;
-		/** Il menu filtri, mostrato a destra dentro il campo. */
+		/** The filter menu, shown right inside the field. */
 		filter?: Snippet;
 		preferences?: Snippet;
 	}
@@ -22,7 +18,7 @@
 </script>
 
 <div class="search enter">
-	<!-- Il testo si ferma prima del menu filtri, qualunque sia la sua larghezza (cambia con i filtri attivi). -->
+	<!-- The text stops before the filter menu, whatever its width (change with active filters). -->
 	<div class="field" style:--side-space={sideWidth > 0 ? `${sideWidth + 20}px` : undefined}>
 		<span class="icon" aria-hidden="true">
 			<Search />
@@ -31,8 +27,8 @@
 			type="search"
 			name="q"
 			bind:value
-			aria-label={text.search.label}
-			placeholder={text.search.label}
+			aria-label={$localizedText.search.label}
+			placeholder={$localizedText.search.label}
 			autocomplete="off"
 			spellcheck="false"
 			maxlength="80"
@@ -90,7 +86,7 @@
 		height: 24px;
 	}
 
-	/* Il contenitore tonale di Material, appena trasparente; al focus diventa bianco e si solleva, come in Google. */
+	/* Material's tonal container, just transparent; the focus becomes white and rises, as in Google. */
 	input {
 		box-sizing: border-box;
 		width: 100%;
@@ -156,8 +152,8 @@
 	}
 
 	/*
-	 * Telefono: il campo è tutto per scrivere, e i comandi scendono in una riga loro, grandi quanto un dito.
-	 * Il carattere resta da 16 px: più piccolo, iOS ingrandisce la pagina appena si tocca il campo.
+	 * Phone: the field is all to write, and the commands descend into a row of them, as big as a finger. The
+	 * character remains from 16 px: smaller, iOS enlarges the page as soon as you touch the field.
 	 */
 	@media (width <= 560px) and (height > 500px) {
 		.search {
@@ -201,7 +197,7 @@
 			font-size: 16px;
 		}
 
-		/* Resta per chi ascolta la pagina; a vista lo spazio serve ai libri. */
+		/* It remains for those who listen to the page; in view of the space it serves the books. */
 		.result {
 			position: absolute;
 			width: 1px;

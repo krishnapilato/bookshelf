@@ -1,4 +1,4 @@
-"""Caduta sul ripiano, campionata in Blender per WebGL e per la versione CSS."""
+"""Sample books dropping onto the shelf in Blender for both renderers."""
 import json
 import sys
 from pathlib import Path
@@ -36,7 +36,7 @@ def bake():
     scene = bpy.context.scene
     scene.render.fps = FPS
     rigid((1, 1, 0.04), (0, 0, -0.02), 0.5, True)
-    # Due involucri di collisione per le legature leggere e pesanti.
+    # Two collision casings for light and heavy ligatures.
     books = [rigid((HEIGHT * SPINE_THICKNESS * scale, HEIGHT * BOOK_DEPTH, HEIGHT),
                    (x, 0, RELEASE + HEIGHT / 2), elasticity)
              for x, scale, elasticity in [(-0.2, 0.6, 0.17), (0.2, 1.4, 0.04)]]

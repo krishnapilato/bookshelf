@@ -1,6 +1,6 @@
 /**
- * La ricerca nel catalogo: solo conti, niente rete. La usano il server e la dimostrazione senza server (`demo/`),
- * quindi trovano le stesse cose nello stesso ordine.
+ * The search in the catalog: only accounts, no network. They use the server and serverless demonstration
+ * (`demo/`), so they find the same things in the same order.
  */
 import { LOCALE } from '#lib/text.ts';
 import type { Criteria } from './criteria.ts';
@@ -9,7 +9,7 @@ import { authorLetter, normalize } from './format.ts';
 import { PAGE_SIZE, type Book, type SearchPage } from './types.ts';
 
 export { PAGE_SIZE };
-/** All'apertura: gli ultimi libri arrivati in biblioteca. */
+/** At the opening: the last books arrived in the library. */
 const OPENING_SIZE = 50;
 
 export type Wanted = Pick<Criteria, 'query' | 'filters'>;
@@ -22,7 +22,7 @@ export interface Catalog {
 	newest: Book[];
 }
 
-/** Pronto per la ricerca: solo i libri che si possono prendere adesso. */
+/** Ready for research: only the books that you can take now. */
 export function indexBooks(all: readonly Book[]): Catalog {
 	const books = all.filter((book) => book.dueBack === null);
 	return {
@@ -39,14 +39,14 @@ export function indexBooks(all: readonly Book[]): Catalog {
 	};
 }
 
-/** Lo scaffale, con il libro di un link condiviso: se non c'è già, sta per primo. */
+/** The shelf, with the book of a shared link: if there is not already, is first. */
 export function withBook(books: readonly Book[], all: readonly Book[], id: string | null): Book[] {
 	const wanted = id === null ? undefined : all.find((book) => book.id === id);
 	if (!wanted || books.some((book) => book.id === id)) return [...books];
 	return [wanted, ...books];
 }
 
-/** Più basso è, più il libro sta in alto nei risultati. */
+/** The lower the book, the higher the results. */
 function relevance(title: string, author: string, query: string): number {
 	if (title.startsWith(query)) return 0;
 	if (title.includes(` ${query}`)) return 1;
@@ -56,8 +56,8 @@ function relevance(title: string, author: string, query: string): number {
 }
 
 /**
- * Cerca in tutto il catalogo. Con un testo: ordinati per pertinenza.
- * Solo con i filtri: nell'ordine di uno scaffale vero, per cognome dell'autore e poi titolo.
+ * Search throughout the catalog. With a text: sorted by relevance. Only with filters: in the order of a real
+ * shelf, by last name of the author and then title.
  */
 export function searchIn(
 	{ searchable }: Catalog,

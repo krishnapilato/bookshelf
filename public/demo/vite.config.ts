@@ -1,6 +1,6 @@
 /**
- * La dimostrazione per GitHub Pages: gli stessi componenti, il catalogo finto, nessun server. `npm run demo` scrive i
- * file in demo/build/.
+ * The demonstration for GitHub Pages: the same components, the mock catalog, no servers. `npm run demo` writes
+ * the files in demo/build/.
  */
 import { copyFileSync, cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -15,14 +15,14 @@ import { bookSchema } from '../src/lib/catalog/types.ts';
 
 const OUT = 'build';
 
-// I file fermi sono quelli del sito, più il catalogo finto: si copiano, così anche `vite dev` li trova.
+// Copy the site's static assets and mock catalog so `vite dev` can serve them.
 cpSync('../static', 'static', { recursive: true });
 copyFileSync('../src/lib/server/mock/books.json', 'static/books.json');
-// Il primo scaffale, a parte: chi apre la pagina non aspetta tutto il catalogo.
+// The first shelf, apart: who opens the page does not wait for the whole catalog.
 const mock = JSON.parse(readFileSync('static/books.json', 'utf8')) as { genre: string | null }[];
 const { newest, letters, genres } = indexBooks(v.parse(v.array(bookSchema), mock.map(withGenres)));
 writeFileSync('static/opening.json', JSON.stringify({ books: newest, letters, genres }));
-// L'immagine che LinkedIn e gli altri mostrano accanto al link.
+// The image that LinkedIn and others show next to the link.
 copyFileSync('anteprima.png', 'static/anteprima.png');
 
 const pages: Adapter = {
@@ -31,7 +31,7 @@ const pages: Adapter = {
 		rmSync(OUT, { recursive: true, force: true });
 		builder.writeClient(OUT);
 		builder.writePrerendered(OUT);
-		// GitHub Pages salterebbe le cartelle che cominciano con un trattino basso.
+		// GitHub Pages would skip the folders that start with a low indent.
 		writeFileSync(`${OUT}/.nojekyll`, '');
 	}
 };
@@ -47,7 +47,7 @@ export default defineConfig({
 			compilerOptions: { runes: true },
 			adapter: pages,
 			prerender: { crawl: false, entries: ['/'] },
-			// L'indirizzo su Pages: /nome-del-repository.
+			// The address on Pages: /name-del-repository.
 			paths: { base: '/bookshelf-demo' },
 			csp: {
 				mode: 'hash',

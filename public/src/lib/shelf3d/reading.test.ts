@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COVER_OPEN, createReading, sheetShape, wedgeLight, type Reading } from './reading.ts';
 
-/** Finché tutto è fermo, controllando a ogni passo che niente si attraversi. */
+/** As long as everything is still, controlling at every step that nothing is going through. */
 function settle(reading: Reading): number {
 	for (let ms = 0; ms < 8000; ms += 16) {
 		const going = reading.step(16);
@@ -13,7 +13,7 @@ function settle(reading: Reading): number {
 		}
 		if (!going) return ms;
 	}
-	throw new Error('non si ferma');
+	throw new Error('The animation did not settle');
 }
 
 describe('reading', () => {

@@ -1,13 +1,13 @@
 /**
- * Ciò che si sente: i suoni di sound.ts messi nello spazio, dove il libro si trova, e un colpo leggero sotto il dito
- * dove il telefono vibra.
+ * What you hear: the sounds of sound.ts put into space, where the book is located, and a light tap under the
+ * finger where the phone vibrates.
  */
 import type { BookEvent, Felt } from '#lib/shelf3d/held-book.ts';
 import type { SoundMade, SoundOrder } from './sound-worker.ts';
 
-/** Vibrazione in millisecondi: solo dove qualcosa tocca qualcos'altro. */
+/** Vibration in milliseconds: only where something touches something else. */
 const BUZZ: Partial<Record<BookEvent, number>> = { land: 8, shut: 13, page: 5, home: 16 };
-/** Quanto forte, tra loro: in una stanza vera un libro che si posa copre una pagina. */
+/** How strong, among them: in a real room a book that stands covers a page. */
 const LOUD: Record<BookEvent, number> = {
 	lift: 0.3,
 	land: 0.16,
@@ -20,15 +20,15 @@ const LOUD: Record<BookEvent, number> = {
 	thud: 0.5
 };
 const ALL: readonly BookEvent[] = ['lift', 'slide', 'home', 'thud', 'land', 'open', 'shut', 'riffle', 'page'];
-/** Ogni suono in tre versioni: nessuna pagina suona come quella prima. */
+/** Each sound in three versions: no page sounds like the one before. */
 const VARIANTS = 3;
 const WEIGHTS = [0, 1] as const;
 const RATE = 48_000;
-/** Quanta stanza si sente attorno al suono. */
+/** How much room is heard around the sound. */
 const WET = 0.2;
-/** Più colpi di così nello stesso istante sono un solo rumore. */
+/** More hits than that at the same time are just one noise. */
 const MAX_THUDS_PER_100MS = 4;
-/** Il fruscio dello scorrimento: pixel al secondo a cui si sente tutto, e quanto forte. */
+/** The smooth of the scroll: pixels per second to which everything feels, and how strong. */
 const ROLL_FULL = 5200;
 const ROLL_LOUD = 0.2;
 
@@ -42,7 +42,7 @@ class Sound {
 	private roll: { gain: GainNode; filter: BiquadFilterNode } | null = null;
 	private recent: number[] = [];
 
-	/** Tutti i suoni, calcolati fuori dalla pagina prima che servano. */
+	/** All sounds, calculated out of the page before they serve. */
 	prepare(): void {
 		const worker = new Worker(new URL('./sound-worker.ts', import.meta.url), { type: 'module' });
 		const orders: SoundOrder[] = [
@@ -64,13 +64,14 @@ class Sound {
 		for (const order of orders) worker.postMessage(order);
 	}
 
-	/** Il browser lascia suonare solo dopo un tocco: qui si accende. */
+	/** The browser lets you play only after a touch: here you turn on. */
 	wake(): void {
 		if (this.context) return;
-		// Alla frequenza dei suoni: l'eco rifiuta un suono di frequenza diversa, e molti dispositivi vanno a 44.100.
+		// At the frequency of the sounds: the echo refuses a different frequency sound, and many devices go to
+		// 44.100.
 		const context = new AudioContext({ sampleRate: RATE });
 		this.context = context;
-		// Un limitatore: tanti libri insieme non devono mai gracchiare.
+		// A limiter: so many books together must never scratch.
 		const limit = context.createDynamicsCompressor();
 		limit.threshold.value = -14;
 		limit.ratio.value = 6;
@@ -101,7 +102,7 @@ class Sound {
 		if (what === 'thud' && this.crowded(context.currentTime)) return;
 		const source = context.createBufferSource();
 		source.buffer = buffer;
-		// Mai due volte uguale: un soffio più alto o più basso, più piano o più forte.
+		// Never twice the same: a higher or lower attic, slower or stronger.
 		source.playbackRate.value = 0.94 + Math.random() * 0.12;
 		const gain = context.createGain();
 		gain.gain.value = LOUD[what] * force * (0.85 + Math.random() * 0.3);
@@ -109,7 +110,7 @@ class Sound {
 		source.start();
 	}
 
-	/** Davanti a chi ascolta, a sinistra o a destra quanto il libro sullo schermo. */
+	/** In front of the listener, on the left or right as the book on the screen. */
 	private place(context: AudioContext, x: number): PannerNode {
 		const place = context.createPanner();
 		place.panningModel = 'HRTF';
@@ -119,7 +120,10 @@ class Sound {
 		return place;
 	}
 
-	/** Lo scaffale che scorre: più va veloce, più il fruscio è forte e chiaro. `pace` in pixel al secondo. */
+	/**
+	 * The shelf that flows: the faster it goes, the more the smooth is strong and clear. `pace` in pixels per
+	 * second.
+	 */
 	rolling(pace: number): void {
 		const { context, out } = this;
 		const buffer = this.buffers.get('rolling');
@@ -152,7 +156,10 @@ class Sound {
 
 const sound = new Sound();
 
-/** I suoni si preparano a pagina ferma, e si accendono al primo tocco o tasto. Restituisce come smettere di aspettare. */
+/**
+ * The sounds are prepared on a steady page, and turn on at the first touch or button. Returns how to stop
+ * waiting.
+ */
 export function wakeOnTouch(): () => void {
 	let prepared = false;
 	const prepare = () => {
@@ -163,7 +170,7 @@ export function wakeOnTouch(): () => void {
 	const wake = () => {
 		stop();
 		prepare();
-		// Accendere l'audio costa al browser decine di millisecondi: al tocco, quando ancora niente si muove.
+		// Turn on the audio costs tens of milliseconds to the browser: to the touch, when nothing moves.
 		sound.wake();
 	};
 	const stop = () => {
@@ -176,16 +183,16 @@ export function wakeOnTouch(): () => void {
 	return stop;
 }
 
-/** Qualcosa si è mosso: si sente, e sul telefono si tocca. */
+/** Something moved: it feels, and on the phone it touches. */
 export function feel(what: BookEvent, felt: Felt = {}): void {
-	// Il browser lascia suonare e vibrare solo dopo un tocco: chi arriva da un link non ha ancora toccato.
+	// The browser lets you play and vibrate only after a touch: who arrives from a link has not yet touched.
 	if (!('userActivation' in navigator) || !navigator.userActivation.hasBeenActive) return;
 	sound.play(what, felt);
 	const buzz = BUZZ[what];
 	if (buzz !== undefined && 'vibrate' in navigator) navigator.vibrate(buzz);
 }
 
-/** Lo scaffale scorre, a questa velocità in pixel al secondo. */
+/** The shelf runs at this speed in pixels per second. */
 export function feelRolling(pace: number): void {
 	sound.rolling(pace);
 }

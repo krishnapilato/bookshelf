@@ -1,6 +1,6 @@
 /**
- * La stanza che si riflette sul libro in mano: una finestra alta a sinistra, il soffitto chiaro, una lampada calda, il
- * pavimento di legno. Nessuna immagine: poche luci piatte in una scatola, sfocate una volta sola.
+ * The room that reflects on the book in hand: a high window to the left, the light ceiling, a warm lamp, the
+ * wooden floor. No image: few flat lights in a box, blur once only.
  */
 import * as THREE from 'three';
 

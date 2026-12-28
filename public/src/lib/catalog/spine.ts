@@ -1,11 +1,11 @@
 import { spineAuthor, type SpineAuthor } from './spine-author.ts';
 import type { Book } from './types.ts';
 
-/** Aspetto di un dorso. Le misure sono in `em` della font-size dello scaffale. */
+/** Appearance of a back. The measurements are in `em` of the font-size of the shelf. */
 export interface Spine {
 	width: number;
 	height: number;
-	/** Scarto del dorso sul ripiano, in frazioni di altezza. Positivo verso chi guarda. */
+	/** Waste of the book spine on the shelf, in height fractions. Positive to those who look. */
 	shelfOffset: number;
 	titleLines: 1 | 2;
 	titleSize: number;
@@ -20,8 +20,8 @@ export interface Spine {
 }
 
 /**
- * Dieci tele da legatoria, come sugli scaffali veri: [tela, titolo, filetto, segnalibro]. Titoli in avorio
- * sulle tele scure e in inchiostro su quelle chiare; filetti oro, o blu notte e mattone sulle tele chiare.
+ * Ten canvases, like on the real shelves: [label, title, filet, bookmark]. Ivory titles on the dark canvases and
+ * ink on the clear ones; gold threads, or blue night and brick on the light canvases.
  */
 const PALETTES = [
 	['--spine-navy', '--spine-light-ink', '--spine-gold', '--spine-brick'],
@@ -36,7 +36,7 @@ const PALETTES = [
 	['--spine-ivory', '--spine-ink', '--spine-brick', '--spine-navy']
 ] as const;
 
-/** Altezza di ogni dorso, in em: la misura dello scaffale. */
+/** Height of each back, em: the size of the shelf. */
 export const SPINE_HEIGHT = 30;
 const MIN_TITLE_SIZE = 0.9;
 const MAX_TITLE_SIZE = 1.55;
@@ -46,7 +46,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 const cssVar = (name: string) => `var(${name})`;
 
-/** FNV-1a: trasforma l'id del libro in un seme stabile. */
+/** FNV-1a: transforms the book id into a stable seed. */
 function hash(text: string): number {
 	let h = 0x811c9dc5;
 	for (const char of text) {
@@ -66,7 +66,7 @@ function seededRandom(seed: number): () => number {
 	};
 }
 
-/** L'aspetto dipende solo dal libro: aggiungere o togliere altri libri non lo cambia. */
+/** The appearance depends only on the book: add or remove other books does not change it. */
 export function spineFor({ id, title, author }: Pick<Book, 'id' | 'title' | 'author'>): Spine {
 	const random = seededRandom(hash(id));
 	const [background, foreground, accent, ribbon] =

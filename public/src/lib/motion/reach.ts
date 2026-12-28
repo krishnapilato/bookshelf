@@ -1,13 +1,19 @@
-/** Quanti libri servono da una parte e dall'altra del primo che si vede: solo conti, provati in reach.test.ts. */
+/**
+ * How many books serve on one side and on the other of the first one you see: only accounts, tested in
+ * reach.test.ts.
+ */
 interface Room {
-	/** Pixel da riempire dopo il primo libro, e prima. */
+	/** Pixel to be filled after the first book, and before. */
 	ahead: number;
 	behind: number;
-	/** Righe che l'elenco può mostrare. */
+	/** Rows that the list can show. */
 	rows: number;
 }
 
-/** Il primo libro e quello dopo l'ultimo. Alla fine dello scaffale lo spazio che avanza si riempie con quelli prima. */
+/**
+ * The first book and the one after the last. At the end of the shelf the space that advances fills with those
+ * before.
+ */
 export function reachFrom(widths: readonly number[], lead: number, room: Room): [number, number] {
 	let to = lead;
 	let left = room.ahead;

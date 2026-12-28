@@ -1,3 +1,3 @@
-// Un guscio fermo: la pagina la disegna il browser.
+// A still shell: the page draws the browser.
 export const ssr = false;
 export const prerender = true;

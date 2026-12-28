@@ -1,7 +1,7 @@
 import { defineEnvVars } from '@sveltejs/kit/env';
 import * as v from 'valibot';
 
-/** Vuoto o assente diventa `undefined`: senza Supabase il sito usa il catalogo finto. */
+/** Vacuum or absent becomes `undefined`: without Supabase the site uses the mock catalog. */
 const optional = <T extends v.GenericSchema<string, string>>(schema: T) =>
 	v.pipe(
 		v.optional(v.string()),

@@ -1,6 +1,7 @@
 /**
- * Il catalogo finto, letto dal browser. All'apertura arriva solo il primo scaffale, poche righe; il resto si scarica in
- * un momento libero, o subito se qualcuno cerca. Stessa ricerca del sito (src/lib/catalog/search.ts).
+ * The mock catalog, read from the browser. At the opening only comes the first shelf, a few lines; the rest is
+ * downloaded at a free time, or immediately if someone is looking. Same search of the site
+ * (src/lib/catalog/search.ts).
  */
 import { resolve } from '$app/paths';
 import * as v from 'valibot';
@@ -32,14 +33,14 @@ export function catalog(get: Fetch = fetch): Promise<Catalog> {
 	whole ??= read('books.json', get).then((json) =>
 		indexBooks(v.parse(v.array(bookSchema), v.parse(mockSchema, json).map(withGenres)))
 	);
-	// Se la rete è mancata, la prossima ricerca riprova.
+	// If the network is missing, the next search will try again.
 	whole.catch(() => {
 		whole = null;
 	});
 	return whole;
 }
 
-/** Il primo scaffale. Quando c'è tempo, si prepara il resto: la prima ricerca lo trova pronto. */
+/** The first shelf. When there is time, the rest is prepared: the first search finds it ready. */
 export function opening(get: Fetch): Promise<Opening> {
 	first ??= read('opening.json', get).then((json) => v.parse(openingSchema, json));
 	first.then(

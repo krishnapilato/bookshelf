@@ -1,7 +1,7 @@
 /**
- * Genera il catalogo finto da 10.000 libri: i 36 libri scritti a mano (mock/curated.json)
- * più libri inventati con un seme fisso, così ogni esecuzione produce lo stesso file.
- * Uso: npm run mock
+ * It generates the mock catalog from 10,000 books: the 36 handwritten books (mock/curated.json) plus books
+ * invented with a fixed seed, so each execution produces the same file.
+ * Usage: npm run mock
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -189,4 +189,4 @@ const generated = Array.from({ length: TOTAL - curated.length }, (_, i) => ({
 
 const lines = [...curated, ...generated].map((book) => `\t${JSON.stringify(book)}`);
 writeFileSync(OUTPUT, `[\n${lines.join(',\n')}\n]\n`);
-process.stdout.write(`Catalogo finto: ${String(lines.length)} libri in ${OUTPUT}\n`);
+process.stdout.write(`Wrote ${String(lines.length)} mock books to ${OUTPUT}\n`);

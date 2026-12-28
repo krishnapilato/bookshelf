@@ -1,4 +1,4 @@
-<!-- Una scelta alla volta, con il valore corrente e il comando per tornare indietro. -->
+<!-- One choice at a time, with the current value and the command to go back. -->
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { onClickOutside } from 'runed';
@@ -16,20 +16,16 @@
 		type FilterKey,
 		type Filters
 	} from '#lib/catalog/filters.ts';
-	import { getText, locale } from '#lib/text.ts';
+	import { localizedText } from '#lib/text.ts';
 	import FilterOption from './FilterOption.svelte';
 	import { genreFamilies } from '#lib/catalog/genres.ts';
 
-	let text = $derived.by(() => {
-		$locale;
-		return getText();
-	});
 	interface Props {
 		filters: Filters;
 		open: boolean;
-		/** Iniziali dei cognomi presenti in catalogo: le altre lettere sono spente. */
+		/** Initials of the surnames in the catalog: the other letters are off. */
 		letters: string[];
-		/** Solo i generi presenti in catalogo. */
+		/** Only the genres in the catalogue. */
 		genres: string[];
 		onchange: (filters: Filters) => void;
 	}
@@ -38,7 +34,7 @@
 
 	let box: HTMLElement | undefined = $state();
 	let openKey: FilterKey | null = $state(null);
-	/** Il pannello dei valori: scorre per conto suo, e si riapre sempre dall'inizio. */
+	/** The value panel: it flows on its own, and it always reopens from the beginning. */
 	let values: HTMLElement | undefined = $state();
 	let trigger: HTMLButtonElement | undefined = $state();
 	let previous: HTMLButtonElement | undefined;
@@ -52,8 +48,11 @@
 			.filter((family) => family.genres.length > 0)
 	);
 	const active = $derived(activeFilterLabels(filters));
-	/** Per chi usa un lettore di schermo: quali filtri sono attivi. A vista c'è sempre e solo il nome del menu. */
-	const label = $derived(active.length === 0 ? text.filters.none : active.join(' · '));
+	/**
+	 * For those who use a screen reader: which filters are active. In view there is always and only the name of
+	 * the menu.
+	 */
+	const label = $derived(active.length === 0 ? $localizedText.filters.none : active.join(' · '));
 	function back(): void {
 		openKey = null;
 		void tick().then(() => previous?.focus());
@@ -118,7 +117,11 @@
 
 {#snippet choice(option: string)}
 	<FilterOption
-		option={option === ALL ? (shownKey === 'genre' ? text.filters.allGenres : text.filters.allYears) : option}
+		option={option === ALL
+			? shownKey === 'genre'
+				? $localizedText.filters.allGenres
+				: $localizedText.filters.allYears
+			: option}
 		selected={filters[shownKey] === option}
 		onchoose={() => {
 			apply({ ...filters, [shownKey]: option });
@@ -141,18 +144,18 @@
 		onclick={toggle}
 		aria-haspopup="menu"
 		aria-expanded={open}
-		aria-label="{text.filters.name}: {label}"
+		aria-label="{$localizedText.filters.name}: {label}"
 	>
-		<!-- L'icona compare sul telefono, dove i comandi stanno sotto il campo. -->
+		<!-- The icon appears on the phone, where the commands are under the field. -->
 		<Tune class="trigger-icon" aria-hidden="true" />
-		<span class="trigger-label">{text.filters.name}</span>
+		<span class="trigger-label">{$localizedText.filters.name}</span>
 		{#if active.length > 0}<span class="badge" aria-hidden="true">{active.length}</span>{/if}
 		<span class={['chevron', { flipped: open }]}>
 			<Expand aria-hidden="true" />
 		</span>
 	</button>
 
-	<span class={['menu', { open }]} role="menu" aria-label={text.filters.name} inert={!open}>
+	<span class={['menu', { open }]} role="menu" aria-label={$localizedText.filters.name} inert={!open}>
 		<span class={['track', { 'showing-options': openKey !== null }]}>
 			<span class="pane" hidden={openKey !== null}>
 				{#each FILTER_KEYS as key (key)}
@@ -165,9 +168,9 @@
 						}}
 					>
 						<span class="item-text">
-							<span class="item-label">{text.filters[key]}</span>
+							<span class="item-label">{$localizedText.filters[key]}</span>
 							<span class={['item-value', { set: filters[key] !== ALL }]}>
-								{filters[key] === ALL ? text.filters.hints[key] : filters[key]}
+								{filters[key] === ALL ? $localizedText.filters.hints[key] : filters[key]}
 							</span>
 						</span>
 						<Next aria-hidden="true" />
@@ -181,19 +184,19 @@
 							apply(noFilters());
 						}}
 					>
-						{text.filters.reset}
+						{$localizedText.filters.reset}
 					</button>
 				{/if}
 			</span>
 
 			<span class="pane" hidden={openKey === null} bind:this={values}>
-				<button type="button" class="back" onclick={back} aria-label={text.filters[shownKey]}>
+				<button type="button" class="back" onclick={back} aria-label={$localizedText.filters[shownKey]}>
 					<Back aria-hidden="true" />
-					{text.filters.back} <strong>{text.filters[shownKey]}</strong>
+					{$localizedText.filters.back} <strong>{$localizedText.filters[shownKey]}</strong>
 				</button>
 				{#if shownKey === 'letter'}
 					<FilterOption
-						option={text.filters.allLetters}
+						option={$localizedText.filters.allLetters}
 						selected={filters.letter === ALL}
 						onchoose={() => {
 							apply({ ...filters, letter: ALL });
@@ -205,7 +208,7 @@
 								type="button"
 								role="menuitemradio"
 								aria-checked={filters.letter === letter}
-								aria-label={text.filters.surnamesIn(letter)}
+								aria-label={$localizedText.filters.surnamesIn(letter)}
 								class={['letter', { selected: filters.letter === letter }]}
 								disabled={!letters.includes(letter)}
 								onclick={() => {
@@ -295,7 +298,7 @@
 		background: var(--md-primary);
 	}
 
-	/* Sul telefono i comandi hanno una riga loro: l'icona e la parola, in una pillola da toccare. */
+	/* On the phone the commands have a line of them: the icon and the word, in a pill to touch. */
 	@media (width <= 560px) and (height > 500px) {
 		.trigger {
 			gap: 8px;

@@ -1,4 +1,4 @@
-/** Un elemento dopo l'altro esce di scena; tutti insieme durano circa lo stesso, pochi o tanti che siano. */
+/** One element after the other comes out of scene; all together last about the same, few or many that are. */
 export async function leaveInTurn(
 	elements: readonly HTMLElement[],
 	keyframes: Keyframe[],
@@ -12,17 +12,17 @@ export async function leaveInTurn(
 				.animate(keyframes, {
 					duration,
 					delay: index * step,
-					// Parte e si ferma piano: niente scatti, la dissolvenza si vede tutta.
+					// Start and stop slowly: no shots, the fade is seen all.
 					easing: 'cubic-bezier(.4,0,.2,1)',
 					fill: 'forwards'
 				})
-				// Un'animazione annullata conta come finita.
+				// An undone animation counts as over.
 				.finished.catch(() => undefined)
 		)
 	);
 }
 
-/** Solo quelli che si vedono, più una fascia ai lati: gli altri non vale la pena aspettarli. */
+/** Only those who see themselves, plus a band on the sides: others are not worth waiting for them. */
 export function visibleIn(
 	view: HTMLElement,
 	elements: Iterable<HTMLElement | undefined>,

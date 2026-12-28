@@ -1,6 +1,5 @@
 <!--
-  La tavola in 3D, da sola: si disegna una volta e resta, anche mentre i libri volano tra scaffale ed elenco. Sopra, lo
-  strato dei libri la ridisegna uguale, con le loro ombre.
+  Render a static plank beneath the moving books. The book layer draws the same plank with contact shadows.
 -->
 <script lang="ts">
 	import { asset } from '$app/paths';
@@ -24,7 +23,7 @@
 			drawn = true;
 			ondrawn();
 		} catch (error) {
-			report('tavola in 3D, resta quella dipinta', error);
+			report('3D plank unavailable; using the CSS plank', error);
 		}
 	}
 
@@ -37,7 +36,7 @@
 <canvas bind:this={canvas} class={{ drawn }} aria-hidden="true"></canvas>
 
 <style>
-	/* Lo stesso posto dello strato dei libri: stessa vista, stessa prospettiva. */
+	/* The same place as the layer of books: same view, same perspective. */
 	canvas {
 		position: absolute;
 		right: 0;

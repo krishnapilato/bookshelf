@@ -1,4 +1,4 @@
-/** Avvisa quando un elemento cambia posto o misura, o cambia la finestra. Restituisce come smettere. */
+/** Start when an item changes place or size, or changes the window. Returns how to quit. */
 export function followPlace(element: HTMLElement, onmove: () => void): () => void {
 	let frame = 0;
 	let last = '';

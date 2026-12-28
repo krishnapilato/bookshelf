@@ -1,12 +1,12 @@
 <script lang="ts">
-	// Roboto Flex con tutti gli assi, come il gestionale e l'app Android.
+	// Flex robot with all axes, such as management and Android app.
 	import '@fontsource-variable/roboto-flex/full.css';
 	import '#lib/styles/material.css';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 
-	/** Niente menu del tasto destro, tranne nei campi: lì serve per incollare e correggere. */
+	/** No right-click menu, except in the fields: there it serves to paste and correct. */
 	function blockMenu(event: MouseEvent): void {
 		if (event.target instanceof Element && event.target.closest('input, textarea')) return;
 		event.preventDefault();

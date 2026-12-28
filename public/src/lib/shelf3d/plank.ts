@@ -1,22 +1,22 @@
 /**
- * Il ripiano: una tavola di rovere massiccio, dal fondo alla parete fino al bordo davanti, che è quello naturale
- * dell'albero, appena irregolare. Il legno (blender/wood.py) è la tavola srotolata: gira lo spigolo senza interrompersi.
+ * The shelf: a solid oak table, from the bottom of the wall to the front edge, which is the natural one of the
+ * tree, just irregular. The wood (blender/wood.py) is the rounded table: turns the edge without interrupting.
  */
 import * as THREE from 'three';
 import oak from './wood/oak.webp?url';
 import relief from './wood/oak-relief.webp?url';
 
-/** Pixel della scena: quanto è lunga l'immagine del legno, dove comincia e finisce il piano, quanto è spessa la tavola. */
+/** Pixel of the scene: how long the image of the wood, where the plan begins and ends, how thick the table is. */
 const IMAGE_LENGTH = 1716;
 const IMAGE_ACROSS = 244;
-/** Profondo quanto un libro. */
+/** Deep as a book. */
 const BACK = -292;
 const FRONT = 62;
 const THICK = 33;
 const ROUND = 5;
 const UNDER = 26;
 const SEGMENTS = 120;
-/** Da dove la si guarda il bordo davanti è più vicino, quindi più largo: così la tavola sta nella sua vista. */
+/** From where you look at the front edge is closer, then wider: so the table is in its view. */
 const FRONT_SCALE = 1800 / (1800 - FRONT);
 const MARGIN = 6;
 
@@ -36,7 +36,9 @@ export async function loadWood(anisotropy: number): Promise<Wood> {
 	return { map, relief: bumps };
 }
 
-/** Il profilo della tavola, dal fondo del piano a sotto il fronte: dove sta, e a che punto dell'immagine. */
+/**
+ * Map the shelf profile from the back edge to the underside of the front lip onto the texture.
+ */
 function profile(): { z: number; y: number; along: number }[] {
 	const points: { z: number; y: number }[] = [BACK, -180, -90, -30, 0, 30, FRONT - ROUND].map((z) => ({
 		z,
@@ -61,7 +63,7 @@ function profile(): { z: number; y: number; along: number }[] {
 	});
 }
 
-/** Il bordo dell'albero: onde lunghe e qualche piccola, sempre le stesse. */
+/** The edge of the tree: long waves and some small, always the same. */
 const wander = (x: number): number =>
 	2.1 * Math.sin(x * 0.0083 + 1.3) + 1.3 * Math.sin(x * 0.0217 + 4.1) + 0.5 * Math.sin(x * 0.071 + 0.4);
 
@@ -89,7 +91,7 @@ export class Plank {
 		this.mesh.frustumCulled = false;
 	}
 
-	/** `floor`: dove poggiano i libri; `view`: quanto è larga la vista. */
+	/** `floor`: where the books rest; `view`: how wide the view is. */
 	place(floor: number, view: number, strength: number): void {
 		this.mesh.visible = strength > 0;
 		this.mesh.material.opacity = strength;
@@ -105,10 +107,10 @@ export class Plank {
 		const color = geometry.getAttribute('color');
 		const width = (view - MARGIN * 2) / FRONT_SCALE;
 		const length = this.points.at(-1)?.along ?? 1;
-		// L'immagine finisce dove comincia il sotto della tavola; più indietro di quanto è larga, si specchia.
+		// The image ends where the under of the table begins; further back than it is wide, it mirrors.
 		const image = length - UNDER;
 		for (const [row, { z, y, along }] of this.points.entries()) {
-			// Verso la parete arriva meno luce.
+			// Towards the wall comes less light.
 			const depth = Math.min(1, Math.max(0, (z - BACK) / (FRONT - BACK)));
 			const shade = (0.52 + 0.48 * Math.min(1, depth * 1.25)) * (1 - 0.29 * (y / THICK) ** 2);
 			for (let column = 0; column <= SEGMENTS; column++) {

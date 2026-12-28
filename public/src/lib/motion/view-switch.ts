@@ -1,11 +1,11 @@
 /**
- * Dallo scaffale all'elenco e ritorno: ogni libro esce dal suo posto, vola con il suo peso e arriva nell'altro.
+ * From the shelf to the list and return: each book comes out of its place, flies with its weight and arrives in
+ * the other.
  *
- *   1. stacco   — le righe si chiudono verso il dorso (o i libri si sporgono), uno dopo l'altro;
- *   2. cambio   — la pagina passa all'altra vista, che nasce vuota;
- *   3. arrivo   — i libri volano: nell'elenco la riga si apre da dietro il dorso appena arriva, sullo scaffale
- *                 ognuno cade per l'ultimo centimetro;
- *   4. passaggio di mano — i libri 3D lasciano il posto a quelli della pagina, identici.
+ * 1. check — the rows close to the back (or the books get dirty), one after another; 2. change — the page passes
+ * to the other view, which is born empty; 3. arrival — the books fly: in the list the line opens from behind the
+ * back as soon as it arrives, on the shelf each falls for the last centimeter; 4. hand passage — the 3D books
+ * leave the place to those of the page, identi.
  */
 import type { ShelfItem } from '#lib/catalog/shelf.ts';
 import { matchingEyeHeight } from '#lib/shelf3d/book-model.ts';
@@ -29,34 +29,34 @@ import { near, poseOf, travellers, type Traveller } from './travellers.ts';
 type View = 'shelf' | 'list';
 type ShelfStage = Required<Omit<EngineStage, 'plank'>>;
 
-/** Il volo dei libri da una vista all'altra. Lo guida routes/+page.svelte: lift, cambio di pagina, land, release. */
+/** The flight of books from one view to another. The routes/+page.svelte guide: lift, page change, land, release. */
 export interface ViewFlight {
-	/** I libri si staccano dalla vista di partenza. */
+	/** The books are separated from the starting view. */
 	lift: () => Promise<void>;
-	/** La vista d'arrivo è nella pagina, vuota: i libri ci volano dentro. */
+	/** The view of arrival is on the page, empty: the books fly in it. */
 	land: () => Promise<void>;
-	/** La vista d'arrivo si disegna da sola: il palcoscenico sparisce. */
+	/** The view of arrival is drawn on its own: the stage disappears. */
 	release: () => Promise<void>;
-	/** Qualcosa è andato storto: tutto torna com'era, subito. */
+	/** Something went wrong: everything comes back as it was, right away. */
 	abort: () => void;
 }
 
 const LIFT_MS = 320;
 const LIFT_STEP_MS = 20;
-/** Con tanti libri il passo si accorcia: la partenza dura sempre al massimo così. */
+/** With so many books the step is shortened: the departure always lasts to the maximum so. */
 const MAX_LIFT_STAGGER_MS = 175;
 
-/** Vista quasi frontale: nell'elenco il dorso è piatto. */
+/** Almost frontal view: in the list the book spine is flat. */
 const LIST_EYE = 90;
 
-/** Le due immagini sono identiche: basta un velo, per non vedere il cambio. */
+/** The two images are identical: just a veil, not to see the change. */
 const HANDOVER_MS = 155;
 
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 function shelfStage(): ShelfStage {
 	const bounds = shelf()?.getBoundingClientRect();
-	// La base dei libri, non il ripiano: lui sta ancora entrando, loro sono già al posto che avranno.
+	// The base of the books, not the shelf: he is still entering, they are already in place they will have.
 	const spine = anySpine()?.getBoundingClientRect();
 	const edge = parseFloat(getComputedStyle(shelf() ?? document.body).getPropertyValue('--plank-edge')) || 0;
 	const view = bounds && { top: bounds.top, height: bounds.height - edge };
@@ -67,7 +67,7 @@ function shelfStage(): ShelfStage {
 	};
 }
 
-/** Il ripiano se ne va quando la pagina lo ha già tolto: resta una copia, che svanisce. */
+/** The shelf leaves when the page has already removed it: a copy remains, which disappears. */
 function farewellPlank(hidden: HTMLElement[]): ((delay?: number) => void) | null {
 	const original = plank();
 	if (!original) return null;
@@ -75,7 +75,7 @@ function farewellPlank(hidden: HTMLElement[]): ((delay?: number) => void) | null
 	const copy = original.cloneNode(true) as HTMLElement;
 	copy.inert = true;
 	copy.removeAttribute('data-part');
-	// La copia di un disegno nasce vuota.
+	// The copy of a drawing is born empty.
 	const drawn = original.querySelector('canvas');
 	const image = copy.querySelector('canvas');
 	if (drawn && image) {
@@ -88,7 +88,7 @@ function farewellPlank(hidden: HTMLElement[]): ((delay?: number) => void) | null
 		});
 		image.getContext('2d')?.drawImage(drawn, 0, 0);
 	}
-	// Stili suoi: quelli del componente vincerebbero su una classe, e la copia finirebbe in fondo alla pagina.
+	// His styles: those of the component would win on a class, and the copy would end at the bottom of the page.
 	Object.assign(copy.style, {
 		position: 'fixed',
 		zIndex: '4',
@@ -115,12 +115,12 @@ function farewellPlank(hidden: HTMLElement[]): ((delay?: number) => void) | null
 	};
 }
 
-/** I dorsi senza riga visibile si ritirano in profondità, ciascuno sul proprio asse. */
+/** Books without a visible list row recede along the depth axis. */
 function tucked(pose: Traveller['pose']): Traveller['pose'] {
 	return { ...pose, height: 1, thickness: 0.2, z: -65, tilt: 0 };
 }
 
-/** Tiene i libri mentre passano: dove sono, cosa è nascosto sotto, quando hanno finito. */
+/** He holds the books as they pass: where they are, what is hidden below, when they are finished. */
 class Stage implements ViewFlight {
 	private frame = 0;
 	private readonly began = performance.now();
@@ -129,7 +129,7 @@ class Stage implements ViewFlight {
 	private stageStart = Infinity;
 	private finish: (() => void) | undefined;
 	private leavePlank: ((delay?: number) => void) | null = null;
-	/** Ciò che è nascosto mentre lo disegna il palcoscenico: alla fine torna visibile. */
+	/** What is hidden while drawing the stage: in the end it becomes visible. */
 	private hidden: HTMLElement[] = [];
 	private readonly reveals = new Map<Traveller, HTMLElement>();
 
@@ -142,7 +142,7 @@ class Stage implements ViewFlight {
 		this.stage =
 			from === 'shelf' ? shelfStage() : { floor: window.innerHeight, ground: 0, eyeHeight: LIST_EYE };
 		this.target = this.stage;
-		// Il primo fotogramma combacia con la pagina: solo dopo si nasconde quello che c'era sotto.
+		// The first frame matches the page: only after that is what was hidden below.
 		this.render(this.began);
 		this.cutLikeShelf();
 		canvas.style.visibility = 'visible';
@@ -150,8 +150,8 @@ class Stage implements ViewFlight {
 	}
 
 	/**
-	 * Ai lati il palcoscenico finisce dove finisce lo scaffale, per tutto il volo: un libro non si vede mai dove, finito il
-	 * volo, non ci sarebbe. I libri nell'elenco stanno al centro e non se ne accorgono.
+	 * On the sides the stage ends where the shelf ends, throughout the flight: a book never sees where, after
+	 * the flight, there would be no.
 	 */
 	private cutLikeShelf(): void {
 		const bounds = shelf()?.getBoundingClientRect();
@@ -165,7 +165,7 @@ class Stage implements ViewFlight {
 			this.from === 'shelf' ? shelfDrawing() : this.books.flatMap(({ item }) => spineOf(item.book.id) ?? []);
 		for (const element of this.hidden) element.style.visibility = 'hidden';
 		if (this.from === 'shelf') {
-			// I dorsi hanno una visibilità loro, che vince su quella della fila.
+			// Each spine has its own visibility, which overrides the row's.
 			for (const { item } of this.books) {
 				const spine = spineOf(item.book.id);
 				if (spine) this.hidden.push(spine);
@@ -174,7 +174,7 @@ class Stage implements ViewFlight {
 		}
 	}
 
-	/** Ombre e punto di vista passano dalla vista di partenza a quella d'arrivo. */
+	/** Shadows and viewpoints pass from the starting view to the arrival. */
 	private currentStage(now: number): ShelfStage {
 		const t = easeInOut((now - this.stageStart) / 880);
 		return {
@@ -194,7 +194,7 @@ class Stage implements ViewFlight {
 		);
 	}
 
-	/** Ridisegna a ogni fotogramma finché `update` dice che c'è ancora movimento. */
+	/** Resign to each frame until `update` says there is still movement. */
 	private loop(update: (now: number) => boolean): Promise<void> {
 		cancelAnimationFrame(this.frame);
 		this.finish?.();
@@ -294,7 +294,7 @@ class Stage implements ViewFlight {
 		});
 	}
 
-	/** I libri partono nell'ordine in cui si leggono; quelli che arrivano fuori vista non si aspettano. */
+	/** Books start in the order in which they read; those who come out of sight do not expect. */
 	private schedule(to: View, scale: number): number {
 		const now = performance.now();
 		const arriving = this.books.flatMap((book) => {
@@ -327,7 +327,7 @@ class Stage implements ViewFlight {
 		return delays.at(-1) ?? 0;
 	}
 
-	/** L'altra vista riparte dal primo libro che si vedeva, non dall'inizio. */
+	/** The other view starts from the first book you saw, not from the beginning. */
 	private scrollToFirst(to: View): void {
 		const id = this.books.find(({ visible }) => visible)?.item.book.id;
 		const spine = id ? spineOf(id) : null;
@@ -359,7 +359,7 @@ class Stage implements ViewFlight {
 	}
 }
 
-/** Quanto si aspetta, al massimo, che il palcoscenico sia pronto: oltre, il cambio avviene senza volo. */
+/** What is expected, at the most, that the stage is ready: beyond, the change takes place without flight. */
 const PREPARE_MS = 850;
 
 export async function startViewSwitch(

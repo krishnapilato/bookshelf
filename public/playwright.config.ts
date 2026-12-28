@@ -4,12 +4,13 @@ const slow = Boolean(process.env['CI']);
 
 export default defineConfig({
 	testDir: 'e2e',
-	// Su GitHub la scheda grafica non c'è: lo scaffale 3D ci mette molto di più, ma deve fare le stesse cose.
+	// On GitHub the graphics card is not there: the 3D shelf puts us much more, but it has to do the same
+	// things.
 	timeout: slow ? 120_000 : 30_000,
-	// Senza scheda grafica lo scaffale 3D lo disegna il processore: con più browser in parallelo la pagina
-	// diventa interattiva più tardi che su un telefono vero. Un controllo che fallisce fallisce comunque.
+	// Without graphics card the 3D shelf draws it the processor: with multiple browsers in parallel the page
+	// becomes interactive later than on a real phone.
 	expect: { timeout: slow ? 30_000 : 10_000 },
-	// Per lo stesso motivo al massimo due browser alla volta: più di così si contendono il processore.
+	// For the same reason at most two browsers at a time: more so they contend the processor.
 	workers: slow ? 1 : 2,
 	fullyParallel: true,
 	forbidOnly: slow,

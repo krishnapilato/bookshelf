@@ -31,27 +31,27 @@ const date = v.pipe(
 	})
 );
 
-/** Un nome di genere: parole e spazi, mai codice. L'elenco non è fisso: cresce con il catalogo. */
+/** A gender name: words and spaces, never code. The list is not fixed: it grows with the catalog. */
 export const genreName = v.pipe(label(40), v.regex(/^[\p{L}\p{M}' .&-]+$/u));
 
-/** Un libro del catalogo. Lo schema valida i dati in ingresso (Supabase, o il JSON finto per sviluppo e test). */
+/** A catalogue book. The schema validates input data (Supabase, or the fake JSON for development and testing). */
 export const bookSchema = v.object({
 	id: bookId,
 	title: label(200),
 	author: label(120),
-	/** Il genere principale, se disponibile. */
+	/** The main genre, if available. */
 	genres: v.pipe(v.array(genreName), v.maxLength(1)),
-	/** Anno di edizione, se le fonti lo conoscono. */
+	/** Year of edition, if the sources know it. */
 	year: v.nullable(v.pipe(v.number(), v.integer(), v.minValue(1450), v.maxValue(2100))),
-	/** Data di rientro (`YYYY-MM-DD`) se il libro è in prestito, altrimenti `null`. */
+	/** Return date (`YYYY-MM-DD`) if the book is on loan, otherwise `null`. */
 	dueBack: v.nullable(date),
-	/** Quando la biblioteca l'ha messo a catalogo: decide i "nuovi arrivi". */
+	/** When the library put it in the catalogue, it decides the "new arrivals". */
 	addedAt: date,
-	/** Segnalato dalla biblioteca: può comparire tra i consigliati all'apertura. */
+	/** Reported by the library: it can appear among the recommended at the opening. */
 	recommended: v.boolean()
 });
 
-/** La risposta di una ricerca: una pagina di libri e quanti sono in tutto. */
+/** The answer of a search: a page of books and how many are in everything. */
 export const searchPageSchema = v.object({
 	books: v.pipe(
 		v.array(bookSchema),

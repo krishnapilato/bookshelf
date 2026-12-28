@@ -1,6 +1,5 @@
 /**
- * Tutto ciò che il sito dice, a vista e a voce, e i nomi che usa negli indirizzi. Per un'altra lingua si cambiano questo
- * file, i generi (catalog/genres.ts) e il catalogo.
+ * Interface copy and screen reader messages. Keep URL values independent of the selected language.
  */
 import type { Book } from '#lib/catalog/types.ts';
 import { writable } from 'svelte/store';
@@ -11,10 +10,10 @@ const count = new Intl.NumberFormat(LOCALE);
 
 export const LIBRARY = 'Biblioteca Comunale';
 
-/** Il telefono: come si legge e come si compone; `null` finché la biblioteca non ne pubblica uno. */
+/** The display number and dialing format. Use `null` until the library publishes a number. */
 export const PHONE: { label: string; e164: string } | null = null;
 
-/** I nomi dei parametri negli indirizzi: cambiarli rompe i link già condivisi. */
+/** Keep URL parameter names stable so shared links continue to work. */
 export const ADDRESS = {
 	genre: 'genere',
 	letter: 'lettera',
@@ -76,12 +75,12 @@ const BASE_TEXT = {
 		close: 'Chiudi la scheda',
 		putBack: 'Riponi sullo scaffale',
 
-		/** Più autori di quanti il dorso ne può dire. */
+		/** More authors than the book spine can tell. */
 		others: ' e altri'
 	},
 	card: { title: 'Titolo', author: 'Autore', genre: 'Genere', year: 'Anno', since: 'In biblioteca dal' },
 	print: { exLibris: 'Ex libris' },
-	/** Le aperture del libro, per chi le ascolta. */
+	/** The openings of the book, for those who listen to them. */
 	spreads: ({ title, author }: Book, card: string): string[] => [
 		'Risguardo.',
 		`Occhietto: ${title}.`,
@@ -94,9 +93,8 @@ const BASE_TEXT = {
 
 export type Language = 'it' | 'en';
 let language: Language = 'it';
-export const locale = writable<Language>('it');
 
-const EN: Record<string, unknown> = {
+const englishText: typeof BASE_TEXT = {
 	title: 'Catalog — Community Library',
 	description: 'Find a book on the Community Library shelves.',
 	heading: 'Community Library catalog',
@@ -105,45 +103,57 @@ const EN: Record<string, unknown> = {
 	books: 'Books',
 	showShelf: 'Show shelf',
 	showList: 'Show as a list',
-	'search.label': 'Search by title or author',
-	'results.empty': 'The shelves are being filled. Come back soon.',
-	'results.none': 'No books found. Ask at the desk and we will help you find one.',
-	'filters.name': 'Filters',
-	'filters.hints.genre': 'For example, novels or history',
-	'filters.hints.letter': 'First letter of the surname',
-	'filters.hints.period': 'When the book was published',
-	'filters.back': 'Back',
-	'filters.allGenres': 'All genres',
-	'filters.allYears': 'All years',
-	'filters.all': 'All',
-	'filters.allLetters': 'All letters',
-	'filters.none': 'none active',
-	'filters.reset': 'Clear filters',
-	'filters.genre': 'Genre',
-	'filters.letter': 'Author initial',
-	'filters.period': 'Publication year',
-	'filters.otherGenres': 'Other',
-	'filters.before': (year: number) => `Before ${String(year)}`,
-	'filters.since': (year: number) => `Since ${String(year)}`,
-	'filters.authorsIn': (letter: string) => `Authors beginning with ${letter}`,
-	'filters.surnamesIn': (letter: string) => `Authors whose surname begins with ${letter}`,
-	'results.found': (total: number, shown: number, isList: boolean) =>
-		total === 1
-			? '1 book found.'
-			: `${new Intl.NumberFormat('en-US').format(total)} books found${shown < total ? ` — ${isList ? 'scroll' : 'scroll the shelf'} to see them all.` : '.'}`,
-	'book.open': 'Open book',
-	'book.shut': 'Close book',
-	'book.before': 'Previous page',
-	'book.after': 'Next page',
-	'book.close': 'Close book card',
-	'book.putBack': 'Return to shelf',
-	'book.others': ' and others',
-	'card.title': 'Title',
-	'card.author': 'Author',
-	'card.genre': 'Genre',
-	'card.year': 'Year',
-	'card.since': 'In the library since',
-	'print.exLibris': 'Ex libris',
+	search: {
+		label: 'Search by title or author'
+	},
+	results: {
+		empty: 'The shelves are being filled. Come back soon.',
+		none: 'No books found. Ask at the desk and we will help you find one.',
+		found: (total: number, shown: number, isList: boolean) =>
+			total === 1
+				? '1 book found.'
+				: `${new Intl.NumberFormat('en-US').format(total)} books found${shown < total ? ` — ${isList ? 'scroll' : 'scroll the shelf'} to see them all.` : '.'}`
+	},
+	filters: {
+		name: 'Filters',
+		hints: {
+			genre: 'For example, novels or history',
+			letter: 'First letter of the surname',
+			period: 'When the book was published'
+		},
+		back: 'Back',
+		allGenres: 'All genres',
+		allYears: 'All years',
+		all: 'All',
+		allLetters: 'All letters',
+		none: 'none active',
+		reset: 'Clear filters',
+		genre: 'Genre',
+		letter: 'Author initial',
+		period: 'Publication year',
+		otherGenres: 'Other',
+		before: (year: number) => `Before ${String(year)}`,
+		since: (year: number) => `Since ${String(year)}`,
+		authorsIn: (letter: string) => `Authors beginning with ${letter}`,
+		surnamesIn: (letter: string) => `Authors whose surname begins with ${letter}`
+	},
+	book: {
+		open: 'Open book',
+		shut: 'Close book',
+		before: 'Previous page',
+		after: 'Next page',
+		close: 'Close book card',
+		putBack: 'Return to shelf',
+		others: ' and others'
+	},
+	card: {
+		title: 'Title',
+		author: 'Author',
+		genre: 'Genre',
+		year: 'Year',
+		since: 'In the library since'
+	},
+	print: BASE_TEXT.print,
 	spreads: (book: Book, card: string): string[] => [
 		'Endpaper.',
 		`Half title: ${book.title}.`,
@@ -154,30 +164,15 @@ const EN: Record<string, unknown> = {
 	]
 };
 
-function translated(path: string, value: unknown): unknown {
-	if (typeof value !== 'object' || value === null) return EN[path] ?? value;
-	return new Proxy(value, {
-		get(target, key, receiver) {
-			const child = Reflect.get(target, key, receiver) as unknown;
-			return typeof key === 'string' ? translated(path ? `${path}.${key}` : key, child) : child;
-		}
-	});
-}
+export const localizedText = writable(BASE_TEXT);
 
-function createText() {
-	return new Proxy(BASE_TEXT, {
-		get(target, key, receiver) {
-			const value = Reflect.get(target, key, receiver) as unknown;
-			return language === 'en' && typeof key === 'string' ? translated(key, value) : value;
-		}
-	}) as typeof BASE_TEXT;
-}
+export const TEXT = new Proxy(BASE_TEXT, {
+	get(target, key, receiver) {
+		return Reflect.get(language === 'en' ? englishText : target, key, receiver) as unknown;
+	}
+});
 
-export const TEXT = createText();
-export const getText = (): typeof BASE_TEXT => createText();
-
-export const currentLanguage = (): Language => language;
 export const setLanguage = (next: Language): void => {
 	language = next;
-	locale.set(next);
+	localizedText.set(next === 'en' ? englishText : BASE_TEXT);
 };

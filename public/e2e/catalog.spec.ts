@@ -84,8 +84,8 @@ test('the letter filter shelves by surname like a real library, and disables emp
 });
 
 test('scrolling to the end of a long shelf brings the next books', async ({ page }) => {
-	// Più stretto di un monitor largo: lì i primi 48 dorsi arrivano a meno di 600 px dalla fine e lo
-	// scaffale, giustamente, carica i successivi prima ancora che si scorra.
+	// Closer than a wide monitor: there the first 48 doses arrive at less than 600 px from the end and the
+	// shelf, rightly, loads the next before it turns out.
 	await page.setViewportSize({ width: 1024, height: 720 });
 	await page.goto('/?lettera=C');
 	await expect(spines(page)).toHaveCount(PAGE_SIZE);
@@ -119,9 +119,7 @@ test('Esc closes the book and puts focus back on its spine', async ({ page }) =>
 
 	await expect(bookDialog(page)).toBeHidden();
 	await expect(book).toBeFocused();
-	await expect(shelf(page).locator('.caption.visible'), 'nessuna etichetta sul libro rientrato').toHaveCount(
-		0
-	);
+	await expect(shelf(page).locator('.caption.visible'), 'No caption on the returned book').toHaveCount(0);
 });
 
 test('while a book is open, Tab never reaches the page behind it', async ({ page }) => {
@@ -133,7 +131,7 @@ test('while a book is open, Tab never reaches the page behind it', async ({ page
 		const focusEscapedToPage = await page.evaluate(
 			() => document.activeElement !== document.body && document.activeElement?.closest('dialog') === null
 		);
-		expect(focusEscapedToPage, `Tab n. ${String(i + 1)}`).toBe(false);
+		expect(focusEscapedToPage, `Tab press ${String(i + 1)}`).toBe(false);
 	}
 });
 
@@ -141,7 +139,10 @@ test('the 3D shelf takes over and draws the books once WebGL is ready', async ({
 	await page.goto('/');
 	await expect(page.locator('.books.in-3d')).toBeAttached({ timeout: 60_000 });
 	const pixels = await page.locator('canvas.shelf-3d').screenshot();
-	expect(new Set(pixels.subarray(0, 40_000)).size, 'il canvas non deve essere vuoto').toBeGreaterThan(64);
+	expect(
+		new Set(pixels.subarray(0, 40_000)).size,
+		'The shelf canvas must contain rendered books'
+	).toBeGreaterThan(64);
 });
 
 test.describe('the URL cannot be turned against the page', () => {
@@ -188,14 +189,14 @@ test('the 3D book lands in its place in the sheet', async ({ page }) => {
 	const drawn = await page.screenshot({ clip: where });
 	expect(
 		new Set(drawn.subarray(0, 20_000)).size,
-		'il libro deve essere disegnato nel suo posto'
+		'The book must render in its shelf position'
 	).toBeGreaterThan(64);
 });
 
 test('the shelf behaves like an app: no accidental selection or browser menu', async ({ page }) => {
 	await page.goto('/');
 	const first = spines(page).first();
-	// Il blocco vale da quando la pagina è pronta: si riprova finché il menu del browser risulta bloccato.
+	// The block is valid since the page is ready: try again until the browser menu is blocked.
 	await expect
 		.poll(() =>
 			first.evaluate((el) => {
@@ -222,7 +223,7 @@ test('only available genres appear, and the back control stays visible', async (
 			.locator(selector)
 			.first()
 			.evaluate((el) => el.scrollHeight - el.clientHeight);
-	// Il primo livello sta tutto: nessuna barra, nessun vuoto.
+	// The first level is everything: no bar, no vacuum.
 	await expect(menu.getByRole('menuitem')).toHaveCount(3);
 	await expect.poll(() => scrolls('.menu .pane')).toBeLessThanOrEqual(0);
 
@@ -268,13 +269,13 @@ async function closeOverNeighbour(
 	const neighbour = books.nth(3);
 	await expect(neighbour).toBeVisible();
 	const box = await neighbour.boundingBox();
-	if (!box) throw new Error('il vicino deve avere una posizione');
+	if (!box) throw new Error('The neighboring book must have a bounding box');
 	await books.nth(2).click();
 	await expect(bookDialog(page)).toBeVisible();
-	// Come una persona: si chiude solo dopo che il libro è atterrato nella scheda (i tempi sono della fisica).
+	// As a person: it closes only after the book landed in the tab (the times are physics).
 	await page.waitForTimeout(3500);
 	await settled(page);
-	// Si chiude con un clic fuori dalla scheda, proprio sopra il libro accanto: il puntatore resta lì.
+	// It closes with a click out of the tab, right over the next book: the pointer stays there.
 	await page.mouse.click(box.x + box.width / 2, box.y + box.height - 20);
 	await expect(bookDialog(page)).toBeHidden({ timeout: 10_000 });
 	return { neighbour, box };
@@ -283,19 +284,25 @@ async function closeOverNeighbour(
 test('after the book lands, the neighbour under the pointer does not jump towards the viewer', async ({
 	page
 }, testInfo) => {
-	test.skip(testInfo.project.name === 'mobile', 'sul telefono il puntatore non resta sul vicino');
+	test.skip(
+		testInfo.project.name === 'mobile',
+		'Touch devices do not keep a pointer over the neighboring book'
+	);
 	const { neighbour } = await closeOverNeighbour(page);
-	await expect(neighbour, "il vicino non scatta all'atterraggio").toHaveAttribute('data-returning', '');
+	await expect(neighbour, 'The neighboring book stays steady at landing').toHaveAttribute(
+		'data-returning',
+		''
+	);
 	await expect(shelf(page).locator('.caption.visible')).toHaveCount(0);
 });
 
 test('as soon as the pointer moves, the shelf answers to it again', async ({ page }, testInfo) => {
-	test.skip(testInfo.project.name === 'mobile', 'sul telefono non esiste il passaggio del puntatore');
+	test.skip(testInfo.project.name === 'mobile', 'Touch devices do not produce hover movement');
 	const { neighbour } = await closeOverNeighbour(page);
-	// Misurato dopo la chiusura: il focus restituito al libro rientrato può spostare lo scaffale di poco.
+	// Measured after closing: the focus returned to the returned book can move the shelf shortly.
 	const box = await neighbour.boundingBox();
-	if (!box) throw new Error('il vicino deve avere una posizione');
-	// Come una mano vera: il mouse si muove avanti e indietro finché lo scaffale, appena tornato, risponde.
+	if (!box) throw new Error('The neighboring book must have a bounding box');
+	// As a real hand: the mouse moves back and forth until the shelf, just back, responds.
 	let wiggle = 0;
 	await expect(async () => {
 		wiggle = wiggle === 0 ? 8 : 0;

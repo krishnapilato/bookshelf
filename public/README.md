@@ -1,4 +1,4 @@
-# Bookshelf — sito pubblico
+# Bookshelf — public catalog
 
 [![SvelteKit](https://img.shields.io/badge/SvelteKit-3.4.1-FF3E00?style=flat-square&logo=svelte&logoColor=white)](https://svelte.dev/docs/kit)
 [![Svelte](https://img.shields.io/badge/Svelte-5.59.2-FF3E00?style=flat-square&logo=svelte&logoColor=white)](https://svelte.dev)
@@ -14,147 +14,135 @@
 [![WCAG](https://img.shields.io/badge/WCAG-2.1_AA-005A9C?style=flat-square)](https://www.w3.org/TR/WCAG21/)
 [![Vercel](https://img.shields.io/badge/Vercel-fra1-000000?style=flat-square&logo=vercel&logoColor=white)](https://bookshelf-catalog.vercel.app)
 
-Il catalogo per i lettori: uno scaffale 3D da sfogliare, o un elenco, con ricerca e filtri su tutto. **Sola lettura**:
-nessun modulo, nessun cookie, nessun dato personale.
+The public catalog lets readers browse an interactive 3D shelf or a list and search or filter the full collection.
+It is read-only and uses no cookies or personal data. Theme and language preferences are stored in the browser.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/scaffale.png" alt="Lo scaffale di rovere con i dorsi in 3D, la ricerca e i filtri"></td>
-    <td width="50%"><img src="docs/scheda.png" alt="Un libro aperto: il frontespizio, un angolo che si arriccia, il nastro"></td>
+    <td width="50%"><img src="docs/scaffale.png" alt="The oak shelf with 3D book spines, search and filters"></td>
+    <td width="50%"><img src="docs/scheda.png" alt="An open book showing its title page, a curled corner and a ribbon"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/elenco.png" alt="Gli stessi libri come elenco: titolo, autore e anno"></td>
-    <td width="50%" align="center"><img src="docs/telefono.png" alt="Lo scaffale e un libro aperto sul telefono"></td>
+    <td width="50%"><img src="docs/elenco.png" alt="The same books in a list with their titles, authors and publication years"></td>
+    <td width="50%" align="center"><img src="docs/telefono.png" alt="The shelf and an open book on a phone"></td>
   </tr>
 </table>
 
-## In breve
+## What readers can do
 
-| Cosa                       | Come                                                                                                                                            |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ricerca e filtri**       | Testo, genere, lettera dell'autore, anno; solo libri disponibili adesso                                                                         |
-| **Scaffale 3D**            | Modelli Blender in Three.js, sopra veri bottoni HTML; senza WebGL resta lo scaffale in CSS                                                      |
-| **Libro in mano**          | Si sporge e arriva di tre quarti; si gira trascinandolo, si avvicina con due dita o la rotella, si lancia in basso per rimetterlo a posto       |
-| **Si apre**                | Un tocco, o il bordo della copertina: guardie stampate, pagine che si curvano, frontespizio e scheda della biblioteca                           |
-| **Scaffale vivo**          | I libri cadono sul rovere con il loro peso, si appoggiano nel vuoto, restano indietro scorrendo; una ricerca ne sfila alcuni e sposta gli altri |
-| **Un libro, un indirizzo** | Si condivide; il tasto indietro lo richiude, un colpo di lato lo scambia in volo con quello accanto                                             |
-| **Si sente**               | Carta, tela e legno, suoni calcolati e messi nello spazio; gli angoli si arricciano, il nastro dondola, e scosso si socchiude                   |
-| **Scaffale ↔ elenco**      | Ogni libro vola al suo posto, con il suo peso                                                                                                   |
-| **Fisica**                 | Massa, aria, inerzia e attrito in Rust; nel browser arriva solo una tabella                                                                     |
-| **Telefono**               | Prima il telefono: bersagli da 48 px, anche in orizzontale e con le tacche                                                                      |
-| **Volume**                 | Provato con 10.000 libri: 50 all'apertura, poi pagine da 48 scorrendo                                                                           |
+- Search by title or author and filter available books by genre, author initial or publication year.
+- Browse the oak shelf or switch to the list. Books move to their new positions during the transition.
+- Pick up a book, rotate it by dragging, and zoom with a pinch or the mouse wheel. Flick down to return it.
+- Tap or pull the cover to open it. Turn the pages to see the endpapers, title page and library card.
+- Share a link to a book. Back closes the book, and a sideways flick opens a neighboring volume.
+- Choose Italian or English and a light or dark theme from the Preferences button.
 
-## Architettura
+The mobile layout supports touch targets around 48 px, screen cutouts and landscape orientation.
+The catalog has been tried with 10,000 books. It loads 50 initially, then loads pages of 48 as readers scroll.
+
+## Architecture
 
 ```mermaid
 flowchart LR
     browser([Browser])
-    subgraph server [SvelteKit · server]
+    subgraph server [SvelteKit server]
         load["+page.server.ts · libri/+server.ts"]
-        criteria["catalog/criteria.ts<br/>valida l'URL"]
-        data["server/catalog.ts<br/>unico accesso ai dati"]
+        criteria["catalog/criteria.ts<br/>Validate URL parameters"]
+        data["server/catalog.ts<br/>Read and normalize data"]
     end
-    store[("Supabase<br/>o catalogo finto")]
+    store[("Supabase<br/>or mock catalog")]
 
     browser -- "GET /?q=…&lettera=C" --> load
     load --> criteria
     load --> data --> store
 ```
 
-**L'URL è l'unico stato della vista.** La pagina lo cambia, il server risponde. Valori ignoti: ignorati.
+Search, filters, layout and the selected book are represented in the URL. The server ignores unknown filter values.
+The views share a `CatalogController` that tracks the pagination cursor and discards duplicates, including when a reader
+arrives through a link to a book. Switching layouts reuses data already loaded.
 
-**Il 3D ricopia l'HTML, non lo sostituisce.** A ogni fotogramma utile legge posizione e stato dei bottoni; da fermo non
-disegna nulla.
+The HTML buttons provide the layout, focus and hit targets for the shelf. Three.js reads their positions and state
+when a frame needs to be drawn. A CSS shelf is available without WebGL.
 
 ```mermaid
 flowchart LR
-    subgraph build [In sviluppo]
-        blender["blender/ · Python"] -- "npm run model" --> glb["book.glb<br/>book-shelf.glb"]
+    subgraph build [Development]
+        blender["blender/ · Python"] -- "npm run model" --> assets["Book meshes, wood textures and drop samples"]
         rust["physics/ · Rust"] -- "npm run physics" --> table["flight-table.json"]
     end
-    subgraph run [Nel browser]
-        buttons["Bottoni HTML"] --> scene["scene.ts<br/>scaffale"]
-        buttons -- "clic" --> flight["flight.ts · reading.ts<br/>libro in mano"]
-        switch["view-switch.ts<br/>scaffale ↔ elenco"]
-        scene & flight & switch --> engine["engine.ts<br/>un contesto WebGL"]
+    subgraph runtime [Browser]
+        buttons["HTML buttons"] --> scene["scene.ts<br/>Shelf"]
+        buttons -- "Click" --> flight["flight.ts · reading.ts<br/>Held book"]
+        switch["view-switch.ts<br/>Shelf and list transition"]
+        scene & flight & switch --> engine["engine.ts<br/>Shared WebGL context"]
     end
-    glb --> engine
+    assets --> engine
     table --> flight & switch
 ```
 
-**Fluido per costruzione.** Piatti e pagine di tutti i libri dello scaffale sono un disegno solo per parte; il libro in mano è un
-telaio che cambia veste; i dorsi si stampano pochi millisecondi per fotogramma, i suoni fuori dalla pagina.
+One offscreen WebGL context renders the shelf, view transitions and the held book. These views share meshes,
+shaders and spine textures. Instancing keeps the number of draw calls low on the shelf, and the renderer prints
+book spines over several frames. The book in hand uses a more detailed model. An automated check compares book
+dimensions across TypeScript, Blender and Rust.
 
-**Un solo contesto WebGL.** Disegna fuori schermo e copia su tre superfici (scaffale, volo, libro in mano): modelli, programmi
-e dorsi si condividono, quindi passare da una vista all'altra parte in 55 ms la prima volta e in meno di 10 poi.
+## Directory guide
 
-I libri hanno due modelli: leggero per lo scaffale, dettagliato per quello in mano. Un test confronta le misure usate da
-TypeScript, Blender e Rust.
+| Path                  | Contents                                                              |
+| --------------------- | --------------------------------------------------------------------- |
+| `blender/`            | Python scripts for book meshes, wood textures and the drop simulation |
+| `physics/`            | Rust motion model compiled to WASI and run with Node                  |
+| `scripts/`            | Commands that generate assets and mock data                           |
+| `demo/`               | Serverless demo for GitHub Pages                                      |
+| `e2e/`                | Playwright browser tests                                              |
+| `src/routes/`         | Pages and HTTP endpoints                                              |
+| `src/lib/catalog/`    | Catalog data, filters, URL parameters and book spine designs          |
+| `src/lib/server/`     | Data access                                                           |
+| `src/lib/components/` | Interface components                                                  |
+| `src/lib/motion/`     | Transitions between the shelf, list and book details                  |
+| `src/lib/shelf3d/`    | Three.js scenes and book animation                                    |
+| `src/lib/styles/`     | Material 3 styles                                                     |
 
-## Struttura
+Unit tests live next to their source files. See the [repository map](../docs/mappa.md) for the other applications.
 
-```text
-public/
-├── blender/            modelli del libro e del legno (Python)
-├── physics/            fisica (Rust → WASI, eseguito con Node)
-├── scripts/            genera modello e catalogo finto
-├── demo/               la versione senza server, per GitHub Pages
-├── e2e/                prove Playwright
-└── src/
-    ├── routes/         pagine ed endpoint
-    └── lib/
-        ├── catalog/    dominio: filtri, criteri, dorsi
-        ├── server/     accesso ai dati
-        ├── components/ interfaccia
-        ├── motion/     coreografie tra scaffale, elenco e scheda
-        ├── shelf3d/    Three.js
-        └── styles/     Material 3 Expressive
-```
+## Commands
 
-Per trovare la causa di un problema o aggiungere qualcosa: [**la mappa**](../docs/mappa.md). I test stanno accanto al
-codice.
+| Command              | Purpose                                                         |
+| -------------------- | --------------------------------------------------------------- |
+| `npm run dev`        | Run local checks, then start the development server             |
+| `npm run verify`     | Run type checks, lint, unused code checks and unit tests        |
+| `npm run ci`         | Run verification, the build, size checks and browser tests      |
+| `npm run model`      | Regenerate the models and textures with Blender 5.3             |
+| `npm run model:book` | Regenerate the detailed book and the shelf drop samples         |
+| `npm run physics`    | Regenerate the Rust motion table for the `wasm32-wasip1` target |
+| `npm run demo`       | Build the serverless GitHub Pages demo                          |
+| `npm run mock`       | Regenerate the mock catalog                                     |
 
-## Comandi
+To generate the detailed book without the Blender UI, activate a Python 3.13 environment, install dependencies
+with `python -m pip install -r blender/requirements.txt`, and run `npm run model:book`. It exports the cover
+and spine hierarchy with its pivots to `static/models/book.glb`. A separate Blender scene simulates two book
+weights landing on the shelf and writes normalized heights to `src/lib/shelf3d/drop.json`. Both renderers use
+these samples. Three.js handles interactive gestures. For the other motion curves, `physics/rust-toolchain.toml`
+selects Rust 1.101.0 and WASI through rustup.
 
-| Comando           | Cosa fa                                                       |
-| ----------------- | ------------------------------------------------------------- |
-| `npm run dev`     | Avvia in locale, solo se tutti i controlli passano            |
-| `npm run verify`  | Tipi, lint, codice inutilizzato, test unitari                 |
-| `npm run ci`      | `verify`, build, budget, prove end-to-end                     |
-| `npm run model`   | Rigenera i modelli (Blender 5.3)                              |
-| `npm run physics` | Ricalcola la tabella dei movimenti (Rust con `wasm32-wasip1`) |
-| `npm run demo`    | Costruisce la versione senza server, per GitHub Pages         |
-| `npm run mock`    | Rigenera il catalogo finto                                    |
+## Release checks
 
-### Modello e movimento
+| Area          | Requirement                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Types         | `strict`, `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`                                              |
+| Lint          | ESLint `strictTypeChecked`, Stylelint and Prettier, with zero warnings and complexity at most 12                   |
+| Unused code   | No findings from Knip                                                                                              |
+| Size          | At most 220 kB JavaScript and 8 kB CSS after Brotli compression                                                    |
+| Accessibility | axe WCAG 2.1 AA checks, AA contrast for spine titles and 3:1 contrast for decorative rules                         |
+| Requests      | CSP with `default-src 'none'`, no third-party resources or cookies, and application routes limited to GET and HEAD |
 
-Per rigenerare il libro senza installare l’interfaccia di Blender, attiva un ambiente Python 3.13, esegui
-`python -m pip install -r blender/requirements.txt` e poi `npm run model:book`. Il comando esporta in
-`static/models/book.glb` la gerarchia di dorso e copertina con i loro perni. In una seconda scena Blender simula
-la caduta di due legature sul legno con corpi rigidi e salva le altezze normalizzate in `src/lib/shelf3d/drop.json`.
-La versione CSS e quella WebGL leggono gli stessi campioni. I gesti restano interattivi in Three.js.
-Per le altre traiettorie `physics/rust-toolchain.toml` seleziona Rust 1.101.0 e WASI tramite rustup.
+## Deployment
 
-Il modello del catalogo valida e normalizza libri e criteri. Ogni ricerca ha un `CatalogController`
-che tiene il cursore delle pagine e scarta i duplicati, anche quando si arriva da un link a un libro.
-Le viste Svelte condividono la stessa ricerca e cambiano disposizione senza scaricare di nuovo i dati.
-
-## Soglie che bloccano
-
-| Ambito        | Soglia                                                                             |
-| ------------- | ---------------------------------------------------------------------------------- |
-| Tipi          | `strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`                 |
-| Lint          | ESLint `strictTypeChecked`, Stylelint, Prettier: zero avvisi; complessità ≤ 12     |
-| Codice morto  | knip: zero                                                                         |
-| Peso          | JS ≤ 220 kB, CSS ≤ 8 kB (brotli)                                                   |
-| Accessibilità | axe WCAG 2.1 AA; titoli AA sulla loro tela, filetti 3:1                            |
-| Sicurezza     | CSP `default-src 'none'`, nessuna risorsa di terzi, nessun cookie, solo GET e HEAD |
-
-## Pubblicazione
+The production Vercel project is `bookshelf-catalog`, with root directory `public`, Node 26 and region `fra1`.
+Run the Vercel CLI from the repository root, linked to that project.
 
 ```sh
-npx vercel@66.6.0 --prod
+npx vercel deploy --prod --archive=tgz
 ```
 
-Da questa cartella. Vercel, Node 26, `fra1`. Online servono `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY`: senza, la build di
-produzione si ferma, così i libri finti non possono finire online.
+Configure `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in Vercel. The production build requires both
+variables to prevent publishing mock catalog entries.

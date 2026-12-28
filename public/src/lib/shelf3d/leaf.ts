@@ -1,16 +1,16 @@
-/** Un foglio di carta: due facce stampate, una forma che si curva, e l'ombra dei fogli vicini. */
+/** A sheet of paper: two printed faces, a curved shape, and the shadow of the nearby sheets. */
 import * as THREE from 'three';
 import { curled, sheetShape, wedgeLight, type Hinge } from './reading.ts';
 
 const STEPS = 40;
 const ROWS = 18;
 const JOINT_STEPS = 10;
-/** Quanto disegno prende il nastro, che è stretto. */
+/** How much design takes the tape, which is tight. */
 const JOINT_SHARE = 0.12;
-/** La carta riflette luce da ogni parte: anche dove è in ombra resta calda, mai grigia come il vetro. */
+/** The paper reflects light from all sides: even where it is in shadow it remains warm, never grey like glass. */
 const GLOW = 0.085;
 
-/** Le misure di un foglio, e quanto è aperta la copertina sopra di lui. */
+/** Measures of a sheet, and how open the cover above him is. */
 export interface Sheet {
 	length: number;
 	bottom: number;
@@ -23,7 +23,7 @@ export interface Face {
 	color: THREE.Color;
 }
 
-/** Le due facce hanno la stessa forma ma luci diverse: solo i colori dei vertici sono di ognuna. */
+/** The two faces have the same shape but different lights: only the colors of the vertices are of each. */
 function faceGeometry(shape: THREE.BufferGeometry): THREE.BufferGeometry {
 	const geometry = new THREE.BufferGeometry();
 	geometry.setIndex(shape.index);
@@ -46,7 +46,7 @@ function paper({ map, color }: Face, side: THREE.Side): THREE.MeshStandardMateri
 	});
 }
 
-/** Dà a un foglio il colore della sua carta. */
+/** Give a sheet the color of his card. */
 function dye({ material }: THREE.Mesh, color: THREE.Color): void {
 	const sheet = material as THREE.MeshStandardMaterial;
 	sheet.color.copy(color);
@@ -55,20 +55,23 @@ function dye({ material }: THREE.Mesh, color: THREE.Color): void {
 
 const WARMTH = new THREE.Color(1, 0.96, 0.88);
 
-/** Quanta luce arriva, colonna per colonna, tra due fogli aperti di così. */
+/** How much light comes, column per column, between two leaves open like that. */
 function light(geometry: THREE.BufferGeometry, gap: number): void {
 	const color = geometry.getAttribute('color');
 	for (let column = 0; column <= STEPS; column++) {
 		const value = wedgeLight(gap, column / STEPS);
 		for (let row = 0; row <= ROWS; row++) {
-			// L'ombra sulla carta è bruna: il blu si spegne prima del rosso.
+			// The shadow on the paper is brown: the blue turns out before the red.
 			color.setXYZ(row * (STEPS + 1) + column, value, value ** 1.08, value ** 1.22);
 		}
 	}
 	color.needsUpdate = true;
 }
 
-/** La piega della carta da guardia: un nastro che unisce l'interno della copertina al primo foglio, e copre il vuoto. */
+/**
+ * The fold of the guard card: a tape that combines the inside of the cover to the first sheet, and covers the
+ * vacuum.
+ */
 export class Joint {
 	readonly mesh: THREE.Mesh;
 	private readonly geometry = new THREE.PlaneGeometry(1, 1, JOINT_STEPS, 1);
@@ -79,12 +82,12 @@ export class Joint {
 		this.mesh = new THREE.Mesh(this.geometry, material);
 		this.mesh.receiveShadow = true;
 		this.mesh.frustumCulled = false;
-		// Il nastro è stretto: del disegno prende una striscia, non tutto il foglio schiacciato.
+		// The tape is tight: of the drawing takes a strip, not all the crushed sheet.
 		const uv = this.geometry.getAttribute('uv');
 		for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * JOINT_SHARE);
 	}
 
-	/** Dall'interno della copertina alla cucitura, con la carta che cede un poco verso il dorso. */
+	/** From the inside of the cover to the seam, with the paper that gives a little to the book spine. */
 	span(cover: THREE.Vector3, seam: THREE.Vector3, bottom: number, top: number): void {
 		const position = this.geometry.getAttribute('position');
 		const sag = 0.02 * Math.hypot(cover.x - seam.x, cover.z - seam.z);
@@ -107,7 +110,7 @@ export class Joint {
 export class Leaf {
 	readonly meshes: readonly [THREE.Mesh, THREE.Mesh];
 	private readonly shape = new THREE.PlaneGeometry(1, 1, STEPS, ROWS);
-	/** La forma che ha adesso: se non cambia, non si rifà. */
+	/** The shape it has now: if it does not change, it does not remake. */
 	private state = '';
 
 	constructor(recto: Face, verso: Face) {
@@ -122,7 +125,7 @@ export class Leaf {
 		this.meshes[0].castShadow = true;
 	}
 
-	/** `above` e `below`: quanto sono aperti, rispetto a questo, il foglio prima e quello dopo. */
+	/** `above` and `below`: how open they are, compared to this, the sheet before and after. */
 	bend(
 		hinge: Hinge,
 		{ length, bottom, top, cover }: Sheet,
@@ -141,7 +144,7 @@ export class Leaf {
 		for (let row = 0; row <= ROWS; row++) {
 			const v = row / ROWS;
 			const y = top + (bottom - top) * v;
-			// Il bordo libero si ondula appena, attenuato dal peso dei fogli vicini.
+			// The free edge just undulates, attenuated by the weight of the nearby sheets.
 			const wave = free * (0.0037 + 0.0022 * Math.sin(14 * v + lift * 2000) + 0.0014 * Math.cos(23 * v));
 			for (const [column, flat] of points.entries()) {
 				const at = hinge.curl > 0.002 ? curled(points, column, (y - bottom) / length, hinge, length) : null;

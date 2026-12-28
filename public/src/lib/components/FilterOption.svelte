@@ -1,4 +1,4 @@
-<!-- Una voce del menu dei filtri: scelta, con la spunta. -->
+<!-- A menu item of filters: choice, with the check. -->
 <script lang="ts">
 	import Check from '~icons/material-symbols/check-rounded';
 

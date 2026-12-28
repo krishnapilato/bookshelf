@@ -1,6 +1,6 @@
 /**
- * Come si muove un libro portato a mano. I conti li fa `physics/` in Rust (massa, aria, inerzia, caduta) e li scrive
- * in flight-table.json con `npm run physics`: qui si legge la tabella, interpolando tra spessori e distanze.
+ * The accounts make them `physics/` in Rust (mass, air, inertia, fall) and write them in flight-table.json with
+ * `npm run physics`: here we read the table, interpolating between thicknesses and distances.
  */
 import { SPINE_HEIGHT } from '#lib/catalog/spine.ts';
 import table from './flight-table.json';
@@ -18,14 +18,14 @@ interface Row {
 export interface Motion {
 	/** Millisecondi. */
 	duration: number;
-	/** Quando tocca il suo posto, in millisecondi. */
+	/** When he touches his place, in milliseconds. */
 	contact: number;
-	/** Quantità di moto al contatto, kg·m/s: quanto lo sente il ripiano. */
+	/** Quantity of motion to contact, kg·m/s: how much the shelf feels. */
 	impulse: number;
 	at: (ms: number) => { progress: number; swing: number; drop: number };
 }
 
-/** Dove cade `value` tra i gradini della tabella: i due vicini e quanto pesa il secondo. */
+/** Find the two samples around `value` and the interpolation weight of the second. */
 function between(steps: number[], value: number): { low: number; high: number; part: number } {
 	const high = Math.min(
 		Math.max(
@@ -42,7 +42,7 @@ function between(steps: number[], value: number): { low: number; high: number; p
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** Il valore di una colonna a metà tra due istanti; una colonna vuota vale sempre zero. */
+/** The value of a column in half between two instants; an empty column is always zero. */
 function sample(column: number[], position: number): number {
 	const before = Math.min(Math.floor(position), column.length - 1);
 	if (before < 0) return 0;
@@ -50,27 +50,27 @@ function sample(column: number[], position: number): number {
 	return mix(a, column[before + 1] ?? a, position - before);
 }
 
-/** Lo spessore vero di un dorso, in metri, dalle sue proporzioni sullo scaffale. */
+/** The true thickness of a back, in meters, from its proportions on the shelf. */
 export function thicknessOf(spine: { width: number; height?: number }): number {
 	return (spine.width / (spine.height ?? SPINE_HEIGHT)) * BOOK_HEIGHT_M;
 }
 
-/** Quanto pesa un libro spesso, kg: oltre, si sente uguale. */
+/** Mass in kilograms at which the perceived weight saturates. */
 const HEAVY_KG = 0.8;
 
-/** Quanto si sente il suo peso: 0 sottile, 1 spesso. */
+/** How much you feel your weight: 0 thin, 1 often. */
 export function heaviness(spine: { width: number }): number {
 	return Math.min(1, (thicknessOf(spine) * KG_PER_METRE) / HEAVY_KG);
 }
 
-/** `spine`: spessore in metri. `distance`: strada in metri. `dropped`: la mano lo lascia sul ripiano. */
+/** `spine`: thickness in meters. `distance`: road in meters. `dropped`: the hand leaves it on the shelf. */
 export function motionFor(spine: number, distance: number, dropped: boolean): Motion {
 	return read(dropped ? table.dropped : table.placed, spine, between(table.distances, distance));
 }
 
 const ONLY = { low: 0, high: 0, part: 0 };
 
-/** Rimettere un libro tra i vicini: lo stringono, quindi rallenta. */
+/** Put a book between the neighbors: tighten it, then slow it down. */
 export function pushIn(spine: number): Motion {
 	return read(table.pushed, spine, ONLY);
 }

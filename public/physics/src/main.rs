@@ -1,14 +1,14 @@
-//! Scrive la tabella delle traiettorie che il sito legge: spessori per distanze, per modi di arrivare.
+//! Generates the motion table by book thickness, travel distance and landing type.
 
 use bookshelf_physics::{Book, Landing, Motion, Sample, carry, push};
 
-/// Spessori del dorso, m.
+/// Thickness of the book spine, m.
 const THICKNESSES: [f64; 5] = [0.018, 0.023, 0.029, 0.035, 0.042];
-/// Strada, m.
+/// Travel distances in meters.
 const DISTANCES: [f64; 5] = [0.06, 0.18, 0.36, 0.64, 1.1];
-/// Quanto esce un libro prima di prendere il volo, m.
+/// How much a book comes out before taking the flight, m.
 const OUT: f64 = 0.1;
-/// Istanti per movimento.
+/// Samples per trajectory.
 const COUNT: usize = 56;
 
 fn list(values: impl Iterator<Item = String>) -> String {
@@ -16,7 +16,7 @@ fn list(values: impl Iterator<Item = String>) -> String {
 }
 
 fn column(samples: &[Sample], scale: f64, value: impl Fn(&Sample) -> f64) -> String {
-    // + 0.0: niente "-0" nella tabella.
+    // + 0.0: nothing "-0" in the table.
     list(
         samples
             .iter()
@@ -52,7 +52,7 @@ fn table(landing: Landing) -> String {
     }))
 }
 
-/// Di nuovo tra i vicini: la strada è sempre quella, cambia solo il libro.
+/// Generate return trajectories over a fixed distance for each thickness.
 fn on_the_shelf(motion: impl Fn(&Book, f64, usize) -> Motion) -> String {
     list(THICKNESSES.iter().map(|&thickness| {
         let book = Book::from_thickness(thickness);

@@ -1,24 +1,17 @@
-<!--
-  Gli stessi libri dello scaffale in un elenco da leggere in orizzontale: titolo, autore sotto, anno a destra.
-  Si legge e basta: le righe non si aprono.
--->
+<!-- The same books of the shelf in a list to be read horizontally: title, author below, year to right. -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { useEventListener, watch } from 'runed';
 	import type { ShelfItem } from '#lib/catalog/shelf.ts';
 	import { leaveInTurn, visibleIn } from '#lib/motion/leave.ts';
-	import { getText, locale } from '#lib/text.ts';
+	import { localizedText } from '#lib/text.ts';
 	import Book from './Book.svelte';
 
-	let text = $derived.by(() => {
-		$locale;
-		return getText();
-	});
 	interface Props {
 		items: ShelfItem[];
-		/** I libri stanno arrivando in volo: le righe ci sono ma non si vedono, le apre ognuno arrivando. */
+		/** The books are coming in flight: the rows are there but they are not seen, they open them each coming. */
 		arriving: boolean;
-		/** L'elenco è quasi finito: è il momento di caricare altri libri. */
+		/** The list is almost finished: it is time to upload other books. */
 		onneedmore: () => void;
 	}
 
@@ -26,11 +19,11 @@
 
 	const LOAD_AHEAD_PX = 600;
 	const ENTERING = 12;
-	/** Nata durante un passaggio: le righe si aprono da sole, senza l'entrata del primo caricamento. */
+	/** Born during a passage: the rows open themselves, without the entrance of the first loading. */
 	const landed = untrack(() => arriving);
 	let scroller: HTMLElement | undefined = $state();
 
-	/** Verso lo scaffale le righe se ne vanno una dopo l'altra, dall'alto. */
+	/** Towards the shelf the rows go one after the other, from above. */
 	export async function leave(): Promise<void> {
 		if (!scroller) return;
 		const rows = visibleIn(scroller, scroller.querySelectorAll('li'));
@@ -56,21 +49,21 @@
 	useEventListener(() => scroller, 'scroll', loadMoreIfNearEnd, { passive: true });
 </script>
 
-<section class="list" aria-label={text.list}>
-	<!-- Senza niente da premere dentro, è l'elenco stesso che si raggiunge e si scorre da tastiera. -->
+<section class="list" aria-label={$localizedText.list}>
+	<!-- Without anything to press inside, it is the same list that you reach and it flows from keyboard. -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
 		class="scroller"
 		data-part="list"
 		role="group"
-		aria-label={text.books}
+		aria-label={$localizedText.books}
 		tabindex="0"
 		bind:this={scroller}
 	>
 		{#if items.length > 0}
 			<ul class={{ arriving }}>
 				{#each items as item, index (item.book.id)}
-					<!-- Le prime salgono una dopo l'altra; quelle caricate scorrendo sono già al loro posto. -->
+					<!-- The first go up one after the other; those loaded flowing are already in place. -->
 					<li
 						data-part="row"
 						class={{ enter: !landed && index < ENTERING }}
@@ -135,7 +128,7 @@
 		visibility: hidden;
 	}
 
-	/* Posto di larghezza fissa: i titoli restano allineati anche se i dorsi hanno spessori diversi. */
+	/* Fixed Width Place: The titles remain aligned even if the girdles have different thicknesses. */
 	.place {
 		display: grid;
 		flex: none;
@@ -149,7 +142,10 @@
 		border-radius: 1px;
 	}
 
-	/* A questa grandezza le scritte sarebbero illeggibili: resta il colore della tela, e il browser non le impagina. */
+	/*
+	 * To this magnitude the writings would be unreadable: the color of the canvas remains, and the browser does
+	 * not fit them.
+	 */
 	.place :global(.mini .label) {
 		display: none;
 	}

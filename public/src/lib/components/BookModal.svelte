@@ -1,7 +1,4 @@
-<!--
-  È un <dialog> nativo aperto con showModal(): focus intrappolato e resto della pagina inerte
-  li gestisce il browser. Esc e il clic fuori chiudono con l'animazione di ritorno.
--->
+<!-- It is an open native <dialog> with showModal(): trapped focus and rest of the inert page manages the browser. -->
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { asset } from '$app/paths';
@@ -16,23 +13,19 @@
 	import { feel } from '#lib/motion/feel.ts';
 	import type { Flight3D } from '#lib/shelf3d/held-book.ts';
 	import { report } from '#lib/report.ts';
-	import { getText, locale } from '#lib/text.ts';
+	import { localizedText } from '#lib/text.ts';
 	import Book from './Book.svelte';
 
-	let text = $derived.by(() => {
-		$locale;
-		return getText();
-	});
 	interface Props {
 		opened: OpenedBook;
-		/** Il libro lascia lo scaffale: da qui in poi lo disegna il volo. */
+		/** The book leaves the shelf: from here onwards he draws the flight. */
 		ontakeoff: () => void;
 		onclosed: () => void;
-		/** Il libro accanto, già in vista sullo scaffale; null se non c'è. */
+		/** The next book, already in sight on the shelf; null if there is no. */
 		neighbour: (by: 1 | -1) => Promise<OpenedBook | null>;
-		/** Il libro accanto prende il posto di questo. */
+		/** The next book takes the place of this. */
 		onpass: (next: OpenedBook) => void;
-		/** Il libro di prima è tornato tra gli altri. */
+		/** The first book came back among others. */
 		onreturned: (id: string, source: HTMLElement) => void;
 	}
 
@@ -49,23 +42,29 @@
 	let flyer: HTMLElement | undefined = $state();
 	let shadow: HTMLElement | undefined = $state();
 	let flightCanvas: HTMLCanvasElement | undefined = $state();
-	/** Il volo in 3D: c'è solo se anche lo scaffale è in 3D. */
+	/** The 3D flight: there is only if the shelf is also in 3D. */
 	let flight: Flight3D | null = $state(null);
-	/** Se il volo 3D non parte, vola il dorso HTML. */
+	/** If the 3D flight does not depart, the HTML back flies. */
 	let flight3dFailed = $state(false);
 
 	let closing = false;
-	/** Il passaggio al libro accanto, e i libri che stanno ancora tornando. */
+	/** The passage to the next book, and the books that are still coming back. */
 	let passing: Promise<void> | null = null;
 	const returning: Promise<void>[] = [];
 	let mountGeneration = 0;
 
-	/** Senza 3D si vede solo il dorso, sdraiato: riempie la larghezza, o mezza altezza se è molto spesso. */
+	/**
+	 * Without 3D you can only see the book spine, lying down: fill the width, or half height if it is very
+	 * often.
+	 */
 	const emSize = $derived(
 		Math.min(Math.max(1, contentWidth) / spine.height, ((innerHeight.current ?? 800) * 0.5) / spine.width)
 	);
 
-	/** In 3D il libro è in mano, di tre quarti: alto quanto si può, senza toccare i bordi comunque lo si giri. */
+	/**
+	 * In 3D the book is in hand, of three quarters: as high as you can, without touching the edges however you
+	 * turn it.
+	 */
 	const in3d = $derived(opened.shelf3d && !flight3dFailed);
 	const bookHeight = $derived(
 		Math.round(
@@ -81,12 +80,12 @@
 			: { width: Math.round(spine.height * emSize), height: Math.round(spine.width * emSize) }
 	);
 
-	/** Alto così quando è aperto (pose.ts): l'ombra gli sta sotto. */
+	/** So high when it is open (pose.ts): the shadow is below it. */
 	const openHeight = $derived(Math.min(bookHeight * 0.94, ((innerWidth.current ?? 1280) * 0.97) / 1.5));
 
-	/** Le pagine girate, se il libro è aperto. */
+	/** The pages turned, if the book is open. */
 	let page: number | null = $state(null);
-	/** Il volo è finito: il libro è in mano. */
+	/** The flight is over: the book is in hand. */
 	let inHand = $state(false);
 
 	const hand = new BookHand({
@@ -99,7 +98,7 @@
 		onneighbour: (by) => void pass(by)
 	});
 
-	/** Dopo la prima lettura non si ripete il suggerimento. */
+	/** After the first reading we do not repeat the suggestion. */
 	let readId = $state('');
 	let openedId = $state('');
 	function dismiss(): void {
@@ -134,7 +133,7 @@
 
 	const PASS_AFTER_MS = 180;
 
-	/** Verso il libro accanto, da tastiera. */
+	/** Towards the next book, by keyboard. */
 	const NEIGHBOURS: Record<string, 1 | -1> = { PageDown: 1, PageUp: -1 };
 
 	const ARROWS: Record<string, readonly [number, number]> = {
@@ -144,7 +143,7 @@
 		ArrowDown: [0, 24]
 	};
 
-	/** Le frecce girano il libro, o le pagine se è aperto. Home lo rimette di tre quarti, o lo chiude. */
+	/** The arrows turn the book, or the pages if it is open. Home puts it back three quarters, or closes it. */
 	function turnWithKeys(event: KeyboardEvent): void {
 		const beside = NEIGHBOURS[event.key];
 		if (beside && inHand) {
@@ -180,7 +179,7 @@
 		};
 	}
 
-	/** Il libro accanto esce mentre questo rientra: la scheda resta aperta. */
+	/** The next book comes out as it comes in: the tab remains open. */
 	function pass(by: 1 | -1): Promise<void> {
 		passing ??= passTo(by).finally(() => {
 			passing = null;
@@ -202,7 +201,7 @@
 			});
 			returning.push(back);
 			passShadow(shadow);
-			// Prima si vede lui allontanarsi, poi l'altro arrivare.
+			// First you see him getting away, then the other one coming.
 			await new Promise((done) => setTimeout(done, PASS_AFTER_MS));
 		} else onreturned(from.id, from.source);
 		page = null;
@@ -211,7 +210,7 @@
 		await takeOff();
 	}
 
-	/** Il libro lascia lo scaffale e arriva in mano. */
+	/** The book leaves the shelf and comes in hand. */
 	async function takeOff(): Promise<void> {
 		const generation = ++mountGeneration;
 		const prepared = await prepareFlight();
@@ -254,7 +253,7 @@
 				feel
 			);
 		} catch (error) {
-			report('volo 3D del libro, vola il dorso piatto', error);
+			report('3D book flight unavailable; using the flat spine', error);
 			flight3dFailed = true;
 			return null;
 		}
@@ -301,7 +300,7 @@
 	<div class="backdrop" bind:this={backdrop}></div>
 	<canvas class="flight" bind:this={flightCanvas} aria-hidden="true"></canvas>
 
-	<!-- Le frecce della scheda fanno lo stesso: il trascinamento non è l'unico modo. -->
+	<!-- Card arrows do the same: drag is not the only way. -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		class={['content', { 'three-d': in3d, over: hand.over, gripped: hand.gripped }]}
@@ -344,16 +343,24 @@
 	{#if in3d && flight}
 		<div class={['tools', { ready: inHand }]} inert={!inHand}>
 			{#if page !== null}
-				<button type="button" onclick={() => flight?.turnPage(-1)}>{text.book.before}</button>
+				<button type="button" onclick={() => flight?.turnPage(-1)}>{$localizedText.book.before}</button>
 			{/if}
-			<button type="button" onclick={toggle}>{page === null ? text.book.open : text.book.shut}</button>
+			<button type="button" onclick={toggle}>
+				{page === null ? $localizedText.book.open : $localizedText.book.shut}
+			</button>
 			{#if page !== null && page < PAGES}
-				<button type="button" onclick={() => flight?.turnPage(1)}>{text.book.after}</button>
+				<button type="button" onclick={() => flight?.turnPage(1)}>{$localizedText.book.after}</button>
 			{/if}
 		</div>
 	{/if}
 
-	<button type="button" class="close" onclick={close} aria-label={text.book.close} title={text.book.putBack}>
+	<button
+		type="button"
+		class="close"
+		onclick={close}
+		aria-label={$localizedText.book.close}
+		title={$localizedText.book.putBack}
+	>
 		<Close aria-hidden="true" />
 	</button>
 </dialog>
@@ -383,12 +390,12 @@
 		position: fixed;
 		inset: 0;
 
-		/* Come nel gestionale: lo scaffale dietro si intravede, così nessuno si chiede dove sia finito. */
+		/* As in the management: the shelf behind you can see, so no one wonders where it is finished. */
 		background: color-mix(in srgb, var(--md-surface) 70%, transparent);
 		backdrop-filter: blur(8px) saturate(0.8);
 	}
 
-	/* Il libro 3D vola su tutta la finestra; il resto della scheda gli sta sopra, trasparente ai clic. */
+	/* The 3D book flies across the window; the rest of the tab is on it, transparent to the clicks. */
 	.flight {
 		position: fixed;
 		inset: 0;
@@ -420,13 +427,13 @@
 		flex: none;
 	}
 
-	/* Quanto è larga la scheda, senza margini: su questo si misura il libro. */
+	/* How wide the board is, without margins: on this the book is measured. */
 	.measure {
 		width: 100%;
 		height: 0;
 	}
 
-	/* Un'ombra morbida sotto il libro, senza bordi: nasce quando si posa, mai prima a segnargli il posto. */
+	/* A soft shadow under the book, without edges: it was born when laying, never before to mark the place. */
 	.shadow {
 		position: absolute;
 		inset: 62% 3% -34%;
@@ -443,12 +450,12 @@
 		transform: rotate(90deg);
 	}
 
-	/* In mano: la mano aperta invita a prenderlo, chiusa lo tiene. Il dito gira il libro, non la pagina. */
+	/* The finger turns the book, not the page. */
 	.content.three-d {
 		touch-action: none;
 	}
 
-	/* La mano solo sopra il libro, dove c'è davvero qualcosa da prendere. */
+	/* The hand only above the book, where there is really something to take. */
 	.content.over {
 		cursor: var(--cursor-grab);
 	}
@@ -457,13 +464,13 @@
 		cursor: var(--cursor-grabbing);
 	}
 
-	/* L'ombra di un libro in piedi: larga e bassa, ai suoi piedi. */
+	/* The shadow of a book standing: wide and low, at its feet. */
 	.slot.three-d .shadow {
 		transition: inset 900ms var(--md-ease-effects);
 		inset: 94% 2% -8%;
 	}
 
-	/* Aperto, l'ombra si allarga e si abbassa con lui. */
+	/* Open, the shadow widens and lowers with him. */
 	.slot.three-d.open .shadow {
 		inset: calc(50% + var(--reading) * 0.49) calc(50% - var(--reading) * 0.66)
 			calc(50% - var(--reading) * 0.63);
@@ -504,12 +511,12 @@
 		background: var(--md-surface-container-high);
 	}
 
-	/* Con il volo in 3D il dorso HTML e la sua ombra piatta restano solo a tenere il posto. */
+	/* With the 3D flight the HTML back and its flat shadow remain only to hold the place. */
 	.slot.three-d :global(.flyer) {
 		visibility: hidden;
 	}
 
-	/* Sopra lo strato dei gesti: altrimenti il dito toccherebbe lui. */
+	/* Above the layer of gestures: otherwise the finger would touch him. */
 	.close {
 		position: fixed;
 		z-index: 3;

@@ -1,18 +1,18 @@
 /**
- * Scuotere il libro chiuso: conta quanto bruscamente la mano cambia velocità, non quanto va veloce. Girarlo piano non
- * smuove niente; a strattoni la copertina resta indietro e si solleva, e il libro segue la mano con il suo peso. Solo
- * conti, provati in shake.test.ts.
+ * Shake the book closed: counts how sharply the hand changes speed, not how fast it goes. Turn it slowly does
+ * not smuove anything; to draw the cover stays back and raises, and the book follows the hand with its weight.
+ * Only accounts, tried in shake.test.ts.
  */
 import type { Turn } from './spin.ts';
 
-/** Sotto questa accelerazione (rad/s²) la copertina non si accorge di niente; oltre, quanta ne prende. */
+/** Under this acceleration (rad/s2) the cover does not notice anything; beyond, how much it takes. */
 const CALM = 45;
 const TAKES = 0.21;
-/** Dall'altra parte lo strattone la ributta contro le pagine: ci batte. */
+/** On the other hand the stratton rebuttes it against the pages: it beats us. */
 const BACK = 0.8;
-/** La velocità della mano arriva a scatti: si guarda la sua media. */
+/** The speed of the hand comes to snaps: you look at its average. */
 const SMOOTHING = 45;
-/** Di quanto il libro si sposta e si inclina, per rad/s, e al massimo. */
+/** How much the book moves and tilts, for rad/s, and to the maximum. */
 const DRIFT_PX = 2.7;
 const MAX_DRIFT_PX = 62;
 const ROLL = 0.011;
@@ -22,7 +22,7 @@ const DAMPING = 0.4;
 
 const clamp = (n: number, limit: number): number => Math.min(limit, Math.max(-limit, n));
 
-/** Una molla che insegue la mano. */
+/** A spring chasing his hand. */
 class Follower {
 	at = 0;
 	private speed = 0;
@@ -49,7 +49,7 @@ export class Shake {
 	private last: Turn | null = null;
 	private rate: Turn = { yaw: 0, pitch: 0 };
 
-	/** Spostamento in pixel, e quanto si inclina. */
+	/** Moving in pixels, and how much you tilt. */
 	get x(): number {
 		return this.across.at;
 	}
@@ -62,7 +62,10 @@ export class Shake {
 		return this.tilt.at;
 	}
 
-	/** Un passo: `turn` è come la mano lo tiene adesso. Restituisce la spinta alla copertina, rad/s: positiva la apre, negativa la ributta. */
+	/**
+	 * One step: `turn` is how the hand holds it now. Returns the push to the cover, rad/s: positive opens it,
+	 * negative rebutta.
+	 */
 	step(turn: Turn, ms: number): number {
 		const dt = Math.min(0.05, ms / 1000);
 		const before = this.last ?? turn;
@@ -81,12 +84,12 @@ export class Shake {
 		return jerk >= 0 ? felt : -felt * BACK;
 	}
 
-	/** Vero se il libro si sta ancora muovendo con la mano. */
+	/** True if the book is still moving with the hand. */
 	get moving(): boolean {
 		return ![this.across.still(0.25), this.down.still(0.25), this.tilt.still(0.0008)].every(Boolean);
 	}
 
-	/** Ripreso da un'altra parte: il salto non è uno strattone. */
+	/** Repeated on the other side: the jump is not a stratton. */
 	forget(): void {
 		this.last = null;
 		this.rate = { yaw: 0, pitch: 0 };

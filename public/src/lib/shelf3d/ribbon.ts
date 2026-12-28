@@ -1,13 +1,13 @@
-/** Il nastro segnalibro: la catenella di strand.ts vestita di raso. */
+/** The bookmark tape: the chain of strand.ts dressed in satin. */
 import * as THREE from 'three';
 import { STRAND_POINTS, Strand } from './strand.ts';
 
-/** Da dove esce, nello spazio del modello: il piede del blocco delle pagine, verso il taglio. */
+/** From where it comes out, in the space of the model: the foot of the block of the pages, towards the cut. */
 const FOOT = new THREE.Vector3(-0.006, 0.02, -0.4);
-/** Lungo e largo quanto, in altezze di libro. */
+/** Long and wide as, in book heights. */
 const LENGTH = 0.2;
 const HALF_WIDTH = 0.0135;
-/** La punta è tagliata di sbieco. */
+/** The tip is cut off. */
 const CUT = 0.6;
 
 export class Ribbon {
@@ -28,7 +28,7 @@ export class Ribbon {
 		this.strand.reset();
 	}
 
-	/** `out`: quanto è uscito, da 0 (in mezzo agli altri libri) a 1 (in mano). Vero finché dondola. */
+	/** `out`: what came out, from 0 (in the middle of the other books) to 1 (in the hand). */
 	hang(root: THREE.Object3D, height: number, out: number, ms: number): boolean {
 		this.mesh.visible = out > 0.02;
 		if (!this.mesh.visible) {
@@ -37,7 +37,7 @@ export class Ribbon {
 		}
 		root.updateWorldMatrix(true, false);
 		root.localToWorld(this.anchor.copy(FOOT));
-		// Largo lungo la profondità del libro: gira con lui.
+		// Largo along the depth of the book: it turns with him.
 		this.along
 			.set(0, 0, 1)
 			.transformDirection(root.matrixWorld)

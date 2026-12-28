@@ -1,6 +1,6 @@
 <!--
-  Il dorso di un libro. Lo usano sia lo scaffale (come <button>) sia la modale (come <div> che vola e ruota).
-  Le misure sono in em: la grandezza la decide la font-size del contenitore.
+  the book spine of a book use both the shelf (such as <button>) and the modal (such as <div> that flies and
+  wheel). The measurements are in em: the size decides the font-size of the container.
 -->
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -76,7 +76,7 @@
 		cursor: var(--cursor-grab);
 	}
 
-	/* Il nastrino segnalibro: il libro è in prestito. */
+	/* The bookmark tape: the book is on loan. */
 	.ribbon {
 		position: absolute;
 		top: -1.5em;
@@ -88,7 +88,7 @@
 		clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
 	}
 
-	/* Il testo corre lungo il dorso: lo giriamo di -90°. */
+	/* The text runs along the book spine: we turn it of -90°. */
 	.label {
 		position: absolute;
 		left: 50%;

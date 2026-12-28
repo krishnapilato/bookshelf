@@ -1,6 +1,6 @@
 /**
- * Chi si muove quando i libri cambiano: confronta ciò che si vedeva con ciò che si deve vedere, e dà a ogni libro la sua
- * mossa (shuffle.ts). Una ricerca durante un'altra riprende ogni libro da dov'è, anche a mezz'aria.
+ * Those who move when the books change: compare what they saw with what they should see, and give each book his
+ * move (shuffle.ts). A research during another takes every book from where it is, even in half air.
  */
 import type { BookPose, Placement } from './engine.ts';
 import { drop, fall, glide, moved, rise, type Move } from './shuffle.ts';
@@ -11,11 +11,11 @@ interface Leaving {
 	pose: BookPose;
 }
 
-/** Quanto deve essere sollevato, in pixel, per dirlo a mezz'aria. */
+/** How much should be lifted in pixels to say it in half air. */
 const IN_AIR_PX = 60;
-/** Chi resta ma prima non si vedeva entra da oltre il bordo. */
+/** Those who remain but before you could not see enter from beyond the edge. */
 const BEYOND_PX = 120;
-/** Quanto ruota chi se ne va, di qua o di là. */
+/** Choose the rotation direction for departing books. */
 const SPIN = 0.13;
 
 const idOf = ({ item }: Placement): string => item.book.id;
@@ -23,15 +23,18 @@ const idOf = ({ item }: Placement): string => item.book.id;
 export class Rearranging {
 	private readonly moving = new Map<string, Move>();
 	private readonly going = new Map<string, Leaving>();
-	/** Com'era ogni libro nell'ultimo disegno. */
+	/** Like every book in the last drawing. */
 	private drawn = new Map<string, Placement>();
 	private ids: ReadonlySet<string> = new Set();
-	/** Quali libri c'erano prima del cambio che deve ancora cominciare. */
+	/** What books were there before the change that has yet to begin. */
 	private before: ReadonlySet<string> | null = null;
-	/** Chi ha toccato il ripiano in questo istante. */
+	/** Who touched the shelf right now. */
 	hits: { placement: Placement; hit: number }[] = [];
 
-	/** I libri cambiano: al prossimo passo, quando si sa dove stanno, partono. Senza `animated` ci sono e basta. */
+	/**
+	 * The books change: at the next step, when you know where they are, they leave. Without `animated` they are
+	 * just there.
+	 */
 	change(ids: ReadonlySet<string>, animated: boolean): void {
 		if (animated) this.before ??= this.ids;
 		this.ids = ids;
@@ -41,17 +44,17 @@ export class Rearranging {
 		return this.moving.has(id);
 	}
 
-	/** Quelli che se ne stanno andando, da disegnare insieme agli altri. */
+	/** Those who are leaving, to draw with others. */
 	get leaving(): Placement[] {
 		return [...this.going.values()].map(({ placement, pose }) => ({ ...placement, pose }));
 	}
 
-	/** La posa di adesso di un libro dello scaffale. */
+	/** The book's current pose on the shelf. */
 	pose(placement: Placement): BookPose {
 		return this.drawn.get(idOf(placement))?.pose ?? placement.pose;
 	}
 
-	/** `row`: i libri al loro posto di riposo, nell'ordine. Vero finché qualcuno si muove. */
+	/** `row`: books in their place of rest, in order. True until someone moves. */
 	step(now: number, row: readonly Placement[], width: number): boolean {
 		if (this.before) this.plan(now, row, width, this.before);
 		this.before = null;
@@ -96,7 +99,7 @@ export class Rearranging {
 		}
 	}
 
-	/** Chi non serve più se ne va; vero se c'era qualcuno. */
+	/** Who no longer needs leaves; true if there was anyone. */
 	private takeAway(now: number): boolean {
 		const gone = [...this.drawn].filter(([id]) => !this.ids.has(id));
 		for (const [index, [id, placement]] of gone.entries()) {

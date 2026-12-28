@@ -1,27 +1,28 @@
 /**
- * Il nome dell'autore sul dorso, sempre intero: prima si stringe un poco, poi va su due righe, poi si abbrevia come
- * fanno i tipografi (gli altri autori, le iniziali dei nomi). Mai con i puntini: un nome tagliato non si riconosce.
+ * The author's name on the book spine, always whole: first it tightens a little, then it goes on two lines, then
+ * it abbreviates as the typographers do (the other authors, the initials of the names). Never with the dots: a
+ * cut name is not recognized.
  */
 import { TEXT } from '#lib/text.ts';
 
 export interface SpineAuthor {
 	lines: string[];
-	/** In em dello scaffale. */
+	/** In em of the shelf. */
 	size: number;
 }
 
-/** Lo spazio riservato all'autore lungo il dorso, in em. */
+/** The space reserved to the author along the book spine, in em. */
 export const AUTHOR_SPACE = 12;
 const MAX_SIZE = 0.9;
-/** Sotto questa grandezza si preferisce abbreviare. */
+/** Under this magnitude you prefer to shorten. */
 const MIN_SIZE = 0.64;
-/** Una maiuscola con la sua spaziatura, in em del carattere: largo, così non sfora mai. */
+/** A capital with its spacing, in em of character: wide, so it never fades. */
 const CAPITAL_WIDTH = 0.72;
 const LINE_HEIGHT = 1.12;
 
 const round2 = (n: number) => Math.floor(n * 100) / 100;
 
-/** In due righe, nel punto tra le parole che le rende più simili. */
+/** In two lines, at the point between the words that makes them more similar. */
 function balanced(text: string): string[] {
 	const words = text.split(' ');
 	if (words.length < 2) return [text];
@@ -39,7 +40,7 @@ function sizeFor(lines: string[], width: number): number {
 	return round2(Math.min(MAX_SIZE, byLength, byWidth));
 }
 
-/** «Italo Calvino» → «I. Calvino». Le particelle (de, van, di…) restano con il cognome. */
+/** «Italo Calvino» → «I. Calvino». The particles (de, van, di...) remain with the surname. */
 function initials(name: string): string {
 	const words = name.split(' ');
 	const surname = words.findIndex((word, i) => i > 0 && (i === words.length - 1 || /^\p{Ll}/u.test(word)));

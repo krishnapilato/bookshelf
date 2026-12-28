@@ -1,8 +1,8 @@
-/** I suoni si calcolano qui, fuori dalla pagina: mentre lo fanno, niente rallenta. */
+/** The sounds are calculated here, outside the page: while they do it, nothing slows down. */
 import type { BookEvent } from '#lib/shelf3d/held-book.ts';
 import { room, rolling, synthesize } from './sound.ts';
 
-/** Cosa calcolare: un suono, la stanza o lo scorrimento, e con che nome restituirlo. */
+/** What to calculate: a sound, the room or the scroll, and with what name to return it. */
 export interface SoundOrder {
 	key: string;
 	what: BookEvent | 'room' | 'rolling';

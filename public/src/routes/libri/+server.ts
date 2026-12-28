@@ -4,7 +4,7 @@ import type { RequestHandler } from './$types';
 
 const headers = { 'cache-control': 'public, max-age=60' };
 
-/** Le pagine successive dei risultati, mentre si scorre lo scaffale. Sola lettura. */
+/** The next pages of the results, while scrolling the shelf. */
 export const GET: RequestHandler = async ({ url }) => {
 	const criteria = readCriteria(url.searchParams);
 	const offset = readOffset(url.searchParams);

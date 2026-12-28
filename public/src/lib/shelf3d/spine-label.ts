@@ -4,7 +4,7 @@ import type { Book } from '#lib/catalog/types.ts';
 import { LIBRARY } from '#lib/text.ts';
 import { age, seeded } from './wear.ts';
 
-/** Risoluzione della texture: pixel per em del design (un dorso è alto 30em). Sullo scaffale ne bastano meno. */
+/** Texture resolution: pixels per em of design (a back is 30em high). */
 const PX_PER_EM = 36;
 export const SHELF_PX_PER_EM = 30;
 const FONT = '"Roboto Flex Variable", system-ui, sans-serif';
@@ -12,8 +12,8 @@ const FONT = '"Roboto Flex Variable", system-ui, sans-serif';
 type Measure = (text: string) => number;
 
 /**
- * La stampa che si vede, o il suo rilievo: nel rosso quanto è alta la superficie, nel verde quanto è opaca, nel blu
- * quanto è metallo. Stessa impaginazione, quindi combaciano.
+ * The print you see, or its relief: in the red how high the surface is, in the green as it is opaque, in the
+ * blue as it is metal.
  */
 export type Look = 'print' | 'relief';
 
@@ -22,12 +22,12 @@ interface Inks {
 	accent: string | CanvasGradient;
 }
 
-/** La carta plastificata è appena irregolare; l'inchiostro ci affonda di un soffio, la lamina di più, e brilla. */
+/** The plasticized paper is just irregular; the ink sinks us with a breath, the foil more, and shines. */
 const PRESSED = 'rgb(100 142 0)';
 const PRESSED_FOIL = 'rgb(84 82 150)';
 const isGold = (accent: string): boolean => accent === 'var(--spine-gold)';
 
-/** Un riquadro di grana da ripetere, e qualche alone largo dove le mani hanno lucidato la carta. */
+/** A pane of grain to be repeated, and some wide halo where the hands polished the paper. */
 function drawRelief(ctx: CanvasRenderingContext2D, across: number, along: number, seed: string): void {
 	const random = seeded(`${seed}-grana`);
 	const tile = document.createElement('canvas');
@@ -54,7 +54,7 @@ function drawRelief(ctx: CanvasRenderingContext2D, across: number, along: number
 	}
 }
 
-/** Tronca con "…" finché il testo non sta in `maxWidth`. */
+/** It truncates with "..." until the text is in `maxWidth`. */
 export function fitText(text: string, maxWidth: number, measure: Measure): string {
 	if (measure(text) <= maxWidth) return text;
 	let cut = text;
@@ -62,7 +62,7 @@ export function fitText(text: string, maxWidth: number, measure: Measure): strin
 	return `${cut}…`;
 }
 
-/** Va a capo tra le parole; ciò che non sta nelle righe disponibili finisce nei puntini dell'ultima. */
+/** Goes to the end of the words; what is not in the available lines ends in the dots of the last. */
 export function wrapText(text: string, maxWidth: number, maxLines: number, measure: Measure): string[] {
 	const lines: string[] = [];
 	for (const word of text.split(/\s+/).filter(Boolean)) {
@@ -77,15 +77,15 @@ export function wrapText(text: string, maxWidth: number, maxLines: number, measu
 	return visible.map((line) => fitText(line, maxWidth, measure));
 }
 
-/** Risolve `var(--colore)` nel valore reale definito dal design system. */
+/** Read the resolved value of a design system color token. */
 export function cssColor(value: string): string {
 	const name = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
 	return name ? getComputedStyle(document.documentElement).getPropertyValue(name).trim() : value;
 }
 
 /**
- * Disegna la faccia del dorso con la stessa impaginazione di Book.svelte:
- * fascia, titolo (1–2 righe), autore in maiuscolo e filetto, tutto ruotato lungo il dorso.
+ * Draw the book spine face with the same layout as Book.svelte: band, title (1–2 lines), capital author and
+ * thread, all rotated along the book spine.
  */
 export function drawSpineLabel(
 	book: Book,
@@ -104,7 +104,7 @@ export function drawSpineLabel(
 	if (look === 'relief') drawRelief(ctx, across, along, book.id);
 	else drawCloth(ctx, across, along, spine, book.id);
 
-	// Da qui l'asse x corre lungo il dorso dal basso verso l'alto, l'asse y lo attraversa.
+	// From here the x axis runs along the book spine from below up, the y axis crosses it.
 	ctx.translate(0, along);
 	ctx.rotate(-Math.PI / 2);
 	const middle = across / 2;
@@ -130,7 +130,7 @@ export function drawSpineLabel(
 		ctx.letterSpacing = `${String(spacing * size)}px`;
 	};
 
-	// L'autore sta sempre intero: se il carattere vero è più largo del previsto, si stringe ancora.
+	// The author is always full: if the true character is wider than expected, it tightens again.
 	const { lines: authorLines } = spine.author;
 	let authorSize = spine.author.size * em;
 	setFont(500, authorSize, 0.07);
@@ -179,7 +179,7 @@ function inksFor(spine: Spine, look: Look, foil: () => CanvasGradient): Inks {
 	};
 }
 
-/** Righe di testo centrate tra loro attraverso il dorso. */
+/** Text rows centered between them through the book spine. */
 function drawLines(
 	ctx: CanvasRenderingContext2D,
 	lines: string[],
@@ -192,10 +192,10 @@ function drawLines(
 	}
 }
 
-/** Sotto questa grandezza (in em) un titolo non si legge più: solo allora si accettano i puntini. */
+/** Under this magnitude (in em) a title is no longer read: only then dots are accepted. */
 const MIN_TITLE = 0.6;
 
-/** Il titolo intero, se c'è modo: più piccolo lascia posto a una riga in più, finché ci sta tutto. */
+/** The whole title, if there is a way: the smaller leaves place to an extra line, as long as there is everything. */
 function fitTitle(
 	text: string,
 	spine: Spine,
@@ -214,7 +214,7 @@ function fitTitle(
 	return { lines, size };
 }
 
-/** Le fibre del cartoncino: macchie larghe e tenui, che si vedono solo da vicino. */
+/** The fibers of the cardboard: wide and soft spots, which can only be seen closely. */
 function drawFibres(ctx: CanvasRenderingContext2D, across: number, along: number, seed: string): void {
 	const random = seeded(seed);
 	for (let i = 0; i < 260; i++) {
@@ -224,7 +224,7 @@ function drawFibres(ctx: CanvasRenderingContext2D, across: number, along: number
 	}
 }
 
-/** L'uso: le cuffie e gli spigoli schiariti, qualche graffio lungo, di più sui libri vecchi. */
+/** Age the spine with worn endcaps, scuffed edges and scratches. */
 function drawWear(ctx: CanvasRenderingContext2D, across: number, along: number, { id, year }: Book): void {
 	const random = seeded(`${id}-usura`);
 	const amount = 0.15 + 0.85 * age(year);
@@ -241,7 +241,7 @@ function drawWear(ctx: CanvasRenderingContext2D, across: number, along: number, 
 	const scratches = Math.round(14 * amount * random());
 	ctx.lineCap = 'round';
 	for (let i = 0; i < scratches; i++) {
-		// Solo vicino agli spigoli: in mezzo disturberebbero il titolo.
+		// Only near the edges: in the middle they would disturb the title.
 		const edge = random() < 0.5 ? random() * 0.12 : 1 - random() * 0.12;
 		const y = random() * along;
 		ctx.strokeStyle = `rgb(255 250 240 / ${String(5 + 13 * random() * amount)}%)`;
@@ -253,7 +253,7 @@ function drawWear(ctx: CanvasRenderingContext2D, across: number, along: number, 
 	}
 }
 
-/** La lamina d'oro di fascia e filetto: un gradiente che la luce fa sembrare metallo. */
+/** Gold striped and threaded foil: a gradient that light makes look metal. */
 function goldFoil(ctx: CanvasRenderingContext2D, across: number): CanvasGradient {
 	const foil = ctx.createLinearGradient(0, 0, 0, across);
 	foil.addColorStop(0, '#a88443');
@@ -263,7 +263,7 @@ function goldFoil(ctx: CanvasRenderingContext2D, across: number): CanvasGradient
 	return foil;
 }
 
-/** Il taglio delle pagine: ogni foglio la sua riga, i fascicoli un'ombra appena più scura. */
+/** The cut of the pages: each sheet its line, the files a shadow just darker. */
 export function drawPageEdges(): HTMLCanvasElement {
 	const canvas = document.createElement('canvas');
 	canvas.width = 1024;
@@ -278,7 +278,7 @@ export function drawPageEdges(): HTMLCanvasElement {
 		const shade = 96 - gap - seam - random() * 8;
 		ctx.fillStyle = `oklch(${String(shade)}% 0.028 84deg)`;
 		ctx.fillRect(x, 0, 1, canvas.height);
-		// Un foglio non è mai una riga perfetta: qualche tratto più chiaro o più scuro lungo il taglio.
+		// A sheet is never a perfect line: some lighter or darker stretches along the cut.
 		for (let i = 0; i < 2; i++) {
 			ctx.fillStyle = random() < 0.5 ? 'rgb(255 255 255 / 10%)' : 'rgb(70 55 30 / 7%)';
 			ctx.fillRect(x, random() * 64, 1, 4 + random() * 22);
@@ -301,7 +301,7 @@ function drawBoard(
 	ctx.fillStyle = cssColor(spine.background);
 	ctx.fillRect(0, 0, width, height);
 	drawFibres(ctx, width, height, seed);
-	// Trama e ordito sotto la stampa.
+	// Blade and warp under the press.
 	for (let i = 0; i < width; i += 3) {
 		ctx.fillStyle = 'rgb(255 240 204 / 5%)';
 		ctx.fillRect(i, 0, 1, height);
@@ -310,7 +310,7 @@ function drawBoard(
 	}
 }
 
-/** Angoli e spigoli schiariti dall'uso, come sul dorso. */
+/** Angles and sharp edges from use, as on the book spine. */
 function drawWornCorners(ctx: CanvasRenderingContext2D, year: number | null): void {
 	const worn = 0.1 + 0.6 * age(year);
 	for (const [x, y] of [
@@ -329,7 +329,7 @@ function drawWornCorners(ctx: CanvasRenderingContext2D, year: number | null): vo
 	}
 }
 
-/** Due piatti in un atlas: il retro a sinistra, la copertina a destra (con il dorso alla sua sinistra, come si legge). */
+/** Two plates in an atlas: the back on the left, the cover on the right (with the back on its left, as you read). */
 export function drawCoverPrint(book: Book, spine: Spine, scale = 4, look: Look = 'print'): HTMLCanvasElement {
 	const canvas = document.createElement('canvas');
 	canvas.width = 512 * scale;
@@ -337,7 +337,7 @@ export function drawCoverPrint(book: Book, spine: Spine, scale = 4, look: Look =
 	const ctx = canvas.getContext('2d');
 	if (!ctx) return canvas;
 	drawBoard(ctx, canvas, spine, look, book.id);
-	// Si disegna a un quarto della misura e si ingrandisce: i caratteri restano nitidi anche da vicino.
+	// It draws to a quarter of the size and enlarges: the characters remain sharp even close.
 	ctx.scale(scale, scale);
 	const { ink, accent } = inksFor(spine, look, () => goldFoil(ctx, 256));
 	for (const offset of [0, 256]) {
@@ -368,7 +368,7 @@ export function drawCoverPrint(book: Book, spine: Spine, scale = 4, look: Look =
 	ctx.restore();
 	ctx.font = `500 10px ${FONT}`;
 	if (book.genres[0]) ctx.fillText(book.genres[0].toUpperCase(), 384, 329);
-	// Il retro resta sobrio: nessuna sinossi o casa editrice inventata.
+	// The back remains sober: no synopses or invented publishing house.
 	ctx.font = `500 13px ${FONT}`;
 	ctx.fillStyle = ink;
 	const library = wrapText(LIBRARY.toUpperCase(), 150, 2, measure);
@@ -380,7 +380,7 @@ export function drawCoverPrint(book: Book, spine: Spine, scale = 4, look: Look =
 	return canvas;
 }
 
-/** La grana del cartoncino rivestito, condivisa da tutte le copertine: fine e irregolare, senza trama. */
+/** Coated cardboard grain, shared by all covers: fine and irregular, without texture. */
 export function drawBoardGrain(): HTMLCanvasElement {
 	const canvas = document.createElement('canvas');
 	canvas.width = canvas.height = 256;

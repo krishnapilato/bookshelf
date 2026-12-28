@@ -10,7 +10,7 @@ const tokens = readFileSync(new URL('../styles/material.css', import.meta.url), 
 function resolveColor(cssValue: string): string {
 	const name = /^var\((--[\w-]+)\)$/.exec(cssValue)?.[1];
 	const hex = name ? new RegExp(`${name}:\\s*(#[0-9a-f]{6})`, 'i').exec(tokens)?.[1] : undefined;
-	if (!hex) throw new Error(`Colore non risolto: ${cssValue}`);
+	if (!hex) throw new Error(`Could not resolve color: ${cssValue}`);
 	return hex;
 }
 

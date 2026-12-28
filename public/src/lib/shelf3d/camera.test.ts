@@ -22,7 +22,7 @@ test.each([
 			box.top + ((1 - point.y) * box.height) / 2
 		);
 	};
-	// Dorso curvo, piatti, pagine: controllare solo z=0 non rileverebbe il salto finale.
+	// Curved back, plates, pages: check only z=0 would not detect the final jump.
 	for (const x of [40, view.width / 2, view.width - 40]) {
 		for (const y of [view.shelfTop + 100, view.shelfTop + view.shelfHeight]) {
 			for (const z of [-210, 0, 5]) {

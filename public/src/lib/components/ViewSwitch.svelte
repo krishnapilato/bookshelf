@@ -1,6 +1,6 @@
 <!--
-  Un'icona sola, dentro la barra di ricerca accanto ai filtri: porta all'altra vista e si trasforma nella
-  prossima. È un link, perché la vista sta nell'URL come ricerca e filtri.
+  A single icon, inside the search bar next to the filters: it leads to the other view and turns into the next
+  one. It is a link, because the view lies in the URL as a search and filters.
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
@@ -8,22 +8,18 @@
 	import ShelfIcon from '~icons/material-symbols/shelves-rounded';
 	import { writeCriteria, type Criteria } from '#lib/catalog/criteria.ts';
 
-	import { getText, locale } from '#lib/text.ts';
+	import { localizedText } from '#lib/text.ts';
 
-	let text = $derived.by(() => {
-		$locale;
-		return getText();
-	});
 	interface Props {
 		criteria: Criteria;
-		/** Il clic semplice passa di qui, per animare il cambio; con Ctrl o da tasto centrale resta un link. */
+		/** The simple click passes here, to animate the change; with Ctrl or from central key remains a link. */
 		onswitch: () => void;
 	}
 
 	let { criteria, onswitch }: Props = $props();
 
 	const list = $derived(criteria.view === 'list');
-	const label = $derived(list ? text.showShelf : text.showList);
+	const label = $derived(list ? $localizedText.showShelf : $localizedText.showList);
 	const href = $derived.by(() => {
 		const params = writeCriteria({ ...criteria, view: list ? 'shelf' : 'list' }).toString();
 		return params ? resolve(`/?${params}`) : resolve('/');
@@ -43,7 +39,7 @@
 >
 	<span class="to-list"><ListIcon aria-hidden="true" /></span>
 	<span class="to-shelf"><ShelfIcon aria-hidden="true" /></span>
-	<span class="view-label">{list ? text.shelf : text.list}</span>
+	<span class="view-label">{list ? $localizedText.shelf : $localizedText.list}</span>
 </a>
 
 <style>

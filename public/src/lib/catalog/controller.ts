@@ -3,7 +3,7 @@ import type { Book, SearchPage } from './types.ts';
 
 type ReadPage = (criteria: Criteria, offset: number) => Promise<SearchPage>;
 
-/** Una sessione per ricerca. L'offset conta le righe lette, anche se il link ha anticipato un libro. */
+/** The offset counts the lines read, although the link anticipated a book. */
 export class CatalogController {
 	private pending = false;
 	private offset: number;

@@ -1,4 +1,4 @@
-/** Al posto di src/lib/catalog/next-page.ts: qui non c'è un server, risponde il browser. */
+/** Instead of src/lib/catalog/next-page.ts: there is no server here, the browser responds. */
 import type { Criteria } from '#lib/catalog/criteria.ts';
 import { searchIn } from '#lib/catalog/search.ts';
 import type { SearchPage } from '#lib/catalog/types.ts';

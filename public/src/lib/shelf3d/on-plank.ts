@@ -1,16 +1,16 @@
 /**
- * I libri stanno sulla tavola e non la superano mai: chi scorre oltre il bordo si assottiglia fino a sparire, sempre
- * intero, e chi è vicino al bordo non si piega fuori. Solo conti, provati in on-plank.test.ts.
+ * The books are on the table and never exceeds it: who flows beyond the edge gets thinned to disappear, always
+ * whole, and who is near the edge does not bend out. Only accounts, tried in on-plank.test.ts.
  */
 import type { BookPose } from './engine.ts';
 import { plankSide } from './measures.ts';
 
-/** Sotto questa parte di libro rimasta sulla tavola, non c'è più. */
+/** Under this part of the book left on the table, there is no more. */
 const GONE = 0.3;
-/** Quanto spazio di lato serve perché un libro si pieghi quasi del tutto, in pixel. */
+/** How much space on the side is needed because a book bends almost entirely, in pixels. */
 const ROOM = 240;
 
-/** Il libro che ci sta, più sottile se sta uscendo; `null` se è uscito. */
+/** The book that is there, subtler if it's coming out; `null` if it's out. */
 export function onPlank(pose: BookPose, view: number): BookPose | null {
 	const side = plankSide(view);
 	const [left, right] = [pose.x - pose.thickness / 2, pose.x + pose.thickness / 2];
@@ -19,11 +19,11 @@ export function onPlank(pose: BookPose, view: number): BookPose | null {
 	const part = (shown / pose.thickness - GONE) / (1 - GONE);
 	if (part <= 0.03) return null;
 	const thickness = pose.thickness * part;
-	// Resta accostato al vicino, dalla parte che sta sulla tavola.
+	// Stay close to the neighbor, on the side that stands on the table.
 	return { ...pose, thickness, x: left < side ? right - thickness / 2 : left + thickness / 2 };
 }
 
-/** L'angolo che un libro si può permettere: vicino al bordo verso cui pende, sempre meno. */
+/** The corner a book can be allowed: near the edge to which it hangs, less and less. */
 export function leanWithin({ x, thickness }: BookPose, view: number, angle: number): number {
 	const side = plankSide(view);
 	const room = Math.max(0, angle > 0 ? x - thickness / 2 - side : view - side - x - thickness / 2);

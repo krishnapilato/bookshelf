@@ -1,12 +1,12 @@
-/** Le righe dell'elenco che si aprono e si chiudono dietro al loro dorso (WAAPI: si fermano da sole). */
+/** The rows of the list that open and close behind their back (WAAPI: they stop by themselves). */
 const REVEAL_EASE = 'cubic-bezier(.2,.7,.1,1)';
-/** La riga chiusa: resta scoperto solo il posto del dorso. */
+/** The closed line: only the seat of the book spine is discovered. */
 const CLOSED = 'inset(8px calc(100% - 48px) 8px 8px round 16px)';
 const OPEN = 'inset(0 0 0 0 round 16px)';
-/** Ciò che entra in scena una cosa dopo l'altra. */
+/** What comes into the scene one thing after the other. */
 const TEXTS = '.title, .author, .year';
 
-/** La riga nasce da dietro il dorso: prima la sua carta, poi titolo, autore e anno, uno dopo l'altro. */
+/** The line comes from behind the back: first his card, then title, author and year, one after the other. */
 export function openRow(row: HTMLElement): void {
 	row.style.visibility = 'visible';
 	row.animate(
@@ -27,7 +27,7 @@ export function openRow(row: HTMLElement): void {
 	}
 }
 
-/** E si richiude dove era nata. */
+/** And she closes where she was born. */
 export function closeRow(row: HTMLElement, delay: number): void {
 	const timing = { delay, fill: 'both', easing: 'cubic-bezier(.4,0,.6,1)' } as const;
 	for (const text of row.querySelectorAll(TEXTS)) {

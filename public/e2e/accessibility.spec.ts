@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { bookDialog, findBook, settled } from './helpers.ts';
 
-// Il sito è di un ente pubblico: le linee guida AgID chiedono WCAG 2.1 livello AA.
+// The site is of a public body: the AgID guidelines ask WCAG 2.1 AA level.
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 async function violations(page: Page) {
@@ -30,7 +30,7 @@ test('the catalog as a list meets WCAG 2.1 AA', async ({ page }) => {
 });
 
 test('the book flies in 3D even when the system asks for reduced motion', async ({ page }) => {
-	// Conta i fotogrammi disegnati sul canvas del volo: un libro fermo ne disegna uno, un volo decine.
+	// It counts the frames drawn on the canvas of the flight: a still book draws one, a tens flight.
 	await page.addInitScript(() => {
 		const counter = { frames: 0 };
 		Object.assign(window, { flight: counter });
@@ -61,6 +61,7 @@ test('the book flies in 3D even when the system asks for reduced motion', async 
 	await expect(bookDialog(page).locator('.slot.three-d')).toBeAttached();
 	const frames = () =>
 		page.evaluate(() => (window as unknown as { flight: { frames: number } }).flight.frames);
-	// Un libro fermo non ne disegna altri, per quanto si aspetti: il tempo serve solo a chi non ha la scheda grafica.
+	// A still book does not draw others, as you expect: time only serves those who do not have the graphics
+	// card.
 	await expect.poll(frames, { timeout: 60_000 }).toBeGreaterThan(5);
 });

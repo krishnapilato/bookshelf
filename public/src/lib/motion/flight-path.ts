@@ -1,4 +1,7 @@
-/** La strada di un libro tra due posti: solo conti, niente pagina né Three.js. Le prove sono in flight-path.test.ts. */
+/**
+ * The path of a book between two places: only counts, no page nor Three.js. The evidence is in
+ * flight-path.test.ts.
+ */
 import type { Motion } from '#lib/shelf3d/motion.ts';
 import type { BookPose } from '#lib/shelf3d/engine.ts';
 
@@ -13,14 +16,14 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
 export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 export const easeInOut = (t: number): number => -(Math.cos(Math.PI * clamp(t, 0, 1)) - 1) / 2;
 
-/** Sul ripiano sincronizziamo il contatto, lasciando a ogni libro il suo rimbalzo. */
+/** On the shelf we synchronize the contact, leaving to each book its rebound. */
 const SHELF_CONTACT_MS = 1120;
 const LIST_CONTACT_MS = 780;
 export const PULL_MS = 300;
 const STEP_MS = 95;
 const MAX_SPREAD_MS = 860;
 
-/** I libri oltre il bordo accompagnano il primo o l'ultimo visibile senza allungare la sequenza. */
+/** The books beyond the edge accompany the first or last visible without extending the sequence. */
 export function shelfDelays(centres: number[], width: number): number[] {
 	const first = centres.findIndex((x) => x >= 0);
 	const last = centres.findLastIndex((x) => x <= width);
@@ -30,7 +33,7 @@ export function shelfDelays(centres: number[], width: number): number[] {
 	return centres.map((_, i) => clamp(i - first, 0, gaps) * step);
 }
 
-/** Le righe visibili scandiscono il ritmo. Gli altri dorsi si ritirano in una breve coda. */
+/** The visible rows mark the rhythm. The other rounds retreat into a short tail. */
 export function listDelays(visible: boolean[]): number[] {
 	const first = visible.indexOf(true);
 	const last = visible.lastIndexOf(true);
@@ -53,7 +56,10 @@ function pulled(from: BookPose, ms: number): BookPose {
 	return { ...from, y: from.y - from.height * 0.08 * t, z: from.z + 56 * t, tilt: 0.46 * t };
 }
 
-/** La posa dopo `ms` millisecondi, con `scale` pixel per metro: la strada è un arco, le misure cambiano in proporzione, il peso fa il resto. */
+/**
+ * The pose after `ms` milliseconds, with `scale` pixels per meter: the road is an arc, the measurements change
+ * in proportion, the weight does the rest.
+ */
 export function poseAt(path: Path, ms: number, scale: number): BookPose {
 	const { to, motion } = path;
 	const elapsed = ms - pullTime(path);

@@ -6,21 +6,21 @@ export interface ShelfItem {
 	spine: Spine;
 }
 
-/** L'etichetta sopra il libro indicato. */
+/** The label above the book. */
 export interface CaptionOf {
 	x: number;
 	book: Book;
 	visible: boolean;
 }
 
-/** Il libro scelto sullo scaffale, con quello che serve alla modale per farlo volare. */
+/** The book chosen on the shelf, with what it serves fashionable to make it fly. */
 export interface OpenedBook {
 	book: Book;
 	spine: Spine;
 	source: HTMLElement;
 	shelfFontSize: number;
-	/** Lo scaffale è in 3D: il volo parte e rientra con il libro piegato verso chi guarda. */
+	/** The shelf is in 3D: the flight departs and falls back with the folded book to those who look. */
 	shelf3d: boolean;
-	/** Al clic il libro era già piegato (hover o focus). */
+	/** At the click the book was already bent (hover or focus). */
 	tilted: boolean;
 }

@@ -1,7 +1,7 @@
 /**
- * Il motore 3D, uno solo per tutta la visita: un contesto WebGL che disegna fuori schermo e copia l'immagine su più
- * superfici (lo scaffale, il palcoscenico del volo, il libro in mano). Modelli, programmi e dorsi stampati si
- * condividono: passare da una superficie all'altra non ricrea nulla, quindi non fa aspettare.
+ * A shared WebGL context renders offscreen and copies the resulting frame to
+ * multiple surfaces (the shelf, the stage of the flight, the book in hand). Models, programs and printed doses
+ * share: moving from one surface to another does not recreate anything, so it does not wait.
  */
 import * as THREE from 'three';
 import type { ShelfItem } from '#lib/catalog/shelf.ts';
@@ -19,7 +19,10 @@ import { loadWood, Plank, type Wood } from './plank.ts';
 import { CAPACITY, ShelfBooks } from './shelf-books.ts';
 import { drawPageEdges } from './spine-label.ts';
 
-/** Dove e come sta un libro: centro in pixel della superficie, `tilt` verso chi guarda (0–1), angoli in radianti. */
+/**
+ * Where and how a book stands: center in pixels of the surface, `tilt` towards who looks (0–1), angles in
+ * radians.
+ */
 export interface BookPose {
 	x: number;
 	y: number;
@@ -36,16 +39,16 @@ export interface Placement {
 	pose: BookPose;
 }
 
-/** Il ripiano: a che altezza della superficie, e quanto le sue ombre si vedono (0–1). */
+/** The shelf: at what height of the surface, and how much its shadows can be seen (0–1). */
 export interface Stage {
 	floor: number;
 	ground: number;
-	/** Anche la tavola, quanto si vede (0–1): altrimenti la disegna la pagina. */
+	/** Even the table, how much you see (0–1): otherwise it draws the page. */
 	plank?: number;
 	eyeHeight?: number;
 }
 
-/** Una scena e da dove la si guarda. */
+/** A scene and where you look at it. */
 export interface Shot {
 	scene: THREE.Scene;
 	camera: THREE.PerspectiveCamera;
@@ -53,11 +56,14 @@ export interface Shot {
 
 export interface Engine {
 	renderer: THREE.WebGLRenderer;
-	/** Disegna i libri nelle loro pose e copia l'immagine sulla superficie. Vero se qualche dorso è ancora da stampare. */
+	/**
+	 * Draw the books in their poses and copy the image on the surface. True if some backs are still to be
+	 * printed.
+	 */
 	drawBooks: (surface: HTMLCanvasElement, placements: readonly Placement[], stage: Stage) => boolean;
-	/** Disegna più scene una sull'altra (i libri in mano) e copia l'immagine sulla superficie. */
+	/** Draw more scenes on the other (books in hand) and copy the image on the surface. */
 	drawScenes: (surface: HTMLCanvasElement, scenes: readonly Shot[]) => void;
-	/** Stampa i dorsi prima che servano, un poco per fotogramma. */
+	/** Print the book spines before they serve, a little by frame. */
 	warm: (items: readonly ShelfItem[]) => Promise<void>;
 }
 
@@ -81,7 +87,7 @@ class SharedEngine implements Engine {
 		this.renderer = createRenderer(this.source);
 		this.renderer.setScissorTest(true);
 		this.renderer.autoClear = false;
-		// Chiedere alla scheda grafica se un programma ha errori la fa aspettare: si chiede solo in sviluppo.
+		// Ask the graphics card if a program has errors makes it wait: you ask only in development.
 		this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
 		this.lights = addLights(this.scene);
 		this.shadows = createShadowRoom(this.scene);
@@ -101,7 +107,10 @@ class SharedEngine implements Engine {
 		await this.compiled;
 	}
 
-	/** Il disegno cresce fin dove serve e non si restringe mai: riallocarlo a ogni cambio di superficie costerebbe. */
+	/**
+	 * The design grows as far as it serves and never shrinks: re-allocating it to every surface change would
+	 * cost.
+	 */
 	private fit(width: number, height: number): void {
 		if (width > this.buffer.width || height > this.buffer.height) {
 			this.buffer = {
@@ -120,7 +129,7 @@ class SharedEngine implements Engine {
 		if (!ctx || width === 0 || height === 0) return;
 		this.fit(width, height);
 		this.renderer.clear();
-		// Ogni scena davanti alle precedenti: tra l'una e l'altra si azzera solo la profondità.
+		// Every scene in front of the preceding scenes: between one and the other only the depth is cleared.
 		for (const { scene, camera } of scenes) {
 			this.renderer.clearDepth();
 			this.renderer.render(scene, camera);
@@ -152,7 +161,7 @@ class SharedEngine implements Engine {
 
 let engine: Promise<Engine> | null = null;
 
-/** Il motore: si accende alla prima richiesta e resta acceso. Se non si accende, la richiesta dopo riprova. */
+/** The engine: turns on at the first request and remains on. If you do not turn on, the request after retry. */
 export function getEngine(modelUrl: string): Promise<Engine> {
 	engine ??= Promise.all([loadBookModel(modelUrl), loadWood(8)]).then(
 		([model, wood]) => new SharedEngine(model, wood)
@@ -163,7 +172,7 @@ export function getEngine(modelUrl: string): Promise<Engine> {
 	return engine;
 }
 
-/** Un momento libero: Safari non ha requestIdleCallback, gli basta un attimo di attesa. */
+/** A free moment: Safari does not have requestIdleCallback, it takes a moment to wait. */
 export const idle = (): Promise<void> =>
 	new Promise((done) => {
 		if ('requestIdleCallback' in window) {
@@ -176,7 +185,10 @@ export const idle = (): Promise<void> =>
 		} else setTimeout(done, 60);
 	});
 
-/** Prepara i libri nei momenti liberi. Chi parte prima che sia finito prepara da sé quelli che mancano. */
+/**
+ * He prepares the books in free times, who leaves before it is finished prepares for himself those who are
+ * missing.
+ */
 export function warmWhenIdle(modelUrl: string, items: readonly ShelfItem[]): () => void {
 	const work = { stopped: false };
 	void (async () => {

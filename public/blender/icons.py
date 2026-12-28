@@ -1,9 +1,10 @@
-"""Le due icone del passaggio tra scaffale ed elenco, modellate e fotografate: piccoli oggetti veri, senza sfondo.
+"""Render transparent images of the shelf and list icons.
 
-Uso:  npm run model
-oppure: blender -b --factory-startup -P blender/icons.py -- src/lib/components/icons/list.webp src/lib/components/icons/shelf.webp
+Run npm run model, or pass the two output paths directly:
+blender -b --factory-startup -P blender/icons.py -- src/lib/components/icons/list.webp src/lib/components/icons/shelf.webp
 
-Le tele sono quelle dei dorsi (src/lib/styles/material.css), un poco più vive: a trenta pixel i colori si spengono.
+The cloth colors come from the shelf palette, with a little more saturation
+so the icons remain distinct at small sizes.
 """
 
 import math
@@ -41,7 +42,7 @@ def box(size, at, mat, bevel=0.06, roll=0.0):
 
 
 def book(width, height, depth, at, rgb, roll=0.0):
-    """Un libro in piedi: tela attorno, e sopra si vedono le pagine."""
+    """An upright book with cloth covers and exposed page edges at the top."""
     x, y, z = at
     pivot = (x, y, z)
     cloth = material("Tela", rgb)
@@ -98,11 +99,11 @@ def shoot(build, output):
     data = bpy.data.cameras.new("Vista")
     data.type, data.ortho_scale = "ORTHO", 3.55
     camera = bpy.data.objects.new("Vista", data)
-    # Di tre quarti dall'alto: si vedono il davanti, il sopra e un fianco.
+    # Three-quarters from the top: you can see the front, the top and a side.
     camera.location = (3.4, -8, 4.6)
     camera.rotation_euler = (math.radians(62), 0, math.radians(23))
     scene.collection.objects.link(camera)
-    # La camera guarda il centro degli oggetti.
+    # Aim the camera at the center of the objects.
     target = bpy.data.objects.new("Mira", None)
     target.location = (0, 0, -0.12)
     scene.collection.objects.link(target)
@@ -120,7 +121,7 @@ def shoot(build, output):
     scene.render.image_settings.quality = 90
     scene.render.filepath = os.path.abspath(output)
     bpy.ops.render.render(write_still=True)
-    print(f"Icona esportata in {output}")
+    print(f"Exported icon to {output}")
 
 
 if __name__ == "__main__":

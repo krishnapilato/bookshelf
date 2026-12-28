@@ -8,37 +8,36 @@
 	import { WheelGlide } from '#lib/motion/wheel-glide.ts';
 	import { dropIn, nearestBook, places, rearrange } from '#lib/motion/shelf-moves.ts';
 	import { NEARBY_PX } from '#lib/shelf3d/measures.ts';
-	import { getText, locale } from '#lib/text.ts';
+	import { localizedText } from '#lib/text.ts';
 	import Footer from './Footer.svelte';
 	import Book from './Book.svelte';
 	import Caption from './Caption.svelte';
 	import Plank3D from './Plank3D.svelte';
 	import Shelf3D from './Shelf3D.svelte';
 
-	let text = $derived.by(() => {
-		$locale;
-		return getText();
-	});
 	interface Props {
 		items: ShelfItem[];
-		/** I libri stanno arrivando in volo: lo scaffale è al suo posto, ma vuoto. */
+		/** The books are coming in flight: the shelf is in place, but empty. */
 		arriving: boolean;
-		/** Durante il volo lo strato 3D aspetta. */
+		/** During the flight the 3D layer waits. */
 		flat: boolean;
-		/** Lo scaffale in 3D si è disegnato. */
+		/** The 3D shelf has been designed. */
 		ondrawn: () => void;
-		/** I libri usciti: sullo scaffale resta il loro posto vuoto. */
+		/** The books left: on the shelf remains their empty place. */
 		away: readonly string[];
-		/** Con modale o menu aperti la rotella e le frecce non muovono lo scaffale. */
+		/** With modal or open menu the wheel and arrows do not move the shelf. */
 		locked: boolean;
 		onopen: (opened: OpenedBook) => void;
-		/** Lo scaffale è quasi finito: è il momento di caricare altri libri. */
+		/** The shelf is almost finished: it's time to upload other books. */
 		onneedmore: () => void;
 	}
 
 	let { items, arriving, flat, ondrawn, away, locked, onopen, onneedmore }: Props = $props();
 
-	/** Dopo tanto, i libri si sono già mostrati da soli (CSS): farli sparire per farli cadere sarebbe peggio. */
+	/**
+	 * After so much, the books have already shown themselves (CSS): making them disappear to make them fall
+	 * would be worse.
+	 */
 	const LATE_MS = 2600;
 	const CAPTION_HALF_WIDTH = 190;
 	const LOAD_AHEAD_PX = 600;
@@ -52,15 +51,15 @@
 	let view = $state({ width: 0, height: 0 });
 	let layer: { prepare: (item: ShelfItem) => void } | undefined = $state();
 	let captionTimer: ReturnType<typeof setTimeout> | undefined;
-	/** Nato durante un passaggio: i libri arrivano volando, non salgono. */
+	/** Born during a passage: the books arrive flying, they do not go up. */
 	const landing = untrack(() => arriving);
 
 	$effect(() => {
-		// Compare dove resterà: se si muovesse, i libri già in volo sembrerebbero mancarlo.
+		// It appears where it will stay: if it moves, the books already in flight would seem to miss it.
 		if (landing) plank?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 550, easing: 'ease-out' });
 	});
 
-	/** Dov'erano i dorsi prima che i libri cambiassero. */
+	/** Where were the book spines before the books changed. */
 	let before = new Map<string, number>();
 
 	const entries = (list: ShelfItem[]): [string, HTMLElement | undefined][] =>
@@ -72,8 +71,8 @@
 	});
 
 	/**
-	 * I libri aspettano sopra lo scaffale, fuori vista, che il 3D sia pronto; poi cadono. Se tarda non si aspetta: cadono
-	 * in CSS, e il 3D li sostituisce quando arriva.
+	 * The books wait on the shelf, out of sight, that the 3D is ready; then they fall. If late they do not
+	 * expect: they fall into CSS, and the 3D replaces them when it arrives.
 	 */
 	const WAIT_FOR_3D_MS = 1300;
 	let waiting = $state(!landing);
@@ -104,7 +103,10 @@
 		);
 	}
 
-	/** La prima volta, o dal vuoto, i libri cadono; quelli caricati scorrendo ci sono già; una ricerca li sposta. */
+	/**
+	 * The first time, or from the void, the books fall; those uploaded by scrolling there are already; a search
+	 * moves them.
+	 */
 	async function showBooks(previous: number | null, appended: boolean): Promise<void> {
 		if (previous === null) return firstShow();
 		if (appended) return;
@@ -115,14 +117,14 @@
 		if (view && !rendered3d && !prefersReducedMotion.current) await rearrange(entries(items), old, view);
 	}
 
-	/** Verso l'elenco lo scaffale si smonta: i libri calano uno dopo l'altro e il ripiano svanisce. */
+	/** Towards the list the shelf goes down: the books fall one after the other and the shelf disappears. */
 	export async function leave(): Promise<void> {
 		if (!scroller || !plank) return;
 		caption = null;
 		const books = visibleIn(
 			scroller,
 			items.map(({ book }) => buttons[book.id]),
-			// Anche quelli appena oltre il bordo, che in 3D sporgono nello scaffale.
+			// Even those just beyond the edge, which in 3D are placed in the shelf.
 			NEARBY_PX
 		);
 		plank.dispatchEvent(new Event('dorso:moving', { bubbles: true }));
@@ -134,8 +136,8 @@
 
 	function loadMoreIfNearEnd(): void {
 		if (!scroller) return;
-		// Il focus può far scorrere anche overflow-y:hidden durante l'entrata dei libri.
-		// Manteniamo l'appoggio sulla mensola, senza interferire con lo scroll orizzontale.
+		// The focus can also slide overflow-y:hidden during the entry of books. We keep the support on the
+		// shelf, without interfering with the horizontal scroll.
 		if (scroller.scrollTop !== 0) scroller.scrollTop = 0;
 		const remaining = scroller.scrollWidth - scroller.scrollLeft - scroller.clientWidth;
 		if (remaining < LOAD_AHEAD_PX) onneedmore();
@@ -172,13 +174,13 @@
 	);
 
 	/**
-	 * Il libro appena rientrato dalla scheda: riceve il focus per chi usa la tastiera,
-	 * ma senza etichetta né piega finché non ci si torna sopra o ci si sposta.
+	 * The book just returned from the tab: receives the focus for those who use the keyboard, but without label
+	 * or fold until you return on or move.
 	 */
 	let returningId: string | null = $state(null);
 	/**
-	 * Dopo il rientro nessun libro si piega finché il puntatore non si muove davvero: chiudendo la scheda con
-	 * un clic, il puntatore resta sopra un vicino, che altrimenti scatterebbe verso chi guarda all'atterraggio.
+	 * After reentry no book bends until the pointer really moves: closing the tab with a click, the pointer
+	 * stays over a neighbor, which otherwise would scatter towards those who look at the landing.
 	 */
 	let settling = $state(false);
 
@@ -206,7 +208,7 @@
 		if (opened) onopen(opened);
 	}
 
-	/** Porta in vista un libro, pronto a uscire: un link condiviso, o il libro accanto. */
+	/** Scroll a linked or neighboring book into view before picking it up. */
 	export async function bring(id: string): Promise<OpenedBook | null> {
 		const item = items.find(({ book }) => book.id === id);
 		const button = buttons[id];
@@ -215,20 +217,20 @@
 		const rect = button.getBoundingClientRect();
 		if (rect.left < view.left + rect.width || rect.right > view.right - rect.width) {
 			scroller.scrollLeft += rect.left + rect.width / 2 - (view.left + view.width / 2);
-			// Un fotogramma, perché lo scaffale si ridisegni dove è arrivato.
+			// Wait for the shelf to draw at the new scroll position.
 			await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
 		}
 		return opening(item);
 	}
 
-	/** Apre un libro dal suo codice. */
+	/** Open a book by catalog ID. */
 	export async function openById(id: string): Promise<boolean> {
 		const opened = await bring(id);
 		if (opened) onopen(opened);
 		return opened !== null;
 	}
 
-	/** Scorrendo i libri passano sotto il puntatore: l'etichetta aspetta che si fermino. */
+	/** Show a caption only after books stop scrolling past the pointer. */
 	let scrolling: ReturnType<typeof setTimeout> | undefined;
 
 	function pauseCaption(): void {
@@ -236,7 +238,7 @@
 		if (caption?.visible) caption = { ...caption, visible: false };
 		scrolling = setTimeout(() => {
 			scrolling = undefined;
-			// Fermandosi, il primo libro si allinea intero al bordo della tavola.
+			// When scrolling stops, align the first book with the edge of the plank.
 			if (scroller && !locked && !prefersReducedMotion.current)
 				wheel.glideTo(nearestBook(scroller, entries(items)));
 			const under = items.find(({ book }) => buttons[book.id]?.matches(':hover, :focus-visible'));
@@ -270,8 +272,8 @@
 		clearTimeout(captionTimer);
 	});
 
-	// La pausa finisce al primo movimento vero dopo il rientro, ovunque sia il puntatore: anche tra due libri o
-	// sul ripiano. Il movimento fatto a scheda aperta, per andare a chiuderla, non conta.
+	// The break ends at the first real movement after the return, wherever the pointer is: even between two
+	// books or on the shelf.
 	useEventListener(
 		() => window,
 		'pointermove',
@@ -307,7 +309,7 @@
 <section
 	class="shelf"
 	data-part="shelf"
-	aria-label={text.shelf}
+	aria-label={$localizedText.shelf}
 	bind:clientHeight={view.height}
 	bind:clientWidth={view.width}
 	style:--shelf-height={view.height}
@@ -342,7 +344,7 @@
 							showCaption(book);
 						}}
 						onfocus={() => {
-							// Il focus che la scheda restituisce al libro rientrato non è un'intenzione di chi guarda.
+							// Skip the hover effect when the dialog restores focus.
 							if (settling && returningId === book.id) return;
 							settling = false;
 							returningId = null;
@@ -385,7 +387,7 @@
 
 <style>
 	.shelf {
-		/* Quanto, in fondo, resta fuori dallo strato 3D. */
+		/* Space reserved below the 3D layer. */
 		--plank-edge: 34px;
 		--layer-height: calc(var(--shelf-height) - 34);
 
@@ -394,7 +396,7 @@
 		width: var(--shelf-width);
 	}
 
-	/* Sopra il canvas 3D: i bottoni (trasparenti in 3D) ricevono clic, hover e focus. */
+	/* Above 3D canvas: buttons (transparents in 3D) receive clicks, hover and focus. */
 	.scroller {
 		position: relative;
 		z-index: 2;
@@ -403,10 +405,10 @@
 		mask-image: var(--shelf-cut);
 		overscroll-behavior-x: contain;
 
-		/* Tutti i dorsi sono misurati in em: questa font-size è la scala dello scaffale. */
+		/* Spine dimensions use em units, so this font size sets the shelf scale. */
 		font-size: var(--shelf-em);
 
-		/* Lo spazio dell'etichetta, tutta dentro: lo scaffale taglia ciò che sporge. */
+		/* Leave room above the books for captions inside the clipping area. */
 		padding: 112px 0 0;
 	}
 
@@ -423,19 +425,19 @@
 		align-items: flex-end;
 		width: max-content;
 
-		/* Anche senza libri lo scaffale resta alto uguale: il ripiano non si sposta. */
+		/* Reserve the same shelf height when there are no books. */
 		min-height: 30em;
 		margin: 0 auto;
 
-		/* Il primo e l'ultimo libro poggiano in fondo alla tavola. */
+		/* Keep the first and last books inside the ends of the plank. */
 		padding: 0 calc(var(--shelf-view) * 0.0172 + 11px);
 
-		/* Guardiamo lo scaffale da un po' più in alto: si vedono il taglio delle pagine e il fianco. */
+		/* Raise the camera slightly to reveal the top and side of each book. */
 		perspective: 900px;
 		perspective-origin: 50% -90%;
 	}
 
-	/* In attesa di cadere: sopra il bordo, che li taglia. Se il codice non arriva, dopo un poco si mostrano da soli. */
+	/* Reveal the books after a timeout if the drop animation never starts. */
 	@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
 		.books.waiting :global(.on-shelf) {
 			clip-path: inset(50%);
@@ -465,7 +467,7 @@
 			opacity 0.5s ease;
 	}
 
-	/* Spessore del libro: il taglio delle pagine (sopra) e il piatto della copertina (fianco). */
+	/* The top shows the page edges. The side shows the cover board. */
 	.books :global(.on-shelf)::before {
 		content: '';
 		position: absolute;
@@ -499,9 +501,9 @@
 		box-shadow: 0.3em 1.2em 1.8em -0.8em rgb(40 25 10 / 30%);
 	}
 
-	/* Con lo scaffale 3D attivo i libri li disegna il canvas: dei bottoni resta solo il contorno di focus. */
+	/* The canvas draws the books and the buttons keep their focus outlines. */
 
-	/* Ciò che sta dentro non si vede, e il browser non lo impagina: aprire e chiudere un libro costa molto meno. */
+	/* What's inside you don't see, and the browser doesn't fit it: opening and closing a book costs much less. */
 	.books.in-3d :global(.on-shelf) {
 		content-visibility: hidden;
 		background: none;
@@ -520,8 +522,8 @@
 	}
 
 	/*
-	 * La tavola di rovere (blender/wood.py), dipinta: si vede finché non c'è quella in 3D. L'immagine è la tavola
-	 * srotolata: qui il piano è la sua fascia di mezzo, e il fronte quella in fondo.
+	 * The oak table (blender/wood.py), painted: it can be seen until there is that in 3D. The image is the
+	 * rounded table: here the top is its middle band, and the front is the bottom.
 	 */
 	.plank-top {
 		height: 24px;
@@ -543,7 +545,7 @@
 		opacity: 0;
 	}
 
-	/* L'ombra sulla parete: stretta e scura dove la tavola tocca, larga e chiara più in basso. */
+	/* The shelf shadow is tight at the wall and softens below the plank. */
 	.plank-shadow {
 		height: 56px;
 		margin: 0 1.2%;
@@ -559,7 +561,7 @@
 			);
 	}
 
-	/* Telefono piccolo: via lo spazio dell'etichetta, perché la ricerca resti tutta nello schermo. */
+	/* Reduce caption space on short screens to keep search in view. */
 	@media (width <= 560px) and (height < 700px) {
 		.shelf {
 			--plank-edge: 0px;
@@ -575,7 +577,7 @@
 		}
 	}
 
-	/* Telefono in orizzontale: niente etichetta (con il dito non c'è passaggio), tutta l'altezza ai libri. */
+	/* Hide hover captions in landscape mode to give the books more vertical space. */
 	@media (height <= 500px) {
 		.shelf {
 			--plank-edge: 0px;
@@ -591,7 +593,7 @@
 		}
 	}
 
-	/* Con il dito si scorre: il gesto orizzontale resta allo scaffale, senza inneschi del browser. */
+	/* Keep horizontal touch scrolling within the shelf. */
 	@media (hover: none) {
 		.scroller {
 			padding-top: 56px;

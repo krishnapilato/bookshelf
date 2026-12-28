@@ -1,12 +1,15 @@
-/** Le prime pagine di un libro: cosa c'è scritto, anche per chi le ascolta. Solo quello che la biblioteca sa davvero. */
+/**
+ * The first pages of a book: what's written, even for those who listen to them, just what the library really
+ * knows.
+ */
 import { LOCALE, TEXT } from '#lib/text.ts';
 import type { Book } from './types.ts';
 
-/** Guardia, occhietto, frontespizio (con la scheda sul retro), ex libris, e un foglio bianco. */
+/** Endpaper, half title, title page with the library card on the reverse, bookplate, and blank page. */
 export const LEAVES = 5;
-/** Le aperture: nessuna pagina girata, una, due… */
+/** The openings: no page turned, one, two... */
 export const SPREADS = LEAVES + 1;
-/** Aprendolo si arriva qui: il frontespizio a destra. */
+/** The default spread shows the title page on the right. */
 export const FIRST_SPREAD = 2;
 
 const day = new Intl.DateTimeFormat(LOCALE, {
@@ -16,7 +19,7 @@ const day = new Intl.DateTimeFormat(LOCALE, {
 	timeZone: 'UTC'
 });
 
-/** Le righe della scheda, sul retro del frontespizio. */
+/** Library card rows on the back of the title page. */
 export function cardRows({ title, author, genres, year, addedAt }: Book): [string, string][] {
 	const rows: [string, string | undefined][] = [
 		[TEXT.card.title, title],

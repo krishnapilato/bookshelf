@@ -1,51 +1,54 @@
-/** Cosa sa fare il libro in mano (flight.ts). Niente Three.js qui: lo leggono anche i componenti che si caricano subito. */
+/**
+ * What can the book do in hand (flight.ts). No Three.js here: they also read the components that charge
+ * immediately.
+ */
 export interface Flight3D {
-	/** `landing` è il posto del libro nella scheda: una volta atterrato, il libro lo segue. */
+	/** `landing` is the place of the book in the tab: once landed, the book follows it. */
 	flyIn: (shelf: DOMRect, landing: HTMLElement, tilted: boolean) => Promise<void>;
 	flyBack: (shelf: DOMRect, landing: HTMLElement) => Promise<void>;
-	/** Con il libro in mano: trascinarlo, tenerlo fermo, lasciarlo andare, rimetterlo di tre quarti. */
+	/** With the book in hand: drag him, hold him still, let him go, put him back three-quarters. */
 	drag: (dx: number, dy: number, ms: number) => void;
 	hold: () => void;
 	release: () => void;
-	/** Lo avvicina o lo allontana di tanto, rispetto a ora. */
+	/** He's approaching him or leaving him so far, compared to now. */
 	zoom: (by: number) => void;
 	reset: () => void;
-	/** Aperto a questo numero di pagine girate; null se è chiuso. */
+	/** Open to this number of pages turned; null if it is closed. */
 	readonly page: number | null;
 	open: () => void;
 	shut: () => void;
-	/** Si chiude, e avvisa quando è chiuso del tutto. */
+	/** It closes, and alerts when it is completely closed. */
 	shutFully: () => Promise<void>;
-	/** Avanti (1) o indietro (-1); tornando indietro dalla prima, si chiude. */
+	/** Forward (1) or back (-1); going back from the first, it closes. */
 	turnPage: (by: 1 | -1) => void;
-	/** Cosa c'è sotto il dito: se è la copertina o una pagina, la si tiene. */
+	/** What's under your finger: if it's the cover or a page, it's held. */
 	grasp: (x: number, y: number) => Grip;
-	/** Sotto il mouse: la parte che si può prendere si solleva un poco. Vero se c'è qualcosa da prendere. */
+	/** Under the mouse: the part you can take raises a little. True if there is something to take. */
 	hover: (x: number, y: number) => boolean;
-	/** La copertina si solleva e ricade: si può aprire. */
+	/** The cover is lifted and falls: it can be opened. */
 	hint: () => void;
 	unhover: () => void;
-	/** Porta ciò che si tiene sotto il dito. */
+	/** Bring what you hold under your finger. */
 	pull: (x: number) => void;
 	letGo: () => void;
-	/** Lascia la superficie: da qui in poi lo disegna lo scaffale. */
+	/** Leave the surface: from here onwards he draws the shelf. */
 	dispose: () => void;
 }
 
-/** Cosa si è afferrato: una parte che si apre, il libro intero, o niente. */
+/** What is grasped: a part that opens, the whole book, or nothing. */
 export type Grip = 'part' | 'book' | null;
 
-/** Cosa è successo al libro, per chi lo fa sentire. */
+/** What happened to the book, for those who make it feel. */
 export type BookEvent = 'lift' | 'land' | 'open' | 'shut' | 'page' | 'riffle' | 'slide' | 'home' | 'thud';
 
-/** Dove e come si sente: `x` da -1 (sinistra) a 1, `heavy` da 0 (sottile) a 1, `force` quanto forte. */
+/** Where and how you feel: `x` from -1 (left) to 1, `heavy` from 0 (thin) to 1, `force` as strong. */
 export interface Felt {
 	x?: number;
 	heavy?: number;
 	force?: number;
 }
 
-/** I modelli: quello leggero dello scaffale, che accende il motore, e quello dettagliato da tenere in mano. */
+/** The models: the light one of the shelves, which lights the engine, and the detailed one to hold in hand. */
 export interface BookModels {
 	shelf: string;
 	hand: string;

@@ -1,16 +1,16 @@
 /**
- * L'ombra stretta dove un libro tocca la tavola: senza, sembrerebbe appoggiato sul niente. Una per libro, tutte in un
- * disegno; se il libro si solleva, si stringe e sparisce.
+ * The narrow shadow where a book touches the table: without, it would seem rested on nothing. One by book, all
+ * in a drawing; if the book rises, it tightens and disappears.
  */
 import * as THREE from 'three';
 import type { Placement } from './engine.ts';
 import { plankSide } from './measures.ts';
 
-/** Quanto sporge davanti al libro, e da quanto in alto non si vede più (pixel). */
+/** How much is protruding in front of the book, and from how high you no longer see (pixel). */
 const REACH = 38;
 const FADES_AT = 46;
 const DARK = 0.8;
-/** Il dorso è tondo: sporge di tanto, in altezze di libro, e l'ombra comincia da lì sotto. */
+/** the book spine is round: it leans from time to time, in book heights, and the shadow begins from below. */
 const BULGE = 0.011;
 
 function gradient(): THREE.CanvasTexture {
@@ -32,7 +32,7 @@ export class Contact {
 	private readonly at = new THREE.Object3D();
 
 	constructor(scene: THREE.Scene, capacity: number) {
-		// Il lato scuro è quello verso il libro.
+		// The dark side is the one towards the book.
 		const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
 		const material = new THREE.MeshBasicMaterial({
 			map: gradient(),
@@ -55,7 +55,7 @@ export class Contact {
 		visible: boolean
 	): void {
 		let count = 0;
-		/** Oltre la tavola non c'è niente su cui fare ombra. */
+		/** Beyond the table there's nothing to do with shadows. */
 		const edge = width / 2 - plankSide(width);
 		this.mesh.visible = visible;
 		for (const { pose } of visible ? placements : []) {

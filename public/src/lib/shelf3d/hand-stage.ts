@@ -1,6 +1,6 @@
 /**
- * La superficie su cui si vedono i libri in mano: di solito uno, due mentre uno rientra e il vicino esce. Un solo ciclo
- * di animazione per tutti, e un solo disegno per fotogramma.
+ * The surface on which you can see the books in your hand: usually one, two while one comes in and the neighbor
+ * comes out.
  */
 import type { ShelfItem } from '#lib/catalog/shelf.ts';
 import { loadBookModel } from './book-model.ts';
@@ -8,17 +8,17 @@ import { getEngine, idle, type Engine } from './engine.ts';
 import { createHandKit, HandBook, type HandKit } from './hand-book.ts';
 import type { BookModels } from './held-book.ts';
 
-/** Un passo di animazione: falso quando non c'è più niente da muovere. */
+/** A step of animation: false when there is nothing left to move. */
 type Step = (now: number) => boolean;
 
-/** Dopo lo scaffale si lascia passare la caduta dei libri: scaldare il telaio costa, e lì si vedrebbe. */
+/** After the shelf you let pass the fall of the books: warm the frame costs, and there you would see. */
 const WARM_AFTER_MS = 2600;
 
 export class HandStage {
 	canvas: HTMLCanvasElement | null = null;
 	private readonly kit: HandKit;
 	private readonly books: HandBook[] = [];
-	/** Quelli che si vedono, dal più lontano al più vicino. */
+	/** The ones you see, from the farther to the nearest. */
 	private shown: HandBook[] = [];
 	private readonly steps = new Map<object, Step>();
 	private frame = 0;
@@ -39,7 +39,7 @@ export class HandStage {
 		return book;
 	}
 
-	/** Un libro sotto il dito: si veste già, e quando lo si apre è pronto. */
+	/** A book under your finger: you already dress, and when you open it is ready. */
 	prepare(item: ShelfItem): void {
 		if (this.books.some((book) => book.item?.book.id === item.book.id)) return;
 		void this.free().dress(item);
@@ -60,7 +60,7 @@ export class HandStage {
 		this.draw();
 	}
 
-	/** Due telai, uno per volta, quando non c'è altro da fare. */
+	/** Two frames, one at a time, when there's nothing else to do. */
 	async warm(): Promise<void> {
 		while (this.books.length < 2) {
 			await idle();
@@ -83,7 +83,7 @@ export class HandStage {
 		this.frame = 0;
 		this.ticking = true;
 		for (const [owner, step] of [...this.steps]) {
-			// Un passo può finire e farne partire un altro: si toglie solo se è ancora lui.
+			// One step can end and start another one: it takes away only if it is still him.
 			if (!step(now) && this.steps.get(owner) === step) this.steps.delete(owner);
 		}
 		this.ticking = false;
@@ -91,7 +91,7 @@ export class HandStage {
 		if (this.steps.size > 0) this.frame = requestAnimationFrame(this.tick);
 	};
 
-	/** Durante un fotogramma si aspetta che tutti si siano mossi. */
+	/** During a frame, everyone expects to move. */
 	draw(): void {
 		if (this.ticking || !this.canvas) return;
 		this.engine.drawScenes(this.canvas, this.shown);
@@ -110,22 +110,22 @@ export function getHandStage(models: BookModels): Promise<HandStage> {
 	return stage;
 }
 
-/** Veste un libro prima che voli; se la mano non è ancora pronta, lo farà il volo. */
+/** See a book before you fly; if your hand is not yet ready, it will fly. */
 export async function prepareBook(models: BookModels, item: ShelfItem): Promise<void> {
 	try {
 		(await getHandStage(models)).prepare(item);
 	} catch {
-		// Il volo riproverà da sé, e dirà lui cosa non va.
+		// The flight will try again, and he will tell him what's wrong.
 	}
 }
 
-/** Scarica in anticipo ciò che serve al primo volo. Se non arriva, se ne accorgerà il volo. */
+/** Download in advance what you need on the first flight. If you do not arrive, you will notice the flight. */
 export async function prepareHand(models: BookModels): Promise<void> {
 	try {
 		const ready = await getHandStage(models);
 		await new Promise((done) => setTimeout(done, WARM_AFTER_MS));
 		await ready.warm();
 	} catch {
-		// Il volo riproverà da sé, e dirà lui cosa non va.
+		// The flight will try again, and he will tell him what's wrong.
 	}
 }

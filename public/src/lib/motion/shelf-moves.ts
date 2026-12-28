@@ -1,4 +1,4 @@
-/** Come si muovono i dorsi quando lo scaffale cambia: la prima volta cadono sul ripiano, una ricerca li sposta. */
+/** Animate the CSS shelf on entry and when search results change. */
 import { NEARBY_PX } from '#lib/shelf3d/measures.ts';
 
 import { delayOf, dropFrames, DROP_MS } from './drop.ts';
@@ -6,18 +6,18 @@ import { delayOf, dropFrames, DROP_MS } from './drop.ts';
 const SHIFT_MS = 520;
 const ENTER_STEP_MS = 22;
 
-/** Un'animazione annullata (un'altra ricerca) conta come finita. */
+/** An undone animation (another search) counts as it is over. */
 const ended = (animation: Animation): Promise<unknown> => animation.finished.catch(() => undefined);
 
-/** Dove sta un dorso senza le sue animazioni. */
+/** Where's a back without his animations. */
 function near(button: HTMLElement, view: DOMRect): DOMRect | null {
 	const rect = button.getBoundingClientRect();
 	return rect.left < view.right + NEARBY_PX && rect.right > view.left - NEARBY_PX ? rect : null;
 }
 
 /**
- * I libri cadono sul ripiano, uno dopo l'altro, e ognuno si assesta secondo il suo peso. Partono da sopra il bordo dello
- * scaffale, che li taglia: nessuna dissolvenza.
+ * The books fall on the shelf, one after the other, and each settles according to his weight. They depart from
+ * above the edge of the shelf, which cuts them: no fade.
  */
 export async function dropIn(buttons: readonly HTMLElement[], view: DOMRect): Promise<void> {
 	const falling = buttons.flatMap((button) => {
@@ -37,7 +37,7 @@ export async function dropIn(buttons: readonly HTMLElement[], view: DOMRect): Pr
 	);
 }
 
-/** Dove sono i dorsi adesso, per sapere da dove partono quando l'ordine cambia. */
+/** Where are the doses now, to know where they leave when the order changes. */
 export function places(entries: Iterable<[string, HTMLElement | undefined]>): Map<string, number> {
 	const found = new Map<string, number>();
 	for (const [id, button] of entries) {
@@ -46,7 +46,7 @@ export function places(entries: Iterable<[string, HTMLElement | undefined]>): Ma
 	return found;
 }
 
-/** Dove fermare lo scaffale perché il primo libro si veda intero; in fondo, dov'è. */
+/** Where to stop the shelf because the first book sees itself whole; at the bottom, where it is. */
 export function nearestBook(scroller: HTMLElement, entries: [string, HTMLElement | undefined][]): number {
 	const { scrollLeft, scrollWidth, clientWidth } = scroller;
 	const lefts = entries.map(([, button]) => button?.offsetLeft ?? 0);
@@ -57,13 +57,13 @@ export function nearestBook(scroller: HTMLElement, entries: [string, HTMLElement
 		.reduce((best, at) => (Math.abs(at - scrollLeft) < Math.abs(best - scrollLeft) ? at : best), 0);
 }
 
-/** Una ricerca sposta i libri: chi resta scorre al suo posto nuovo, chi arriva entra dal bordo, in fila. */
+/** A search moves the books: who remains flows to his new place, who arrives enters the edge, in line. */
 export async function rearrange(
 	entries: Iterable<[string, HTMLElement | undefined]>,
 	before: ReadonlyMap<string, number>,
 	view: DOMRect
 ): Promise<void> {
-	// Prima si leggono tutti i posti, poi si muove: alternarli costerebbe un'impaginazione a libro.
+	// First we read all the places, then we move: alternating them would cost a book layout.
 	const moves = [...entries].flatMap(([id, button]) => {
 		const rect = button && near(button, view);
 		if (!button || !rect) return [];

@@ -8,7 +8,7 @@ export function delayOf(index: number, count: number): number {
 	return index * Math.min(32, 640 / Math.max(1, count));
 }
 
-/** Distanza residua dal ripiano, interpolata fra le due simulazioni Blender. */
+/** Residual distance from the shelf, interpolated between the two Blender simulations. */
 export function altitude(t: number, aspect: number): number {
 	const frame = t * (track.light.length - 1);
 	const i = Math.floor(frame);

@@ -1,6 +1,6 @@
 /**
- * Tutti i libri dello scaffale in un colpo solo: piatti, pagine e risguardi di ogni libro sono istanze della stessa
- * geometria, quindi quaranta libri costano quattro disegni. Solo il dorso stampato è di ognuno.
+ * All books of the shelf in a single stroke: plates, pages and looks of each book are instances of the same
+ * geometry, so forty books cost four drawings.
  */
 import * as THREE from 'three';
 import type { ShelfItem } from '#lib/catalog/shelf.ts';
@@ -10,11 +10,11 @@ import { MODEL_THICKNESS } from './measures.ts';
 import { cssColor, drawSpineLabel, SHELF_PX_PER_EM } from './spine-label.ts';
 import { ageTint } from './wear.ts';
 
-/** Quanti libri si possono vedere insieme: più di quelli che stanno su uno schermo 4K. */
+/** How many books you can see together: more than those on a 4K screen. */
 export const CAPACITY = 200;
-/** Oltre questo numero i dorsi non usati da più tempo lasciano la memoria della scheda grafica. */
+/** Beyond this number the unused doses for a long time leave the memory of the graphics card. */
 const KEPT = 220;
-/** Quanti millisecondi di un fotogramma si possono spendere a stampare dorsi: di più, l'animazione inciamperebbe. */
+/** How many milliseconds of a frame can be spent printing backs: more, animation would trip. */
 const PRINT_MS = 2;
 
 interface Spine3D {
@@ -25,12 +25,12 @@ interface Spine3D {
 	used: number;
 }
 
-/** Le parti che si ripetono, e di che colore le vuole ogni libro. */
+/** The parts that are repeated, and what color every book wants. */
 type Part = 'Cover' | 'CoverPrint' | 'Endpaper' | 'Pages';
 const PARTS: readonly Part[] = ['Cover', 'CoverPrint', 'Endpaper', 'Pages'];
 const ENDPAPER = new THREE.Color(0xd7cfba).multiplyScalar(2);
 
-/** La geometria di un materiale del modello, già nella posa dell'origine. */
+/** The geometry of a model material, already in model space. */
 function geometryOf(model: THREE.Group, name: string): THREE.BufferGeometry {
 	model.updateMatrixWorld(true);
 	let found: THREE.BufferGeometry | undefined;
@@ -39,7 +39,7 @@ function geometryOf(model: THREE.Group, name: string): THREE.BufferGeometry {
 		const mesh = node as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
 		if (mesh.material.name === name) found ??= mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
 	});
-	if (!found) throw new Error(`Il modello dello scaffale non ha la parte ${name}`);
+	if (!found) throw new Error(`The shelf model is missing the part ${name}`);
 	return found;
 }
 
@@ -49,7 +49,7 @@ export class ShelfBooks {
 	private readonly blank: THREE.DataTexture;
 	private readonly spines = new Map<string, Spine3D>();
 	private clock = 0;
-	/** Tre perni, uno dentro l'altro, per trasformare una posa in una matrice sola. */
+	/** Three pins, one inside the other, to turn a pose into one matrix. */
 	private readonly center = new THREE.Group();
 	private readonly hinge = new THREE.Group();
 	private readonly root = new THREE.Group();
@@ -84,7 +84,7 @@ export class ShelfBooks {
 			Pages: part('Pages')
 		};
 		this.label = geometryOf(model, 'Label');
-		// Un dorso non ancora stampato è liscio, del suo colore: stesso programma di quelli stampati.
+		// A back not yet printed is smooth, of its color: same program as those printed.
 		this.blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
 		this.blank.needsUpdate = true;
 		this.center.add(this.hinge);
@@ -129,7 +129,7 @@ export class ShelfBooks {
 		spine.mesh.material.color.setRGB(2, 2, 2);
 	}
 
-	/** Stampa i dorsi che mancano, finché c'è tempo. Vero se ne restano. */
+	/** He prints the missing doses until there's time. */
 	printSome(items: readonly ShelfItem[]): boolean {
 		const until = performance.now() + PRINT_MS;
 		for (const item of items) {
@@ -141,7 +141,7 @@ export class ShelfBooks {
 		return false;
 	}
 
-	/** Mette ogni libro al suo posto. Vero se qualche dorso è ancora da stampare. */
+	/** He puts every book in his place, true if a few backs are still to be printed. */
 	place(placements: readonly Placement[], width: number, height: number): boolean {
 		this.clock++;
 		for (const { mesh } of this.spines.values()) mesh.visible = false;
@@ -197,6 +197,6 @@ export class ShelfBooks {
 	}
 }
 
-/** Due colori riusati: in un fotogramma ce ne vorrebbero ottanta nuovi. */
+/** Two reused colors: in a frame it would take eighty new ones. */
 const COLOR = new THREE.Color();
 const SECOND = new THREE.Color();

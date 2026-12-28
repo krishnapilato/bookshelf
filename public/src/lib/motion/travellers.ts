@@ -1,4 +1,7 @@
-/** Quali libri volano da una vista all'altra, e da dove partono: ciò che si legge dalla pagina prima di muoverli. */
+/**
+ * What books fly from one view to another, and from where they leave: what you read from the page before moving
+ * them.
+ */
 import type { ShelfItem } from '#lib/catalog/shelf.ts';
 import { NEARBY_PX } from '#lib/shelf3d/measures.ts';
 import type { BookPose } from '#lib/shelf3d/engine.ts';
@@ -6,17 +9,17 @@ import type { Path } from './flight-path.ts';
 import { reachFrom } from './reach.ts';
 import { listOf, shelfEm } from './shelf-dom.ts';
 
-/** Una riga dell'elenco è alta almeno così: decide quante ce ne possono stare. */
+/** A row of the list is high at least so: decide how many there can be. */
 const ROW_PX = 60;
 
 export interface Traveller {
 	item: ShelfItem;
-	/** Dov'è adesso. */
+	/** Where is he now? */
 	pose: BookPose;
 	home: BookPose;
-	/** Si vedeva nella vista di partenza. */
+	/** It was seen in the starting view. */
 	visible: boolean;
-	/** Si vedeva, o spunta appena i libri si sporgono: deve andarsene con gli altri. */
+	/** You could see, or as soon as the books get dirty, you have to go with the others. */
 	near: boolean;
 	flight: (Path & { start: number; landed: boolean }) | null;
 }
@@ -44,7 +47,10 @@ function inside({ x, y, thickness, height }: BookPose, margin = 0): boolean {
 	);
 }
 
-/** Il centro del dorso è nella parte che si vede: oltre il bordo di chi scorre non si vede più. */
+/**
+ * The center of the book spine is in the part that you see: beyond the edge of the flowing one can no longer
+ * see.
+ */
 function seen(spine: HTMLElement, pose: BookPose): boolean {
 	const scroller = spine.closest('.scroller')?.getBoundingClientRect();
 	if (!inside(pose) || !scroller) return false;
@@ -53,19 +59,22 @@ function seen(spine: HTMLElement, pose: BookPose): boolean {
 		: pose.x > scroller.left && pose.x < scroller.right;
 }
 
-/** Sullo scaffale conta anche chi sta appena oltre i bordi: in 3D sporge, e la fila non deve finire a metà. */
+/**
+ * On the shelf also counts who is just over the edges: in 3D protrudes, and the row does not have to end in
+ * half.
+ */
 export function near(spine: HTMLElement, pose: BookPose): boolean {
 	return listOf(spine) ? seen(spine, pose) : inside(pose, NEARBY_PX);
 }
 
-/** Nell'elenco chi non si vede aspetta appena oltre la finestra, intero: nessuno appare o svanisce a mezz'aria. */
+/** In the list those who do not see wait just beyond the window, whole: no one appears or vanishes in half air. */
 function offstage(spine: HTMLElement, pose: BookPose): BookPose {
 	if (!listOf(spine)) return pose;
 	const gap = pose.height * 1.2;
 	return { ...pose, y: pose.y < window.innerHeight / 2 ? -gap : window.innerHeight + gap };
 }
 
-/** Quelli che si vedono in una delle due viste, o ne spuntano: tanti quanti ne entrano nella finestra. */
+/** Those that are seen in one of the two views, or appear: so many enter the window. */
 export function travellers(items: readonly ShelfItem[]): Traveller[] {
 	const spines = new Map(
 		Array.from(document.querySelectorAll<HTMLElement>('[data-spine]'), (el) => [el.dataset['spine'], el])

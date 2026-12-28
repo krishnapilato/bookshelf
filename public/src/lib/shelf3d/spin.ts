@@ -1,22 +1,22 @@
 /**
- * Girare il libro con la mano: segue il dito, e lasciato continua per inerzia finché l'aria e le dita non lo fermano.
- * Un libro pesante parte più piano e si ferma più tardi.
+ * Turn the book with the hand: follow the finger, and let it continue for inertia until the air and fingers stop
+ * it. A heavy book starts slower and stops later.
  */
 
-/** Radianti. `yaw` gira attorno al dorso, `pitch` alza e abbassa la testa del libro. */
+/** Radiants. `yaw` spins around the book spine, `pitch` raises and lowers the head of the book. */
 export interface Turn {
 	yaw: number;
 	pitch: number;
 }
 
-/** Di tre quarti: dorso a sinistra, copertina davanti, e un poco del taglio di testa. */
+/** Three-quarters: left back, front cover, and a little bit of the head cut. */
 export const THREE_QUARTERS: Turn = { yaw: -0.72, pitch: 0.3 };
 const MAX_PITCH = 0.85;
-/** Radianti per pixel trascinato. */
+/** Radiants for dragged pixels. */
 const SENSITIVITY = 0.0085;
-/** In quanti secondi un libro da mezzo chilo perde due terzi della velocità. */
+/** In how many seconds a book from half a kilo loses two-thirds of the speed. */
 const COASTING_S = 0.42;
-/** Sotto questa velocità è fermo, rad/s. */
+/** Under this speed is still, rad/s. */
 const STILL = 0.04;
 const MAX_SPEED = 9;
 
@@ -26,14 +26,14 @@ export interface Spin {
 	readonly turn: Turn;
 	/** Trascinato di tanti pixel in tanti millisecondi. */
 	drag: (dx: number, dy: number, ms: number) => void;
-	/** Fermo in mano: lasciandolo da fermo non riparte. */
+	/** Hold it in hand: leaving it as a stop not to start. */
 	hold: () => void;
-	/** Lasciato: un passo dell'inerzia. Falso quando si è fermato. */
+	/** Leaving: a step of inertia. False when he stopped. */
 	coast: (ms: number) => boolean;
 	reset: () => void;
 }
 
-/** L'angolo equivalente più vicino a zero: al rientro il libro prende la via più corta. */
+/** The equivalent angle closer to zero: on the return the book takes the shortest route. */
 export function shortest(angle: number): number {
 	const full = 2 * Math.PI;
 	return angle - full * Math.round(angle / full);
@@ -51,7 +51,7 @@ export function createSpin(mass: number): Spin {
 			const yaw = dx * SENSITIVITY;
 			const pitch = dy * SENSITIVITY;
 			turn = { yaw: turn.yaw + yaw, pitch: clamp(turn.pitch + pitch, MAX_PITCH) };
-			// La velocità è una media: un tremolio della mano all'ultimo istante non conta.
+			// Speed is an average: a trembling of the hand at the last moment does not count.
 			const seconds = Math.max(ms, 8) / 1000;
 			const keep = Math.exp(-seconds / 0.032);
 			speed = {
@@ -63,7 +63,7 @@ export function createSpin(mass: number): Spin {
 			speed = { yaw: 0, pitch: 0 };
 		},
 		coast(ms) {
-			// Integrale dello smorzamento, uguale a 60 e 120 Hz anche se si perde un fotogramma.
+			// Integral of damping, equal to 60 and 120 Hz even if you lose a frame.
 			const left = Math.exp(-Math.max(0, ms) / (1000 * coasting));
 			const travel = coasting * (1 - left);
 			turn = {

@@ -3,10 +3,10 @@ import { ADDRESS } from '#lib/text.ts';
 import { ALL, FILTER_KEYS, FILTERS, noFilters, type FilterKey, type Filters } from './filters.ts';
 import { bookId, genreName, plainText } from './types.ts';
 
-/** Come si guardano i libri: lo scaffale (di partenza) o l'elenco. */
+/** How to look at the books: the shelf (departure) or the list. */
 type View = 'shelf' | 'list';
 
-/** Ricerca, filtri e vista: vivono nell'URL, così ogni scaffale si può condividere con un link. */
+/** Search, filters and views: they live in the URL, so each shelf can be shared with a link. */
 export interface Criteria {
 	query: string;
 	filters: Filters;
@@ -37,13 +37,13 @@ const PARAMS: Record<FilterKey, string> = {
 	period: ADDRESS.period
 };
 
-/** Legge l'URL accettando solo valori previsti: tutto il resto viene ignorato, non rifiutato. */
+/** It reads the URL accepting only predicted values: everything else is ignored, not rejected. */
 export function readCriteria(params: URLSearchParams): Criteria {
 	const query = queryText(single(params, 'q') ?? '');
 	const filters = noFilters();
 	for (const key of FILTER_KEYS) {
 		const value = single(params, PARAMS[key])?.normalize('NFC').trim();
-		// Il genere può essere qualsiasi nome valido: l'elenco cresce con il catalogo.
+		// The genus can be any valid name: the list grows with the catalog.
 		const valid = key === 'genre' ? v.is(genreName, value) : FILTERS[key].options.includes(value ?? '');
 		if (value && valid) filters[key] = value;
 	}
@@ -52,13 +52,13 @@ export function readCriteria(params: URLSearchParams): Criteria {
 
 const BOOK_PARAM = ADDRESS.book;
 
-/** Il libro aperto, se l'indirizzo ne nomina uno plausibile. */
+/** The open book, if the address appoints a plausible one. */
 export function readBook(params: URLSearchParams): string | null {
 	const id = single(params, BOOK_PARAM);
 	return v.is(bookId, id) ? id : null;
 }
 
-/** L'indirizzo di un libro, sullo scaffale in cui lo si guarda. */
+/** The address of a book, on the shelf where you look at it. */
 export function bookParams(criteria: Criteria, id: string): string {
 	const params = writeCriteria(criteria);
 	if (v.is(bookId, id)) params.set(BOOK_PARAM, id);
