@@ -14,8 +14,8 @@ export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 export const easeInOut = (t: number): number => -(Math.cos(Math.PI * clamp(t, 0, 1)) - 1) / 2;
 
 /** Sul ripiano sincronizziamo il contatto, lasciando a ogni libro il suo rimbalzo. */
-const SHELF_CONTACT_MS = 1030;
-const LIST_CONTACT_MS = 720;
+const SHELF_CONTACT_MS = 1120;
+const LIST_CONTACT_MS = 780;
 export const PULL_MS = 300;
 const STEP_MS = 95;
 const MAX_SPREAD_MS = 860;
@@ -70,11 +70,11 @@ export function poseAt(path: Path, ms: number, scale: number): BookPose {
 	return {
 		x: mix(from.x, to.x, progress),
 		y: mix(from.y, to.y, progress) - bow * Math.min(54, distance * 0.11) - drop * scale * way,
-		z: mix(from.z, to.z, way) + bow * Math.min(90, 24 + distance * 0.09),
+		z: mix(from.z, to.z, way) + bow * Math.min(104, 28 + distance * 0.1),
 		thickness: size(from.thickness, to.thickness),
 		height: size(from.height, to.height),
 		tilt: from.tilt * (1 - way) + swing * 1.6 * (dy / distance),
 		roll: -swing * (dx / distance),
-		yaw: bow * 0.21 * (dx / distance)
+		yaw: bow * (0.25 + Math.abs(from.z - to.z) / 500) * (dx / distance)
 	};
 }

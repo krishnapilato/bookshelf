@@ -10,18 +10,18 @@ const LEAF_GAP = 0.012;
 /** La pagina dopo si muove quando quella prima è già passata: si voltano in fila, non a blocco. */
 const FOLLOW = 0.8;
 /** Quanto in fretta tornano al loro posto (molla smorzata, 1/s²): il cartone pesa, la carta no. */
-const COVER_PULL = 15;
-const LEAF_PULL = 19;
+const COVER_PULL = 12.5;
+const LEAF_PULL = 16;
 const DAMPING = 0.95;
 /** L'aria piega la pagina in corsa: la parte libera resta indietro, o va avanti se la tira il dito. */
-const AIR_BEND = 0.24;
-const FINGER_BEND = 0.3;
+const AIR_BEND = 0.3;
+const FINGER_BEND = 0.38;
 const MAX_BEND = 0.85;
 /** Quanto si solleva, da sola, la copertina o la pagina che si può prendere. */
 const COVER_NUDGE = 0.31;
 const LEAF_NUDGE = 0.075;
 /** In quanto l'angolo si arriccia, e quanto ne resta mentre il dito lo porta. */
-const CURL_RATE = 9;
+const CURL_RATE = 8;
 const CURL_HELD = 0.45;
 /** Chiudendosi per tornare al suo posto, il libro non si fa aspettare. */
 const HURRY = 1.9;

@@ -18,8 +18,8 @@ import { Shake } from './shake.ts';
 import { createSpin, shortest } from './spin.ts';
 
 /** I tempi, per un libro medio: si sporge, poi arriva in mano già di tre quarti. E al ritorno. */
-const LEAN_MS = 330;
-const SWEEP_MS = 1000;
+const LEAN_MS = 390;
+const SWEEP_MS = 1080;
 const RETURN_MS = 620;
 /** Se qualcosa impedisse al libro di chiudersi, dopo questo tempo torna comunque al suo posto. */
 const SHUT_AT_MOST_MS = 5000;
@@ -228,11 +228,13 @@ class HeldBook implements Flight3D {
 		// Il primo fotogramma coincide col libro sullo scaffale: se tarda, non si vede nessun salto.
 		this.render(start);
 		const out = lifted({ ...start, tilt: 1 });
+		const release = { ...start, y: start.y + 3, z: start.z - 5, tilt: -0.035 };
 		const end = inHand(landing.getBoundingClientRect(), this.proportion, this.spin.turn);
 		const { thickness } = this;
 		this.tell('lift');
 		await this.play([
-			{ from: start, to: out, motion: gesture(thickness, LEAN_MS, easeInOutSine) },
+			{ from: start, to: release, motion: gesture(thickness, 95, easeInOutSine) },
+			{ from: release, to: out, motion: gesture(thickness, LEAN_MS, easeInOutSine) },
 			{ from: out, to: end, motion: gesture(thickness, SWEEP_MS, easeInOutCubic, metres(out, end)) }
 		]);
 		if (this.disposed || run !== this.generation) return;
