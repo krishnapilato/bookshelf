@@ -288,7 +288,6 @@
 
 		<div class="top" bind:this={top}>
 			<SearchBar bind:value={search} {resultText}>
-				{#snippet preferences()}<Preferences />{/snippet}
 				{#snippet filter()}
 					<ViewSwitch {criteria} onswitch={() => void switchView()} />
 					<FilterMenu
@@ -325,6 +324,7 @@
 	</main>
 
 	{#if list && !switching}<Footer />{:else if list}<div class="footer-space"></div>{/if}
+	<Preferences />
 </div>
 
 <canvas class="stage" bind:this={stage} aria-hidden="true"></canvas>

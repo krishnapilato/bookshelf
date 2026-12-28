@@ -9,10 +9,9 @@
 		resultText: string;
 		/** The filter menu, shown right inside the field. */
 		filter?: Snippet;
-		preferences?: Snippet;
 	}
 
-	let { value = $bindable(), resultText, filter, preferences }: Props = $props();
+	let { value = $bindable(), resultText, filter }: Props = $props();
 
 	let sideWidth = $state(0);
 </script>
@@ -39,7 +38,6 @@
 				{@render filter()}
 			</span>
 		{/if}
-		{#if preferences}<span class="preferences">{@render preferences()}</span>{/if}
 	</div>
 	<p class={resultText ? 'result' : 'sr-only'} aria-live="polite">
 		{#key resultText}<span>{resultText}</span>{/key}
