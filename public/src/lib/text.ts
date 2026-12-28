@@ -2,7 +2,7 @@
  * Interface copy and screen reader messages. Keep URL values independent of the selected language.
  */
 import type { Book } from '#lib/catalog/types.ts';
-import { writable } from 'svelte/store';
+import { get, writable } from 'svelte/store';
 
 export const LOCALE = 'it-IT';
 
@@ -23,7 +23,7 @@ export const ADDRESS = {
 	book: 'libro'
 };
 
-const BASE_TEXT = {
+export const italianText = {
 	title: `Catalogo — ${LIBRARY}`,
 	description: `Cerca un libro sugli scaffali della ${LIBRARY}.`,
 	heading: `Catalogo della ${LIBRARY}`,
@@ -92,9 +92,7 @@ const BASE_TEXT = {
 };
 
 export type Language = 'it' | 'en';
-let language: Language = 'it';
-
-const englishText: typeof BASE_TEXT = {
+const englishText: typeof italianText = {
 	title: 'Catalog — Community Library',
 	description: 'Find a book on the Community Library shelves.',
 	heading: 'Community Library catalog',
@@ -153,7 +151,7 @@ const englishText: typeof BASE_TEXT = {
 		year: 'Year',
 		since: 'In the library since'
 	},
-	print: BASE_TEXT.print,
+	print: italianText.print,
 	spreads: (book: Book, card: string): string[] => [
 		'Endpaper.',
 		`Half title: ${book.title}.`,
@@ -164,15 +162,10 @@ const englishText: typeof BASE_TEXT = {
 	]
 };
 
-export const localizedText = writable(BASE_TEXT);
-
-export const TEXT = new Proxy(BASE_TEXT, {
-	get(target, key, receiver) {
-		return Reflect.get(language === 'en' ? englishText : target, key, receiver) as unknown;
-	}
-});
+export const localizedText = writable(italianText);
+export const readText = (): typeof italianText => get(localizedText);
 
 export const setLanguage = (next: Language): void => {
-	language = next;
-	localizedText.set(next === 'en' ? englishText : BASE_TEXT);
+	document.documentElement.lang = next;
+	localizedText.set(next === 'en' ? englishText : italianText);
 };

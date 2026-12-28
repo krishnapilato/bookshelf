@@ -22,7 +22,7 @@ test.each([
 			box.top + ((1 - point.y) * box.height) / 2
 		);
 	};
-	// Curved back, plates, pages: check only z=0 would not detect the final jump.
+	// Check points on the curved spine, boards and pages. The jump only appears away from z = 0.
 	for (const x of [40, view.width / 2, view.width - 40]) {
 		for (const y of [view.shelfTop + 100, view.shelfTop + view.shelfHeight]) {
 			for (const z of [-210, 0, 5]) {

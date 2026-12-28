@@ -1,6 +1,5 @@
 /**
- * The path of a book between two places: only counts, no page nor Three.js. The evidence is in
- * flight-path.test.ts.
+ * Calculate book poses during view transitions independently of the DOM and renderer.
  */
 import type { Motion } from '#lib/shelf3d/motion.ts';
 import type { BookPose } from '#lib/shelf3d/engine.ts';
@@ -16,7 +15,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
 export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 export const easeInOut = (t: number): number => -(Math.cos(Math.PI * clamp(t, 0, 1)) - 1) / 2;
 
-/** On the shelf we synchronize the contact, leaving to each book its rebound. */
+/** Time the landing while preserving each book's bounce. */
 const SHELF_CONTACT_MS = 1120;
 const LIST_CONTACT_MS = 780;
 export const PULL_MS = 300;
@@ -33,7 +32,7 @@ export function shelfDelays(centres: number[], width: number): number[] {
 	return centres.map((_, i) => clamp(i - first, 0, gaps) * step);
 }
 
-/** The visible rows mark the rhythm. The other rounds retreat into a short tail. */
+/** Stagger visible rows and group the remaining books into a short tail. */
 export function listDelays(visible: boolean[]): number[] {
 	const first = visible.indexOf(true);
 	const last = visible.lastIndexOf(true);
@@ -57,8 +56,7 @@ function pulled(from: BookPose, ms: number): BookPose {
 }
 
 /**
- * The pose after `ms` milliseconds, with `scale` pixels per meter: the road is an arc, the measurements change
- * in proportion, the weight does the rest.
+ * Sample the motion at `ms`, convert meters to pixels with `scale`, and ease the book along an arc.
  */
 export function poseAt(path: Path, ms: number, scale: number): BookPose {
 	const { to, motion } = path;

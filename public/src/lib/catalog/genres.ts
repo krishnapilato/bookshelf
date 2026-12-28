@@ -1,4 +1,4 @@
-import { TEXT } from '#lib/text.ts';
+import { readText } from '#lib/text.ts';
 
 /** All kinds of the library, by family: the same as the management (admin/src/lib/library/types.ts). */
 const GENRE_FAMILIES = [
@@ -34,10 +34,12 @@ export interface GenreFamily {
 	genres: string[];
 }
 
-/** The whole families; a kind of catalog that is not in any ends at the bottom, so you can always choose. */
+/** Group genres by family and place unrecognized genres under Other. */
 export function genreFamilies(inUse: readonly string[]): GenreFamily[] {
 	const known = new Set<string>(GENRE_FAMILIES.flatMap(({ genres }) => [...genres]));
 	const others = inUse.filter((genre) => !known.has(genre));
 	const families = GENRE_FAMILIES.map(({ name, genres }) => ({ name, genres: [...genres] as string[] }));
-	return others.length > 0 ? [...families, { name: TEXT.filters.otherGenres, genres: others }] : families;
+	return others.length > 0
+		? [...families, { name: readText().filters.otherGenres, genres: others }]
+		: families;
 }

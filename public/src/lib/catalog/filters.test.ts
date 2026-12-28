@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeFilterLabels, FILTERS, lettersInUse, matchesFilters, noFilters } from './filters.ts';
+import { activeFilterLabels, FILTER_OPTIONS, lettersInUse, matchesFilters, noFilters } from './filters.ts';
 import type { Book } from './types.ts';
 
 const book = (overrides: Partial<Book>): Book => ({
@@ -36,7 +36,7 @@ describe('matchesFilters', () => {
 	});
 
 	it('has no availability filter: on the shelf every book can be taken home', () => {
-		expect(Object.keys(FILTERS)).toStrictEqual(['genre', 'letter', 'period']);
+		expect(Object.keys(FILTER_OPTIONS)).toStrictEqual(['genre', 'letter', 'period']);
 	});
 
 	it('shelves by the initial of the surname, ignoring accents and first names', () => {
@@ -48,7 +48,7 @@ describe('matchesFilters', () => {
 	});
 
 	it('offers every period that a filter can produce, with no gaps between them', () => {
-		const periods = FILTERS.period.options.slice(1);
+		const periods = FILTER_OPTIONS.period.slice(1);
 		for (let year = 1450; year <= 2100; year++) {
 			const hits = periods.filter((period) => matchesFilters(book({ year }), { ...noFilters(), period }));
 			expect(hits, String(year)).toHaveLength(1);

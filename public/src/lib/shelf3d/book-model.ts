@@ -1,17 +1,17 @@
-/** The 3D book and what it takes to draw it: both the shelf and the flight in the card use it. */
+/** Shared models, lighting and camera setup for the shelf and the book viewer. */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GROUND_SHADOW, SHELF_DEPTH, WALL_GAP, WALL_SHADOW } from './measures.ts';
 
 export const TILT = THREE.MathUtils.degToRad(20);
 export const LEAN = 0.04;
-/** Distance and height of the observer, in pixels: the closer, the more the perspective is strong. */
+/** Camera distance and eye height, in pixels. */
 const VIEW_DISTANCE = 1800;
 export const VIEW_HEIGHT = 360;
 
 const models = new Map<string, Promise<THREE.Group>>();
 
-/** The model is unloaded once and remains in memory for the whole visit. */
+/** Load each model once and reuse it for the rest of the visit. */
 export function loadBookModel(url: string): Promise<THREE.Group> {
 	const known = models.get(url);
 	if (known) return known;
@@ -27,10 +27,10 @@ export function loadBookModel(url: string): Promise<THREE.Group> {
 }
 
 export function addLights(scene: THREE.Scene): THREE.DirectionalLight[] {
-	// Light of the neutral day, like the blue background of the interface: no warm wood that colors.
+	// Use neutral daylight to preserve the colors of the covers.
 	scene.add(new THREE.HemisphereLight(0xffffff, 0xc9ced6, 1.6));
 	const key = new THREE.DirectionalLight(0xfffcf7, 1.6);
-	// Nearly in front and from above: the shadow falls short, behind and under the books, never as a side block.
+	// Place the key light high and forward so shadows fall under and behind the books.
 	key.position.set(-200, 1100, 1400);
 	const top = new THREE.DirectionalLight(0xffffff, 0.8);
 	top.position.set(300, 1500, -500);
@@ -79,7 +79,7 @@ export function matchingEyeHeight(
 function shadowCatcher(opacity: number): THREE.Mesh {
 	const mesh = new THREE.Mesh(
 		new THREE.PlaneGeometry(1, 1),
-		// Just receives shadows: you don't have to cover the table and hips, which come back.
+		// Draw shadows on this surface while leaving the shelf and book sides visible.
 		new THREE.ShadowMaterial({ color: 0x1c2733, opacity, depthWrite: false })
 	);
 	mesh.receiveShadow = true;

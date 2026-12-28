@@ -6,6 +6,7 @@
 
 	let open = $state(false);
 	let root: HTMLElement;
+	let trigger: HTMLButtonElement;
 	let dark = $state(false);
 	let language = $state<Language>('it');
 	const languages = [
@@ -25,8 +26,7 @@
 		language = localStorage.getItem('bookshelf-language') === 'en' ? 'en' : 'it';
 		dark = localStorage.getItem('bookshelf-theme') === 'dark';
 		setLanguage(language);
-		document.documentElement.lang = language;
-		applyTheme(dark);
+		document.documentElement.dataset['theme'] = dark ? 'dark' : 'light';
 	});
 
 	function applyTheme(next: boolean): void {
@@ -39,13 +39,13 @@
 		language = next;
 		localStorage.setItem('bookshelf-language', next);
 		setLanguage(next);
-		document.documentElement.lang = next;
 	}
 </script>
 
 <div class="preferences" bind:this={root}>
 	<button
 		class="icon-btn"
+		bind:this={trigger}
 		type="button"
 		aria-label={preferencesLabel}
 		aria-expanded={open}
@@ -60,13 +60,15 @@
 			tabindex="-1"
 			aria-label={preferencesLabel}
 			onkeydown={(event) => {
-				if (event.key === 'Escape') open = false;
+				if (event.key === 'Escape') {
+					open = false;
+					trigger.focus();
+				}
 			}}
 		>
 			<p>{language === 'it' ? 'Aspetto' : 'Appearance'}</p>
 			<div class="choices" role="group" aria-label={language === 'it' ? 'Tema' : 'Theme'}>
 				<button
-					class={{ chosen: !dark }}
 					aria-pressed={!dark}
 					onclick={() => {
 						applyTheme(false);
@@ -75,7 +77,6 @@
 					{language === 'it' ? 'Chiaro' : 'Light'}
 				</button>
 				<button
-					class={{ chosen: dark }}
 					aria-pressed={dark}
 					onclick={() => {
 						applyTheme(true);
@@ -88,7 +89,6 @@
 			<div class="choices" role="group" aria-label={languageLabel}>
 				{#each languages as { value, label } (value)}
 					<button
-						class={{ chosen: language === value }}
 						aria-pressed={language === value}
 						onclick={() => {
 							chooseLanguage(value);
@@ -182,7 +182,7 @@
 		cursor: pointer;
 	}
 
-	.choices button.chosen {
+	.choices button[aria-pressed='true'] {
 		color: var(--md-on-secondary-container);
 		background: var(--md-secondary-container);
 	}

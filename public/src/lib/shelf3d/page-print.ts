@@ -1,7 +1,7 @@
 /** What is printed on the first pages: only what the library really knows about the book. */
 import { cardRows } from '#lib/catalog/pages.ts';
 import type { Book } from '#lib/catalog/types.ts';
-import { LIBRARY, TEXT } from '#lib/text.ts';
+import { italianText, LIBRARY } from '#lib/text.ts';
 import type { Spine } from '#lib/catalog/spine.ts';
 import { seeded } from './wear.ts';
 import { cssColor, wrapText } from './spine-label.ts';
@@ -186,7 +186,7 @@ export function drawExLibris(): HTMLCanvasElement {
 	const [canvas, ctx] = sheet();
 	if (!ctx) return canvas;
 	ctx.fillStyle = FAINT;
-	lines(ctx, TEXT.print.exLibris, 26, 400, 520, 1);
+	lines(ctx, italianText.print.exLibris, 26, 400, 520, 1);
 	ctx.fillStyle = INK;
 	lines(ctx, LIBRARY, 34, 500, 580, 2);
 	return canvas;

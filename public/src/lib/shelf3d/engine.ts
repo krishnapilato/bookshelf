@@ -1,7 +1,6 @@
 /**
- * A shared WebGL context renders offscreen and copies the resulting frame to
- * multiple surfaces (the shelf, the stage of the flight, the book in hand). Models, programs and printed doses
- * share: moving from one surface to another does not recreate anything, so it does not wait.
+ * A single offscreen WebGL context draws the shelf, view transitions and the held book.
+ * All three surfaces reuse the same models, shaders and spine textures.
  */
 import * as THREE from 'three';
 import type { ShelfItem } from '#lib/catalog/shelf.ts';
@@ -20,8 +19,7 @@ import { CAPACITY, ShelfBooks } from './shelf-books.ts';
 import { drawPageEdges } from './spine-label.ts';
 
 /**
- * Where and how a book stands: center in pixels of the surface, `tilt` towards who looks (0–1), angles in
- * radians.
+ * Position and dimensions in canvas pixels, forward tilt from 0 to 1, and angles in radians.
  */
 export interface BookPose {
 	x: number;
@@ -39,16 +37,16 @@ export interface Placement {
 	pose: BookPose;
 }
 
-/** The shelf: at what height of the surface, and how much its shadows can be seen (0–1). */
+/** Shelf floor position and shadow strength, from 0 to 1. */
 export interface Stage {
 	floor: number;
 	ground: number;
-	/** Even the table, how much you see (0–1): otherwise it draws the page. */
+	/** 3D shelf opacity. Leave unset when the page draws the shelf. */
 	plank?: number;
 	eyeHeight?: number;
 }
 
-/** A scene and where you look at it. */
+/** A scene and its camera. */
 export interface Shot {
 	scene: THREE.Scene;
 	camera: THREE.PerspectiveCamera;
@@ -57,13 +55,12 @@ export interface Shot {
 export interface Engine {
 	renderer: THREE.WebGLRenderer;
 	/**
-	 * Draw the books in their poses and copy the image on the surface. True if some backs are still to be
-	 * printed.
+	 * Draw the books onto the destination canvas. Return true while spine textures are pending.
 	 */
 	drawBooks: (surface: HTMLCanvasElement, placements: readonly Placement[], stage: Stage) => boolean;
-	/** Draw more scenes on the other (books in hand) and copy the image on the surface. */
+	/** Composite scenes in order onto the destination canvas. */
 	drawScenes: (surface: HTMLCanvasElement, scenes: readonly Shot[]) => void;
-	/** Print the book spines before they serve, a little by frame. */
+	/** Prepare spine textures across animation frames. */
 	warm: (items: readonly ShelfItem[]) => Promise<void>;
 }
 
@@ -87,7 +84,7 @@ class SharedEngine implements Engine {
 		this.renderer = createRenderer(this.source);
 		this.renderer.setScissorTest(true);
 		this.renderer.autoClear = false;
-		// Ask the graphics card if a program has errors makes it wait: you ask only in development.
+		// Shader diagnostics can block rendering. Enable them only in development.
 		this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
 		this.lights = addLights(this.scene);
 		this.shadows = createShadowRoom(this.scene);
@@ -108,8 +105,7 @@ class SharedEngine implements Engine {
 	}
 
 	/**
-	 * The design grows as far as it serves and never shrinks: re-allocating it to every surface change would
-	 * cost.
+	 * Grow the buffer only when needed to avoid reallocating it on every surface change.
 	 */
 	private fit(width: number, height: number): void {
 		if (width > this.buffer.width || height > this.buffer.height) {
@@ -129,7 +125,7 @@ class SharedEngine implements Engine {
 		if (!ctx || width === 0 || height === 0) return;
 		this.fit(width, height);
 		this.renderer.clear();
-		// Every scene in front of the preceding scenes: between one and the other only the depth is cleared.
+		// Clear depth between scenes so each one draws over the previous color buffer.
 		for (const { scene, camera } of scenes) {
 			this.renderer.clearDepth();
 			this.renderer.render(scene, camera);
@@ -161,7 +157,7 @@ class SharedEngine implements Engine {
 
 let engine: Promise<Engine> | null = null;
 
-/** The engine: turns on at the first request and remains on. If you do not turn on, the request after retry. */
+/** Initialize the shared engine on demand and allow retry after a load failure. */
 export function getEngine(modelUrl: string): Promise<Engine> {
 	engine ??= Promise.all([loadBookModel(modelUrl), loadWood(8)]).then(
 		([model, wood]) => new SharedEngine(model, wood)
@@ -172,7 +168,7 @@ export function getEngine(modelUrl: string): Promise<Engine> {
 	return engine;
 }
 
-/** A free moment: Safari does not have requestIdleCallback, it takes a moment to wait. */
+/** Yield until the browser is idle, with a timer fallback. */
 export const idle = (): Promise<void> =>
 	new Promise((done) => {
 		if ('requestIdleCallback' in window) {
@@ -186,8 +182,7 @@ export const idle = (): Promise<void> =>
 	});
 
 /**
- * He prepares the books in free times, who leaves before it is finished prepares for himself those who are
- * missing.
+ * Prepare spine textures in idle batches. Cancel the remaining work when the caller leaves.
  */
 export function warmWhenIdle(modelUrl: string, items: readonly ShelfItem[]): () => void {
 	const work = { stopped: false };

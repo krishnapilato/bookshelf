@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import { ADDRESS } from '#lib/text.ts';
-import { ALL, FILTER_KEYS, FILTERS, noFilters, type FilterKey, type Filters } from './filters.ts';
+import { ALL, FILTER_KEYS, FILTER_OPTIONS, noFilters, type FilterKey, type Filters } from './filters.ts';
 import { bookId, genreName, plainText } from './types.ts';
 
 /** How to look at the books: the shelf (departure) or the list. */
@@ -44,7 +44,7 @@ export function readCriteria(params: URLSearchParams): Criteria {
 	for (const key of FILTER_KEYS) {
 		const value = single(params, PARAMS[key])?.normalize('NFC').trim();
 		// The genus can be any valid name: the list grows with the catalog.
-		const valid = key === 'genre' ? v.is(genreName, value) : FILTERS[key].options.includes(value ?? '');
+		const valid = key === 'genre' ? v.is(genreName, value) : FILTER_OPTIONS[key].includes(value ?? '');
 		if (value && valid) filters[key] = value;
 	}
 	return { query, filters, view: single(params, VIEW_PARAM) === LIST_VALUE ? 'list' : 'shelf' };

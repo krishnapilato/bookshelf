@@ -1,6 +1,6 @@
 /**
- * The extracted book, in 3D: flies from the shelf to the tab and back, turns and opens in hand. Same model, same
- * lights, including shadow. The surface covers the whole window inside the <dialog>.
+ * Moves a 3D book between the shelf and the viewer, then handles rotation, opening and page turns.
+ * The viewer canvas fills the dialog.
  */
 import * as THREE from 'three';
 import { FIRST_SPREAD, LEAVES } from '#lib/catalog/pages.ts';
@@ -17,29 +17,29 @@ import { createReading, type Held } from './reading.ts';
 import { Shake } from './shake.ts';
 import { createSpin, shortest } from './spin.ts';
 
-/** The times, for a medium book: it leans, then it comes in hand already of three quarters. */
+/** Timing for the shelf lift, handoff and return of a medium book. */
 const LEAN_MS = 390;
 const SWEEP_MS = 1080;
 const RETURN_MS = 620;
 /** If anything prevented the book from closing, after this time it still returns to its place. */
 const SHUT_AT_MOST_MS = 5000;
-/** As the book faces when it opens, it returns three-quarters when it closes (of time). */
+/** Time constant for turning to face the reader during opening and back to an angle when closing. */
 const FACING_MS = 260;
-/** The cover is closed: the last attic is already in flight. */
+/** Below this angle, the cover can finish closing during the return flight. */
 const SHUT_ANGLE = 0.014;
-/** As far as he approaches, and as far as he gets there. */
+/** Maximum zoom and the time constant for easing toward it. */
 const MAX_ZOOM = 2.4;
 const ZOOM_MS = 110;
 const FACING_UNTIL = 0.7;
-/** How much the cover remains, when it shows how it opens. */
+/** Duration of the cover lift hint. */
 const HINT_MS = 620;
 /** How large a page is, compared to the book height. */
 const PAGE_WIDTH = 0.64;
-/** How far beyond the pages you can still take: the perspective approaches them. */
+/** Allow the grip to extend past the page bounds to account for perspective. */
 const AROUND = 1.2;
-/** The cover is taken from the edge: the more in here, the book turns. */
+/** Dragging the cover's outer edge opens it. Dragging farther in rotates the book. */
 const COVER_EDGE = -0.42;
-/** From what in a stratton you feel, and every thing at the most they whip the pages. */
+/** Minimum motion for cover and page sounds, and the interval between page sounds. */
 const CLAP_HEARD = 0.9;
 const FLUTTER_HEARD = 0.35;
 const FLUTTER_EVERY_MS = 95;
@@ -66,9 +66,9 @@ class HeldBook implements Flight3D {
 	private lastFrame = 0;
 	private lastFlutter = 0;
 	private finishPlay: (() => void) | undefined;
-	/** Called when the cover closes, touches the pages. */
+	/** Called when the closing cover reaches the pages. */
 	private onshut: (() => void) | undefined;
-	/** The place of the book in the tab; null until it has arrived, and again when you leave. */
+	/** The viewer slot, set while the book is in hand. */
 	private place: HTMLElement | null = null;
 	private stopFollowing: (() => void) | undefined;
 	private disposed = false;
@@ -89,7 +89,7 @@ class HeldBook implements Flight3D {
 		this.spin = createSpin(this.thickness * KG_PER_METRE);
 	}
 
-	/** It feels where the book is seen, and according to how much it weighs. */
+	/** Pan feedback by the book's screen position and scale it by weight. */
 	private tell(what: BookEvent, force = 1): void {
 		const x = this.pose ? (this.pose.x / window.innerWidth) * 2 - 1 : 0;
 		this.onevent(what, { x, heavy: this.heavy, force });
@@ -142,7 +142,7 @@ class HeldBook implements Flight3D {
 		});
 	}
 
-	/** The tape follows the book, and swings again when he stops. */
+	/** The ribbon follows the book and keeps swinging briefly after it stops. */
 	private swing(ms: number): boolean {
 		return this.pose ? this.book.swing(ms, this.pose) : false;
 	}
@@ -194,7 +194,7 @@ class HeldBook implements Flight3D {
 		});
 	}
 
-	/** Scosso: the cover beats, and the pages frusciano, as much as the strattone. */
+	/** Scale the cover clap and page rustle by the force of the shake. */
 	private hearShake(push: number, now: number): void {
 		const { clapped } = this.reading;
 		if (clapped > CLAP_HEARD) this.tell('shut', Math.min(0.8, clapped / 9));
@@ -208,14 +208,14 @@ class HeldBook implements Flight3D {
 	private noticeShut(): void {
 		const shut = !this.reading.open && this.reading.cover.angle < SHUT_ANGLE;
 		if (shut && !this.wasShut) this.tell('shut');
-		// The cover nod is not an opening.
+		// A brief cover lift still counts as closed.
 		this.wasShut = this.wasShut ? this.reading.cover.angle < 0.4 : shut;
 		if (!shut) return;
 		this.onshut?.();
 		this.onshut = undefined;
 	}
 
-	/** Landed, the book follows its place: if the window changes, he also changes. */
+	/** After arrival, follow the slot as the viewport changes. */
 	private follow(landing: HTMLElement): void {
 		this.place = landing;
 		this.stopFollowing = followPlace(landing, () => {
@@ -241,7 +241,7 @@ class HeldBook implements Flight3D {
 		if (this.disposed || run !== this.generation) return;
 		this.tell('land');
 		this.follow(landing);
-		// The pages are printed now, one for free: when you open it they are ready.
+		// Prepare the page textures during idle time before the book is opened.
 		void this.book.dressPages();
 		this.animate();
 	}
@@ -253,7 +253,7 @@ class HeldBook implements Flight3D {
 		const from = { ...now, yaw: shortest(now.yaw) };
 		const out = lifted({ ...end, tilt: 1 });
 		const back = gesture(this.thickness, RETURN_MS, easeInOutCubic, metres(from, out));
-		// Drawing between the neighbors, the canvas crawls on the canvas.
+		// Play the cloth friction sound as the book slides between its neighbors.
 		setTimeout(() => {
 			if (!this.disposed) this.tell('slide');
 		}, back.duration);
@@ -331,7 +331,7 @@ class HeldBook implements Flight3D {
 		this.changed();
 	}
 
-	/** What is at this point: the cover, a page, the book, or nothing. */
+	/** Hit-test the cover, a page or the book body. */
 	private partAt(x: number, y: number): Held | 'book' {
 		const { pose } = this;
 		if (!this.place || !pose) return null;
@@ -340,7 +340,7 @@ class HeldBook implements Flight3D {
 			if (!hit) return null;
 			return hit.edge ? 'cover' : 'book';
 		}
-		// Around the open book there is nothing to take: a touch there closes the tab.
+		// Tapping outside an open book closes the viewer.
 		const beside = Math.abs(x - seamX(pose)) > PAGE_WIDTH * pose.height * AROUND;
 		if (beside || Math.abs(y - pose.y) > (pose.height / 2) * AROUND) return null;
 		const { turned } = this.reading;
@@ -430,7 +430,7 @@ class HeldBook implements Flight3D {
 	}
 }
 
-/** `onpage` warns when the book opens, closes or changes page; `onevent` when something touches something. */
+/** `onpage` reports changes to the open spread. `onevent` reports motion and contact feedback. */
 export async function createFlight(
 	canvas: HTMLCanvasElement,
 	models: BookModels,

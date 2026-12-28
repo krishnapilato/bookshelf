@@ -3,7 +3,7 @@
  * it abbreviates as the typographers do (the other authors, the initials of the names). Never with the dots: a
  * cut name is not recognized.
  */
-import { TEXT } from '#lib/text.ts';
+import { readText } from '#lib/text.ts';
 
 export interface SpineAuthor {
 	lines: string[];
@@ -52,7 +52,7 @@ export function spineAuthor(author: string, width: number): SpineAuthor {
 	const full = author.trim().replace(/\s+/g, ' ');
 	const people = full.split(', ');
 	const first = people[0] ?? full;
-	const others = people.length > 1 ? TEXT.book.others : '';
+	const others = people.length > 1 ? readText().book.others : '';
 	const candidates = [full, first + others, initials(first) + others].map((text) => text.toUpperCase());
 	let best: SpineAuthor = { lines: [], size: 0 };
 	for (const text of candidates) {

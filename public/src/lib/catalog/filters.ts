@@ -1,31 +1,31 @@
-import { LOCALE, TEXT } from '#lib/text.ts';
+import { italianText, LOCALE, readText } from '#lib/text.ts';
 import { authorLetter } from './format.ts';
 import type { Book } from './types.ts';
 
-export const ALL = TEXT.filters.all;
+export const ALL = italianText.filters.all;
 
 const PERIODS = [
-	{ label: TEXT.filters.before(1990), from: 0, to: 1989 },
+	{ label: italianText.filters.before(1990), from: 0, to: 1989 },
 	{ label: '1990–1999', from: 1990, to: 1999 },
 	{ label: '2000–2009', from: 2000, to: 2009 },
 	{ label: '2010–2019', from: 2010, to: 2019 },
-	{ label: TEXT.filters.since(2020), from: 2020, to: 9999 }
+	{ label: italianText.filters.since(2020), from: 2020, to: 9999 }
 ];
 
 export const LETTERS = Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i));
 
-export const FILTERS = {
-	/** The genres are in genres.ts, by family: here is only "all". */
-	genre: { title: TEXT.filters.genre, options: [ALL] },
-	letter: { title: TEXT.filters.letter, options: [ALL, ...LETTERS] },
-	period: { title: TEXT.filters.period, options: [ALL, ...PERIODS.map((period) => period.label)] }
+export const FILTER_OPTIONS = {
+	/** The actual genre choices come from the catalog. */
+	genre: [ALL],
+	letter: [ALL, ...LETTERS],
+	period: [ALL, ...PERIODS.map((period) => period.label)]
 };
 
-export type FilterKey = keyof typeof FILTERS;
+export type FilterKey = keyof typeof FILTER_OPTIONS;
 export type Filters = Record<FilterKey, string>;
-export const FILTER_KEYS = Object.keys(FILTERS) as FilterKey[];
+export const FILTER_KEYS = Object.keys(FILTER_OPTIONS) as FilterKey[];
 
-/** The genera used in the catalogue, in alphabetical order. */
+/** Genres present in the catalog, sorted in Italian alphabetical order. */
 export function genresInUse(books: readonly Book[]): string[] {
 	return [...new Set(books.flatMap((book) => book.genres))].toSorted((a, b) => a.localeCompare(b, LOCALE));
 }
@@ -37,11 +37,11 @@ export function noFilters(): Filters {
 /** In the menu the active letter reads better as "Authors in C". */
 export function activeFilterLabels(filters: Filters): string[] {
 	return FILTER_KEYS.filter((key) => filters[key] !== ALL).map((key) =>
-		key === 'letter' ? TEXT.filters.authorsIn(filters.letter) : filters[key]
+		key === 'letter' ? readText().filters.authorsIn(filters.letter) : filters[key]
 	);
 }
 
-/** The letters with at least one book: the others in the menu remain visible but off. */
+/** Initials present in the catalog. The menu disables the others. */
 export function lettersInUse(books: readonly Book[]): Set<string> {
 	return new Set(books.map(authorLetter));
 }

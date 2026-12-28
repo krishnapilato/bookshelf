@@ -10,7 +10,7 @@
 		activeFilterLabels,
 		ALL,
 		FILTER_KEYS,
-		FILTERS,
+		FILTER_OPTIONS,
 		LETTERS,
 		noFilters,
 		type FilterKey,
@@ -228,7 +228,7 @@
 						{/each}
 					{/each}
 				{:else}
-					{#each FILTERS[shownKey].options as option (option)}
+					{#each FILTER_OPTIONS[shownKey] as option (option)}
 						{@render choice(option)}
 					{/each}
 				{/if}
