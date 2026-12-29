@@ -38,8 +38,8 @@ test('a row says title and author, and only that: nothing opens', async ({ page 
 	const row = rows(page).first();
 	await expect(row).toContainText('Il giardino di Putignano');
 	await expect(row).toContainText('Vitalico Annunziata');
-	await expect(list(page).getByRole('button')).toHaveCount(0);
-	await expect(list(page).getByRole('link')).toHaveCount(0);
+	await expect(rows(page).getByRole('button')).toHaveCount(0);
+	await expect(rows(page).getByRole('link')).toHaveCount(0);
 	// Also on the ready page: the change of animated view only answers then.
 	await page.waitForTimeout(1500);
 	await row.click();
@@ -56,6 +56,24 @@ test('the list scrolls from the keyboard', async ({ page }) => {
 		await page.keyboard.press('End');
 		expect(await scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
 	}).toPass();
+});
+
+test('scrolling the list the books stay behind, then stand upright again', async ({ page }) => {
+	await page.goto('/?vista=elenco');
+	const scroller = list(page).locator('.scroller');
+	const tilted = () =>
+		scroller.locator('[data-spine]').evaluateAll((books) => books.filter((book) => book.style.rotate).length);
+	await expect(async () => {
+		// Little by little, like a wheel: a jump moves nothing.
+		await scroller.evaluate(async (el) => {
+			for (let i = 0; i < 15; i++) {
+				el.scrollTop += 30;
+				await new Promise(requestAnimationFrame);
+			}
+		});
+		expect(await tilted()).toBeGreaterThan(0);
+	}).toPass();
+	await expect.poll(tilted).toBe(0);
 });
 
 test('the books fly between shelf and list: the plank stays still, and every row ends up readable', async ({

@@ -7,7 +7,7 @@ import { NEARBY_PX } from '#lib/shelf3d/measures.ts';
 import type { BookPose } from '#lib/shelf3d/engine.ts';
 import type { Path } from './flight-path.ts';
 import { reachFrom } from './reach.ts';
-import { listOf, shelfEm } from './shelf-dom.ts';
+import { headings, listOf, shelfEm } from './shelf-dom.ts';
 
 /** A row of the list is high at least so: decide how many there can be. */
 const ROW_PX = 60;
@@ -55,7 +55,8 @@ function seen(spine: HTMLElement, pose: BookPose): boolean {
 	const scroller = spine.closest('.scroller')?.getBoundingClientRect();
 	if (!inside(pose) || !scroller) return false;
 	return listOf(spine)
-		? pose.y > scroller.top && pose.y < scroller.bottom
+		? // The letter covers the top of the list.
+			pose.y > scroller.top + (headings()[0]?.offsetHeight ?? 0) && pose.y < scroller.bottom
 		: pose.x > scroller.left && pose.x < scroller.right;
 }
 

@@ -96,10 +96,4 @@
 	.carved .ink {
 		opacity: 0;
 	}
-
-	@media (height <= 500px) {
-		footer:not(.engraved) {
-			display: none;
-		}
-	}
 </style>

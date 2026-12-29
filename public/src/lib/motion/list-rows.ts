@@ -1,12 +1,12 @@
 /** The rows of the list that open and close behind their back (WAAPI: they stop by themselves). */
 const REVEAL_EASE = 'cubic-bezier(.2,.7,.1,1)';
 /** The closed line: only the seat of the book spine is discovered. */
-const CLOSED = 'inset(8px calc(100% - 48px) 8px 8px round 16px)';
-const OPEN = 'inset(0 0 0 0 round 16px)';
+const CLOSED = 'inset(4px calc(100% - 40px) 4px 8px)';
+const OPEN = 'inset(0)';
 /** What comes into the scene one thing after the other. */
 const TEXTS = '.title, .author, .year';
 
-/** The line comes from behind the back: first his card, then title, author and year, one after the other. */
+/** The line comes from behind the back: first the row, then title, author and year, one after the other. */
 export function openRow(row: HTMLElement): void {
 	row.style.visibility = 'visible';
 	row.animate(
@@ -46,4 +46,11 @@ export function closeRow(row: HTMLElement, delay: number): void {
 		],
 		{ ...timing, duration: 420, delay: delay + 80 }
 	);
+}
+
+/** The sheet and its letters vanish: under the books that take off only the page remains. */
+export function closeSheet(sheet: HTMLElement | null, letters: readonly HTMLElement[]): void {
+	const timing = { duration: 420, easing: 'ease-in-out', fill: 'forwards' } as const;
+	sheet?.animate({ opacity: 0 }, { ...timing, pseudoElement: '::before' });
+	for (const letter of letters) letter.animate({ opacity: 0 }, timing);
 }

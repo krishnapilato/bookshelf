@@ -9,7 +9,7 @@ import { authorLetter, normalize } from './format.ts';
 import { PAGE_SIZE, type Book, type SearchPage } from './types.ts';
 
 export { PAGE_SIZE };
-/** At the opening: the last books arrived in the library. */
+/** At the opening: the last books arrived in the library, in the order of a real shelf. */
 const OPENING_SIZE = 50;
 
 export type Wanted = Pick<Criteria, 'query' | 'filters'>;
@@ -22,20 +22,28 @@ export interface Catalog {
 	newest: Book[];
 }
 
+const byShelfMark = (a: { shelfMark: string }, b: { shelfMark: string }) =>
+	a.shelfMark.localeCompare(b.shelfMark, LOCALE);
+
 /** Ready for research: only the books that you can take now. */
 export function indexBooks(all: readonly Book[]): Catalog {
 	const books = all.filter((book) => book.dueBack === null);
+	const searchable = books.map((book) => ({
+		book,
+		title: normalize(book.title),
+		author: normalize(book.author),
+		shelfMark: `${authorLetter(book)} ${normalize(book.author.split(' ').at(-1) ?? '')} ${normalize(book.title)}`
+	}));
 	return {
 		books,
-		searchable: books.map((book) => ({
-			book,
-			title: normalize(book.title),
-			author: normalize(book.author),
-			shelfMark: `${authorLetter(book)} ${normalize(book.author.split(' ').at(-1) ?? '')} ${normalize(book.title)}`
-		})),
+		searchable,
 		letters: [...lettersInUse(books)].filter(Boolean).toSorted(),
 		genres: genresInUse(books),
-		newest: books.toSorted((a, b) => b.addedAt.localeCompare(a.addedAt)).slice(0, OPENING_SIZE)
+		newest: searchable
+			.toSorted((a, b) => b.book.addedAt.localeCompare(a.book.addedAt))
+			.slice(0, OPENING_SIZE)
+			.toSorted(byShelfMark)
+			.map(({ book }) => book)
 	};
 }
 
@@ -70,7 +78,7 @@ export function searchIn(
 		.filter(({ book }) => matchesFilters(book, filters))
 		.map((entry) => ({ ...entry, rank: wanted ? relevance(entry.title, entry.author, wanted) : 0 }))
 		.filter(({ rank }) => rank >= 0)
-		.toSorted((a, b) => a.rank - b.rank || a.shelfMark.localeCompare(b.shelfMark, LOCALE));
+		.toSorted((a, b) => a.rank - b.rank || byShelfMark(a, b));
 	return {
 		books: hits.slice(offset, offset + limit).map(({ book }) => book),
 		total: hits.length

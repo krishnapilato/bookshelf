@@ -35,6 +35,7 @@ export const TEXT = {
 		label: 'Cerca per titolo o autore'
 	},
 	results: {
+		heading: 'Risultati',
 		empty: 'Lo scaffale si sta riempiendo: torna presto.',
 		none: 'Nessun libro trovato. Chiedi al banco: lo cerchiamo per te.',
 		found(total: number, shown: number, list: boolean): string {

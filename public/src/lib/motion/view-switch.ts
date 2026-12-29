@@ -24,8 +24,19 @@ import {
 	outside,
 	PULL_MS
 } from './flight-path.ts';
-import { closeRow, openRow } from './list-rows.ts';
-import { allRows, anySpine, plank, rowOf, scrollerOf, shelf, shelfDrawing, spineOf } from './shelf-dom.ts';
+import { closeRow, closeSheet, openRow } from './list-rows.ts';
+import {
+	allRows,
+	anySpine,
+	headings,
+	list,
+	plank,
+	rowOf,
+	scrollerOf,
+	shelf,
+	shelfDrawing,
+	spineOf
+} from './shelf-dom.ts';
 import { near, poseOf, travellers, type Traveller } from './travellers.ts';
 
 type View = 'shelf' | 'list';
@@ -224,6 +235,7 @@ class Stage implements ViewFlight {
 			this.leavePlank = farewellPlank(this.hidden);
 			return Promise.resolve();
 		}
+		closeSheet(list()?.parentElement ?? null, headings());
 		const start = performance.now();
 		const leaving = this.books.filter((book) => book.near);
 		const order = new Map(leaving.map((book, index) => [book, index]));
@@ -346,7 +358,8 @@ class Stage implements ViewFlight {
 		const row = id ? rowOf(id) : null;
 		const element = to === 'list' ? (row ?? spine) : spine;
 		const rect = element.getBoundingClientRect();
-		if (to === 'list') scroller.scrollTop += rect.top - view.top - 4;
+		// Below the letter, which stays at the top of the list.
+		if (to === 'list') scroller.scrollTop += rect.top - view.top - (headings()[0]?.offsetHeight ?? 0);
 		else scroller.scrollLeft += rect.left - view.left - 24;
 	}
 

@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import type Lenis from 'lenis';
 	import { useEventListener, watch } from 'runed';
 	import type { CaptionOf, OpenedBook, ShelfItem } from '#lib/catalog/shelf.ts';
 	import type { Book as BookData } from '#lib/catalog/types.ts';
 	import { leaveInTurn, visibleIn } from '#lib/motion/leave.ts';
-	import { WheelGlide } from '#lib/motion/wheel-glide.ts';
+	import { smoothScroll } from '#lib/motion/smooth-scroll.ts';
 	import { dropIn, nearestBook, places, rearrange } from '#lib/motion/shelf-moves.ts';
 	import { NEARBY_PX } from '#lib/shelf3d/measures.ts';
 	import { TEXT } from '#lib/text.ts';
@@ -149,7 +150,7 @@
 			const appended =
 				previous !== undefined && previous.length > 0 && previous.every((id, i) => ids[i] === id);
 			if (previous !== undefined && !appended) {
-				wheel.stop();
+				glide?.reset();
 				pauseCaption();
 				scroller?.scrollTo({ left: 0 });
 			}
@@ -187,7 +188,7 @@
 	function opening({ book, spine }: ShelfItem): OpenedBook | null {
 		const source = buttons[book.id];
 		if (!source || !scroller) return null;
-		wheel.stop();
+		glide?.reset();
 		scroller.scrollTop = 0;
 		returningId = book.id;
 		settling = true;
@@ -240,7 +241,7 @@
 			scrolling = undefined;
 			// When scrolling stops, align the first book with the edge of the plank.
 			if (scroller && !locked && !prefersReducedMotion.current)
-				wheel.glideTo(nearestBook(scroller, entries(items)));
+				glide?.scrollTo(nearestBook(scroller, entries(items)));
 			const under = items.find(({ book }) => buttons[book.id]?.matches(':hover, :focus-visible'));
 			if (under && !settling) showCaption(under.book);
 		}, 150);
@@ -265,9 +266,28 @@
 		}, 140);
 	}
 
-	const wheel = new WheelGlide(() => scroller);
+	/** The wheel runs the shelf horizontally, from anywhere on the page. */
+	let glide: Lenis | undefined;
+	$effect(() => {
+		if (!scroller || !row) return;
+		const own = smoothScroll(scroller, row, {
+			orientation: 'horizontal',
+			eventsTarget: window,
+			// The arrows have their own step, below.
+			smoothKeyboard: false,
+			enabled: () => !locked
+		});
+		glide = own;
+		return () => {
+			own.destroy();
+			glide = undefined;
+		};
+	});
+	// The books that take off are read where they are: the shelf must not still be gliding.
+	$effect(() => {
+		if (locked) glide?.reset();
+	});
 	$effect(() => () => {
-		wheel.stop();
 		clearTimeout(scrolling);
 		clearTimeout(captionTimer);
 	});
@@ -283,24 +303,12 @@
 			returningId = null;
 		}
 	);
-	useEventListener(
-		() => window,
-		'wheel',
-		(event) => {
-			if (!locked && !event.ctrlKey)
-				wheel.roll(event, Boolean(scroller?.contains(event.target as Node)), prefersReducedMotion.current);
-		},
-		{ passive: false }
-	);
 
 	function scrollWithArrows(event: KeyboardEvent): void {
 		const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
 		const typing = document.activeElement instanceof HTMLInputElement;
-		if (!direction || locked || typing || !scroller) return;
-		scroller.scrollBy({
-			left: direction * scroller.clientWidth * 0.5,
-			behavior: prefersReducedMotion.current ? 'instant' : 'smooth'
-		});
+		if (!direction || locked || typing || !scroller || !glide) return;
+		glide.scrollTo(glide.targetScroll + direction * scroller.clientWidth * 0.5);
 	}
 </script>
 

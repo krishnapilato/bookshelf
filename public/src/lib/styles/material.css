@@ -11,10 +11,8 @@
 	--md-on-surface: #1f1f1f;
 	--md-on-surface-variant: #444746;
 	--md-surface-container-lowest: #fff;
-	--md-surface-container-low: #f3f6fc;
 	--md-surface-container: #f0f4f9;
 	--md-surface-container-high: #e9eef6;
-	--md-surface-container-highest: #dde3ea;
 	--md-outline: #747775;
 	--md-outline-variant: #c4c7c5;
 
@@ -43,11 +41,7 @@
 	--spine-gold: #deb469;
 	--md-shape-s: 12px;
 	--md-shape-m: 20px;
-	--md-shape-l: 28px;
 	--md-shape-full: 999px;
-
-	/* Menu and tags: the container of Material, just transparent. */
-	--glass: color-mix(in srgb, var(--md-surface-container) 84%, transparent);
 	--md-elevation-2: 0 1px 2px rgb(0 0 0 / 30%), 0 2px 6px 2px rgb(0 0 0 / 15%);
 
 	/* Motion.kt springs: "spatial" with just a hint of bounce, "effects" without. */
@@ -57,6 +51,13 @@
 	--md-duration-effects: 260ms;
 	--md-duration-state: 150ms;
 	--md-font: 'Roboto Flex Variable', system-ui, sans-serif;
+
+	/* The light of the hour (daylight.ts), for the list: where a thing 1px thick casts its shadow. */
+	--cast-x: 0.14px;
+	--cast-y: 0.8px;
+
+	/* Titles in the list: the same face as the title page of the open book (page-print.ts). */
+	--title-font: 'Georgia', 'Noto Serif', serif;
 
 	/* Public site: text size growing on large screens, shelf width. */
 	--ui-scale: 1;

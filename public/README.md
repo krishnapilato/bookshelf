@@ -130,7 +130,7 @@ selects Rust 1.101.0 and WASI through rustup.
 | Types         | `strict`, `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`                                              |
 | Lint          | ESLint `strictTypeChecked`, Stylelint and Prettier, with zero warnings and complexity at most 12                   |
 | Unused code   | No findings from Knip                                                                                              |
-| Size          | At most 220 kB JavaScript and 8 kB CSS after Brotli compression                                                    |
+| Size          | At most 226 kB JavaScript and 8 kB CSS after Brotli compression                                                    |
 | Accessibility | axe WCAG 2.1 AA checks, AA contrast for spine titles and 3:1 contrast for decorative rules                         |
 | Requests      | CSP with `default-src 'none'`, no third-party resources or cookies, and application routes limited to GET and HEAD |
 

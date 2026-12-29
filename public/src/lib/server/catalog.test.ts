@@ -39,11 +39,12 @@ describe('mock catalog', () => {
 });
 
 describe('openingShelf', () => {
-	it('shows the 50 newest books, the newest first', async () => {
+	it('shows the 50 newest books, in the order of the shelf', async () => {
 		const shelf = await openingShelf();
 		const newest = books.toSorted((a, b) => b.addedAt.localeCompare(a.addedAt)).slice(0, 50);
 		expect(shelf).toHaveLength(50);
-		expect(shelf.map((b) => b.addedAt)).toStrictEqual(newest.map((b) => b.addedAt));
+		expect(shelf.map((b) => b.addedAt).toSorted()).toStrictEqual(newest.map((b) => b.addedAt).toSorted());
+		expect(shelf.map(authorLetter)).toStrictEqual(shelf.map(authorLetter).toSorted());
 		expect(new Set(shelf.map((b) => b.id)).size).toBe(50);
 	});
 });

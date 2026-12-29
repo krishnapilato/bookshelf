@@ -2,7 +2,7 @@
  * The names are in `data-part` attributes in the components (Shelf, Shelf3D, BookList) and not in the classes:
  * changing a style does not break the flight.
  */
-type Part = 'shelf' | 'layer' | 'books' | 'plank' | 'list' | 'row';
+type Part = 'shelf' | 'layer' | 'books' | 'plank' | 'list' | 'row' | 'heading';
 
 const parts = (name: Part): HTMLElement[] => [
 	...document.querySelectorAll<HTMLElement>(`[data-part="${name}"]`)
@@ -16,6 +16,8 @@ export const spineOf = (id: string): HTMLElement | null =>
 export const rowOf = (id: string): HTMLElement | null =>
 	spineOf(id)?.closest<HTMLElement>('[data-part="row"]') ?? null;
 export const allRows = (): HTMLElement[] => parts('row');
+export const headings = (): HTMLElement[] => parts('heading');
+export const list = (): HTMLElement | null => part('list');
 export const listOf = (spine: HTMLElement): HTMLElement | null =>
 	spine.closest<HTMLElement>('[data-part="list"]');
 /** What flows around a back, in one or another view. */

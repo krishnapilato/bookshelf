@@ -95,7 +95,7 @@ function catalog(): Promise<Catalog> {
 	return cached.catalog;
 }
 
-/** At the opening: the last 50 books arrived, from the most recent. */
+/** At the opening: the last 50 books arrived, by author. */
 export async function openingShelf(): Promise<Book[]> {
 	return (await catalog()).newest;
 }

@@ -23,18 +23,19 @@
 	import { css, daylight } from '#lib/shelf3d/daylight.ts';
 	import ViewSwitch from '#lib/components/ViewSwitch.svelte';
 	import BookModal from '#lib/components/BookModal.svelte';
-	import Footer from '#lib/components/Footer.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	onMount(wakeOnTouch);
 	onMount(() => {
-		const { top: high, mid, bottom } = daylight();
+		const { top: high, mid, bottom, from } = daylight();
 		const { style } = document.documentElement;
 		style.setProperty('--page-top', css(high));
 		style.setProperty('--page-mid', css(mid));
 		style.setProperty('--page-bottom', css(bottom));
+		style.setProperty('--cast-x', `${String(-from[0] / from[2])}px`);
+		style.setProperty('--cast-y', `${String(from[1] / from[2])}px`);
 	});
 
 	/** How many books prepare for the first flight: those that a wide screen shows. */
@@ -289,7 +290,7 @@
 	<meta name="description" content={TEXT.description} />
 </svelte:head>
 
-<div class="page">
+<div class={['page', { list }]}>
 	<main class={{ list, switching }}>
 		<h1 class="sr-only">{TEXT.heading}</h1>
 
@@ -311,7 +312,15 @@
 		</div>
 
 		{#if list}
-			<BookList bind:this={view} {items} arriving={arrival !== 'none'} onneedmore={() => void loadMore()} />
+			<BookList
+				bind:this={view}
+				{items}
+				byLetter={data.criteria.query === ''}
+				genre={data.criteria.filters.genre}
+				locked={switching}
+				arriving={arrival !== 'none'}
+				onneedmore={() => void loadMore()}
+			/>
 		{:else}
 			<Shelf
 				bind:this={view}
@@ -329,8 +338,6 @@
 			/>
 		{/if}
 	</main>
-
-	{#if list && !switching}<Footer />{:else if list}<div class="footer-space"></div>{/if}
 </div>
 
 <canvas class="stage" bind:this={stage} aria-hidden="true"></canvas>
@@ -350,17 +357,10 @@
 {/if}
 
 <style>
-	.footer-space {
-		height: 36px;
-	}
-
-	@media (height <= 500px) {
-		.footer-space {
-			height: 0;
-		}
-	}
-
 	.page {
+		/* The air above the search, and below the list. */
+		--edge: clamp(12px, 4svh, 64px);
+
 		display: flex;
 		flex-direction: column;
 		box-sizing: border-box;
@@ -375,13 +375,17 @@
 		background: linear-gradient(170deg, var(--page-top) 0%, var(--page-mid) 43%, var(--page-bottom) 100%);
 	}
 
+	.page.list {
+		padding-bottom: calc(env(safe-area-inset-bottom) + var(--edge));
+	}
+
 	main {
 		display: flex;
 		flex: 1 1 auto;
 		flex-direction: column;
 		justify-content: center;
 		min-height: 0;
-		padding: clamp(12px, 4svh, 64px) 0 0;
+		padding: var(--edge) 0 0;
 	}
 
 	/* Above all, transparent to the clicks; it is only seen while the books pass from one view to another. */
@@ -419,9 +423,12 @@
 
 	/* Horizontal phone: search at the top, and the shelf takes everything else. */
 	@media (height <= 500px) {
+		.page {
+			--edge: 8px;
+		}
+
 		main {
 			justify-content: flex-start;
-			padding-top: 8px;
 		}
 	}
 </style>
