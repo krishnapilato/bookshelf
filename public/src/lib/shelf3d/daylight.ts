@@ -1,5 +1,5 @@
 /**
- * The light of the reader's hour: cool from the left in the morning, warm and low from the right at sunset, a
+ * The light over the library at this hour: cool from the left in the morning, warm and low from the right at sunset, a
  * lamp at night. No Three.js in this file: the page tints its background with it before the 3D arrives.
  */
 type Triple = readonly [number, number, number];
@@ -83,17 +83,35 @@ function blend(a: Daylight, b: Daylight, t: number): Daylight {
 	};
 }
 
-/** Days in northern Italy last from 8.7 to 15.5 hours, and clocks move forward in summer. */
+/** Where the library is, in degrees north and east: the plain between Pavia and Alessandria. */
+const LATITUDE = 45;
+const LONGITUDE = 9;
+/** Degrees: the air bends the light, and the sun is a disk, so the day starts a little earlier. */
+const HORIZON = -0.833;
+
+const sin = (degrees: number): number => Math.sin((degrees * Math.PI) / 180);
+const cos = (degrees: number): number => Math.cos((degrees * Math.PI) / 180);
+
+/** The sun over the library: `hour` is 0 at noon, -1 at dawn and 1 at sunset; `noon` is how high it gets today. */
+function sunAt(date: Date): { hour: number; noon: number } {
+	const day = (date.getTime() - Date.UTC(date.getUTCFullYear(), 0)) / 864e5;
+	const tilt = -23.44 * cos((360 * (day + 10)) / 365);
+	// The sun is up to a quarter of an hour early or late on the clock.
+	const orbit = (360 * (day - 81)) / 365;
+	const minutes = 9.87 * sin(2 * orbit) - 7.53 * cos(orbit) - 1.5 * sin(orbit);
+	const turn = (((day % 1) * 360 + LONGITUDE + minutes / 4 + 360) % 360) - 180;
+	const half =
+		(Math.acos((sin(HORIZON) - sin(LATITUDE) * sin(tilt)) / (cos(LATITUDE) * cos(tilt))) * 180) / Math.PI;
+	return { hour: turn / half, noon: 90 - LATITUDE + tilt };
+}
+
 export function daylightAt(date: Date): Daylight {
-	const day =
-		(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(date.getFullYear(), 0)) / 864e5;
-	const winter = Math.cos((2 * Math.PI * (day + 10)) / 365);
-	const noon = 12.8 - 0.5 * winter;
-	const half = 6.05 - 1.7 * winter;
-	/** 0 at noon, 1 at dawn and at sunset. */
-	const sun = (date.getHours() + date.getMinutes() / 60 - noon) / half;
-	const low = blend(NOON, sun < 0 ? MORNING : EVENING, smooth(0.3, 0.85, Math.abs(sun)));
-	return blend(low, NIGHT, smooth(1, 1.25, Math.abs(sun)));
+	const { hour, noon } = sunAt(date);
+	const day = blend(NOON, hour < 0 ? MORNING : EVENING, smooth(0.3, 0.85, Math.abs(hour)));
+	// The colors above are of an equinox: in winter the sun stays lower all day, in summer higher.
+	const [x, y, z] = day.from;
+	const height = (y * sin(noon)) / sin(90 - LATITUDE);
+	return blend({ ...day, from: [x, height, z] }, NIGHT, smooth(1, 1.25, Math.abs(hour)));
 }
 
 let visit: Daylight | undefined;
