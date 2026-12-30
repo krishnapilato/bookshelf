@@ -23,7 +23,7 @@ It is read-only and uses no cookies or personal data.
     <td width="50%"><img src="docs/scheda.png" alt="An open book showing its title page, a curled corner and a ribbon"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/elenco.png" alt="The same books in a list with their titles, authors and publication years"></td>
+    <td width="50%"><img src="docs/elenco.png" alt="The same books in a card index by author initial, with titles, authors and publication years"></td>
     <td width="50%" align="center"><img src="docs/telefono.png" alt="The shelf and an open book on a phone"></td>
   </tr>
 </table>
