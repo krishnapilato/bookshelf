@@ -40,7 +40,7 @@ Italian and English, light and dark. How it works and how to try it: [`android/`
 ## The site
 
 <p align="center">
-  <a href="https://bookshelf-catalog.vercel.app"><img src="public/docs/shelf.webp" alt="At sunset, a book leaves the shelf, opens, turns a page and goes back to its place; then the books fly one by one into a list and return to the shelf" width="100%"></a>
+  <a href="https://bookshelf-catalog.vercel.app"><img src="public/docs/shelf.webp" alt="At sunset, a book leaves the shelf, opens, turns a page and goes back to its place; then the books fly one by one into a card index by author, which scrolls to the end, and return to the shelf" width="100%"></a>
 </p>
 
 ## At a glance
