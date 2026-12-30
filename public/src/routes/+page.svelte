@@ -4,7 +4,6 @@
 	import { goto } from '$app/navigation';
 	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { Debounced, watch } from 'runed';
 	import { bookParams, queryText, writeCriteria, type Criteria } from '#lib/catalog/criteria.ts';
 	import type { Filters } from '#lib/catalog/filters.ts';
 	import { TEXT } from '#lib/text.ts';
@@ -201,14 +200,11 @@
 		if (switching) deferred = criteria;
 		else void show(criteria);
 	}
-	const typed = new Debounced(() => queryText(search), 260);
-	watch(
-		() => typed.current,
-		(query) => {
-			if (query !== data.criteria.query) update({ ...(deferred ?? criteria), query });
-		},
-		{ lazy: true }
-	);
+
+	/** Only on Enter, by choice: neither the shelf nor the list moves while you write. */
+	function searchTyped(): void {
+		update({ ...(deferred ?? criteria), query: queryText(search) });
+	}
 
 	async function loadMore(): Promise<void> {
 		if (switching) return;
@@ -295,7 +291,7 @@
 		<h1 class="sr-only">{TEXT.heading}</h1>
 
 		<div class="top" bind:this={top}>
-			<SearchBar bind:value={search} {resultText}>
+			<SearchBar bind:value={search} {resultText} onsearch={searchTyped}>
 				{#snippet filter()}
 					<ViewSwitch {criteria} onswitch={() => void switchView()} />
 					<FilterMenu
@@ -304,7 +300,7 @@
 						letters={data.letters}
 						genres={data.genres}
 						onchange={(filters: Filters) => {
-							update({ ...criteria, query: queryText(search), filters });
+							update({ ...(deferred ?? criteria), filters });
 						}}
 					/>
 				{/snippet}

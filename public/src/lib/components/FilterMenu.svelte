@@ -187,8 +187,9 @@
 
 			<span class="pane" hidden={openKey === null} bind:this={values}>
 				<button type="button" class="back" onclick={back} aria-label={TEXT.filters[shownKey]}>
+					<strong>{TEXT.filters[shownKey]}</strong>
 					<Back aria-hidden="true" />
-					{TEXT.filters.back} <strong>{TEXT.filters[shownKey]}</strong>
+					{TEXT.filters.back}
 				</button>
 				{#if shownKey === 'letter'}
 					<FilterOption
@@ -443,7 +444,6 @@
 	.back {
 		position: sticky;
 		top: 0;
-		justify-content: space-between;
 		z-index: 1;
 		gap: 10px;
 		min-height: 52px;
@@ -451,6 +451,11 @@
 		font-size: calc(16px * var(--ui-scale));
 		font-weight: 600;
 		color: var(--md-on-surface-variant);
+	}
+
+	/* In line with the choices below it, as in the first menu: the name to the left, the command to the right. */
+	.back strong {
+		margin-right: auto;
 	}
 
 	.family {

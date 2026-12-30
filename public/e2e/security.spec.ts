@@ -28,7 +28,9 @@ test('a full visit triggers no CSP violation, no third-party request and no cook
 	});
 
 	await page.goto('/');
+	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 60_000 });
 	await page.getByRole('searchbox').fill('stanza sul porto');
+	await page.getByRole('searchbox').press('Enter');
 	await spine(page, 'Una stanza sul porto').click();
 	await expect(bookDialog(page)).toBeVisible();
 	await page.waitForTimeout(1500);
@@ -102,6 +104,7 @@ test('whatever arrives from the address or the field stays text: nothing runs, n
 	}
 	for (const value of HOSTILE) {
 		await page.getByRole('searchbox').fill(value);
+		await page.getByRole('searchbox').press('Enter');
 		await page.waitForTimeout(400);
 		expect(await owned(), value).toBe(false);
 		expect(new URL(page.url()).origin).toBe(ORIGIN);

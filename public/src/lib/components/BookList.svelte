@@ -6,7 +6,7 @@
 	import { sectionsOf } from '#lib/catalog/format.ts';
 	import type { ShelfItem } from '#lib/catalog/shelf.ts';
 	import { leaveInTurn, visibleIn } from '#lib/motion/leave.ts';
-	import { smoothScroll } from '#lib/motion/smooth-scroll.ts';
+	import { restOnRows, smoothScroll } from '#lib/motion/smooth-scroll.ts';
 	import { StandingBooks } from '#lib/motion/standing-books.ts';
 	import { TEXT } from '#lib/text.ts';
 	import Book from './Book.svelte';
@@ -54,7 +54,9 @@
 	$effect(() => {
 		if (!scroller || !sheet || locked) return;
 		const glide = smoothScroll(scroller, sheet);
+		const release = restOnRows(glide, scroller);
 		return () => {
+			release();
 			glide.destroy();
 		};
 	});
@@ -168,6 +170,9 @@
 		overflow: hidden auto;
 		overscroll-behavior-y: contain;
 		position: relative;
+
+		/* Below the last book the same air as above the first. */
+		padding-bottom: 20px;
 	}
 
 	@keyframes appear {

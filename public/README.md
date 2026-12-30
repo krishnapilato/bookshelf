@@ -30,7 +30,7 @@ It is read-only and uses no cookies or personal data.
 
 ## What readers can do
 
-- Search by title or author and filter available books by genre, author initial or publication year.
+- Search by title or author with Enter, so the books stay still while you type, and filter available books by genre, author initial or publication year.
 - Browse the oak shelf or switch to the list. Books move to their new positions during the transition.
 - Pick up a book, rotate it by dragging, and zoom with a pinch or the mouse wheel. Flick down to return it.
 - Tap or pull the cover to open it. Turn the pages to see the endpapers, title page and library card.

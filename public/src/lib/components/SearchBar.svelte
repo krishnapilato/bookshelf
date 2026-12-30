@@ -1,17 +1,20 @@
 <!-- The Google Pill Search Bar, with the filter in right and the count of the results below. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { on } from 'svelte/events';
 	import { TEXT } from '#lib/text.ts';
 	import Search from '~icons/material-symbols/search-rounded';
 
 	interface Props {
 		value: string;
 		resultText: string;
+		/** Enter, or the cross that empties the field: typing alone searches nothing. */
+		onsearch: () => void;
 		/** The filter menu, shown right inside the field. */
 		filter?: Snippet;
 	}
 
-	let { value = $bindable(), resultText, filter }: Props = $props();
+	let { value = $bindable(), resultText, onsearch, filter }: Props = $props();
 
 	let sideWidth = $state(0);
 </script>
@@ -22,16 +25,28 @@
 		<span class="icon" aria-hidden="true">
 			<Search />
 		</span>
-		<input
-			type="search"
-			name="q"
-			bind:value
-			aria-label={TEXT.search.label}
-			placeholder={TEXT.search.label}
-			autocomplete="off"
-			spellcheck="false"
-			maxlength="80"
-		/>
+		<form
+			role="search"
+			onsubmit={(event) => {
+				event.preventDefault();
+				onsearch();
+			}}
+		>
+			<input
+				type="search"
+				name="q"
+				bind:value
+				{@attach (input: HTMLInputElement) =>
+					on(input, 'search', () => {
+						if (input.value === '') onsearch();
+					})}
+				aria-label={TEXT.search.label}
+				placeholder={TEXT.search.label}
+				autocomplete="off"
+				spellcheck="false"
+				maxlength="80"
+			/>
+		</form>
 		{#if filter}
 			<span class="side" bind:clientWidth={sideWidth}>
 				<span class="divider" aria-hidden="true"></span>
@@ -171,6 +186,7 @@
 
 		.side {
 			position: static;
+			gap: 4px;
 			justify-content: space-between;
 			margin-top: 8px;
 			transform: none;
@@ -221,12 +237,6 @@
 		from {
 			opacity: 0;
 			translate: 0 4px;
-		}
-	}
-
-	@media (width <= 560px) and (height > 500px) {
-		.side {
-			gap: 4px;
 		}
 	}
 

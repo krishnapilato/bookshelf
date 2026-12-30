@@ -18,9 +18,15 @@ test('the opening shelf shows the 50 newest books, not the whole catalog', async
 	await expect(page.locator('.search [aria-live]')).toBeEmpty();
 });
 
-test('typing searches the whole catalog and puts the search in the URL', async ({ page }) => {
+test('Enter, and not typing, searches the whole catalog and puts the search in the URL', async ({ page }) => {
 	await page.goto('/');
-	await page.getByRole('searchbox', { name: 'Cerca per titolo o autore' }).fill('giardino di putignano');
+	const search = page.getByRole('searchbox', { name: 'Cerca per titolo o autore' });
+	// Only the ready page answers the field.
+	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 60_000 });
+	await search.fill('giardino di putignano');
+	await page.waitForTimeout(500);
+	expect(new URL(page.url()).search).toBe('');
+	await search.press('Enter');
 
 	await expect(page).toHaveURL(/\?q=giardino\+di\+putignano$/);
 	await expect(page.getByText('1 libro trovato.')).toBeVisible();

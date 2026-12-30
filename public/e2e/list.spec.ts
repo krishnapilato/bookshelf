@@ -20,8 +20,8 @@ test('searching keeps the list, and scrolling it loads the next books', async ({
 	await page.goto('/?vista=elenco');
 	// The field only answers the ready page: try again until the search arrives in the URL.
 	await expect(async () => {
-		await page.getByRole('searchbox').fill('');
 		await page.getByRole('searchbox').fill('mulino');
+		await page.getByRole('searchbox').press('Enter');
 		await expect(page).toHaveURL(/q=mulino&vista=elenco/, { timeout: 2000 });
 	}).toPass();
 	await expect(rows(page)).toHaveCount(PAGE_SIZE);
@@ -31,6 +31,44 @@ test('searching keeps the list, and scrolling it loads the next books', async ({
 			el.scrollTop = el.scrollHeight;
 		});
 	await expect(rows(page)).toHaveCount(PAGE_SIZE * 2);
+});
+
+test('the list stops on whole rows, and the last one has room below', async ({ page }) => {
+	await page.goto('/?vista=elenco');
+	const scroller = list(page).locator('.scroller');
+	/** How much of a row is hidden under the strip of the letter. */
+	const hidden = () =>
+		scroller.evaluate((el) => {
+			const line = el.getBoundingClientRect().top + (el.querySelector('h2')?.offsetHeight ?? 0);
+			const row = [...el.querySelectorAll('li')].find((li) => li.getBoundingClientRect().bottom > line + 1);
+			return Math.max(0, Math.round(line - (row?.getBoundingClientRect().top ?? 0)));
+		});
+	const at = () => scroller.evaluate((el) => el.scrollTop);
+	const to = (top: number) => scroller.evaluate((el, top) => (el.scrollTop = top), top);
+	// Only the ready page answers: try again from the top until it does.
+	await expect(async () => {
+		await to(0);
+		await page.waitForTimeout(400);
+		await to(40);
+		await expect.poll(hidden, { timeout: 2000 }).toBe(0);
+	}).toPass();
+	for (const by of [130, 470, -60]) {
+		// The row before has just stopped.
+		await page.waitForTimeout(600);
+		const before = await at();
+		await to(before + by);
+		// It never goes back against the reader.
+		await expect
+			.poll(async () => (await hidden()) === 0 && ((await at()) - before) * Math.sign(by) >= Math.abs(by) - 1)
+			.toBe(true);
+	}
+	const room = await scroller.evaluate((el) => {
+		el.scrollTop = el.scrollHeight;
+		const last = [...el.querySelectorAll('li')].at(-1);
+		return el.getBoundingClientRect().bottom - (last?.getBoundingClientRect().bottom ?? 0);
+	});
+	// Fractions of a pixel aside.
+	expect(Math.abs(room - 20)).toBeLessThan(2);
 });
 
 test('a row says title and author, and only that: nothing opens', async ({ page }) => {
@@ -128,12 +166,13 @@ test('a second click while the books are flying is not lost', async ({ page }) =
 	await expect(shelf(page)).toBeVisible({ timeout: 60_000 });
 	await expect(page).not.toHaveURL(/vista/, { timeout: 60_000 });
 });
-test('keeps the latest query when typing during a switch', async ({ page }) => {
+test('keeps the latest query when searching during a switch', async ({ page }) => {
 	test.slow();
 	await page.goto('/');
 	await expect(page.locator('.books.in-3d')).toBeVisible({ timeout: 60000 });
 	await page.getByRole('link', { name: 'Mostra come elenco' }).click();
 	await page.getByRole('searchbox').fill('giardino di putignano');
+	await page.getByRole('searchbox').press('Enter');
 	await expect(page).toHaveURL(/q=giardino\+di\+putignano&vista=elenco/, { timeout: 30000 });
 	await expect(rows(page)).toHaveCount(1);
 	await expect(rows(page).first()).toContainText('Il giardino di Putignano');
