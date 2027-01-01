@@ -1,5 +1,5 @@
 <!--
-  the book spine of a book use both the shelf (such as <button>) and the modal (such as <div> that flies and
+  the book spine of a book use both the shelf (such as <button>) and the modal (such as <span> that flies and
   wheel). The measurements are in em: the size decides the font-size of the container.
 -->
 <script lang="ts">
@@ -10,11 +10,11 @@
 	interface Props extends HTMLAttributes<HTMLElement> {
 		book: Book;
 		spine: Spine;
-		as?: 'button' | 'div';
+		as?: 'button' | 'span';
 		ref?: HTMLElement | undefined;
 	}
 
-	let { book, spine, as = 'div', ref = $bindable(), class: className, style, ...rest }: Props = $props();
+	let { book, spine, as = 'span', ref = $bindable(), class: className, style, ...rest }: Props = $props();
 </script>
 
 <svelte:element

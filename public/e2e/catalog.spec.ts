@@ -29,15 +29,28 @@ test('Enter, and not typing, searches the whole catalog and puts the search in t
 	await search.press('Enter');
 
 	await expect(page).toHaveURL(/\?q=giardino\+di\+putignano$/);
-	await expect(page.getByText('1 libro trovato.')).toBeVisible();
+	await expect(page.locator('.search [aria-live]')).toHaveText('1 libro trovato.');
 	await expect(spines(page)).toHaveCount(1);
 	await expect(spine(page, 'Il giardino di Putignano')).toBeVisible();
 });
 
-test('a search with no results invites the visitor to call', async ({ page }) => {
+test('an empty search shows a message only on the sheet and keeps the sheet in place', async ({ page }) => {
+	const announcement = page.locator('.search [aria-live]');
 	await page.goto('/?q=zzzzqqq');
-	await expect(page.getByText('Nessun libro trovato. Chiedi al banco: lo cerchiamo per te.')).toBeVisible();
+	await expect(announcement).toHaveText('Nessun libro trovato.');
+	await expect(announcement).toHaveClass(/sr-only/);
 	await expect(spines(page)).toHaveCount(0);
+	await expect(shelf(page).getByRole('link', { name: 'Khova Krishna Pilato' })).toBeAttached();
+	await page.getByRole('link', { name: 'Mostra come elenco' }).click();
+	const list = page.getByRole('region', { name: 'Elenco' });
+	await expect(list).toBeVisible();
+	await expect(list.getByText('Nessun libro trovato.')).toBeVisible();
+	const bounds = await list.boundingBox();
+	const search = page.getByRole('searchbox');
+	await search.fill('Il giardino di Putignano');
+	await search.press('Enter');
+	await expect(list.getByRole('listitem')).toHaveCount(1);
+	expect(await list.boundingBox()).toEqual(bounds);
 });
 
 test('a shared link opens the same shelf, already filtered by the server', async ({ page }) => {
@@ -64,7 +77,7 @@ test('filters change the URL and can be reset back to the opening shelf', async 
 	await page.goto('/');
 	await chooseFilter(page, 'Genere', 'Cucina');
 	await expect(page).toHaveURL(/genere=Cucina/);
-	await expect(page.getByText(/libri trovati/)).toBeVisible();
+	await expect(page.locator('.search [aria-live]')).toContainText('libri trovati');
 
 	await page.getByRole('button', { name: /^Filtri:/ }).click();
 	await page.getByRole('button', { name: 'Azzera filtri' }).click();
@@ -95,7 +108,7 @@ test('scrolling to the end of a long shelf brings the next books', async ({ page
 	await page.setViewportSize({ width: 1024, height: 720 });
 	await page.goto('/?lettera=C');
 	await expect(spines(page)).toHaveCount(PAGE_SIZE);
-	await expect(page.getByText(/scorri lo scaffale per vederli tutti/)).toBeVisible();
+	await expect(page.locator('.search [aria-live]')).toHaveClass(/sr-only/);
 
 	await shelf(page)
 		.locator('.scroller')

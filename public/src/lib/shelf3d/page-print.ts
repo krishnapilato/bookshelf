@@ -3,8 +3,8 @@ import { cardRows } from '#lib/catalog/pages.ts';
 import type { Book } from '#lib/catalog/types.ts';
 import { TEXT, LIBRARY } from '#lib/text.ts';
 import type { Spine } from '#lib/catalog/spine.ts';
-import { seeded } from './wear.ts';
-import { cssColor, wrapText } from './spine-label.ts';
+import { seeded } from '#lib/catalog/seeded.ts';
+import { wrapText } from './spine-label.ts';
 
 const FONT = '"Roboto Flex Variable", system-ui, sans-serif';
 const WIDTH = 800;
@@ -90,7 +90,7 @@ function lines(
 export function drawEndpaper(spine: Spine): HTMLCanvasElement {
 	const [canvas, ctx] = sheet();
 	if (!ctx) return canvas;
-	const cloth = cssColor(spine.background);
+	const cloth = spine.background;
 	ctx.fillStyle = `color-mix(in oklab, ${cloth} 9%, #f1e5cc)`;
 	ctx.fillRect(0, 0, WIDTH, HEIGHT);
 	const step = 40;

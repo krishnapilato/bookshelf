@@ -4,8 +4,6 @@
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import ListIcon from '~icons/material-symbols/format-list-bulleted-rounded';
-	import ShelfIcon from '~icons/material-symbols/shelves-rounded';
 	import { writeCriteria, type Criteria } from '#lib/catalog/criteria.ts';
 
 	import { TEXT } from '#lib/text.ts';
@@ -37,8 +35,8 @@
 		onswitch();
 	}}
 >
-	<span class="to-list"><ListIcon aria-hidden="true" /></span>
-	<span class="to-shelf"><ShelfIcon aria-hidden="true" /></span>
+	<span class="to-list"></span>
+	<span class="to-shelf"></span>
 	<span class="view-label">{list ? TEXT.shelf : TEXT.list}</span>
 </a>
 
@@ -51,9 +49,12 @@
 			transform var(--md-duration-spatial) var(--md-spring-spatial);
 	}
 
-	.icon-btn :global(svg) {
-		width: 26px;
-		height: 26px;
+	.to-list,
+	.to-shelf {
+		background: currentcolor;
+		mask: url('./icons/format-list-bulleted-rounded.svg?no-inline') center / contain no-repeat;
+		width: 22px;
+		height: 22px;
 	}
 
 	.icon-btn:is(:hover, :focus-visible) {
@@ -61,6 +62,7 @@
 	}
 
 	.to-shelf {
+		mask-image: url('./icons/shelves-rounded.svg?no-inline');
 		opacity: 0;
 		transform: rotate(-90deg) scale(0.4);
 	}

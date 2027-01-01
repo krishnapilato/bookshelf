@@ -44,3 +44,32 @@ describe('shaking a closed book', () => {
 		expect(shake.x).toBe(0);
 	});
 });
+
+describe('the book in hand', () => {
+	it('settles under its own weight without jolting the cover', () => {
+		const drop = (weight: number) => {
+			const grip = new Shake();
+			grip.land(weight);
+			let peak = 0;
+			for (let frame = 0; frame < 120; frame++) {
+				const push = grip.step({ yaw: 0, pitch: 0 }, 1000 / 60);
+				expect(push).toBe(0);
+				peak = Math.max(peak, grip.y);
+			}
+			expect(grip.moving).toBe(false);
+			return peak;
+		};
+		expect(drop(1)).toBeGreaterThan(drop(0));
+	});
+
+	it('mirrors the response when a sheet turns back', () => {
+		const grip = new Shake();
+		const turn = { yaw: 0, pitch: 0 };
+		for (let i = 0; i < 20; i++) grip.step(turn, 16, 1);
+		expect(grip.x).toBeGreaterThan(0);
+		for (let i = 0; i < 20; i++) grip.step(turn, 16, -1);
+		expect(grip.x).toBeLessThan(0);
+		for (let i = 0; i < 120; i++) grip.step(turn, 16);
+		expect(grip.moving).toBe(false);
+	});
+});

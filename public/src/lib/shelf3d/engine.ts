@@ -16,7 +16,7 @@ import {
 import { Contact } from './contact.ts';
 import { loadWood, Plank, type Wood } from './plank.ts';
 import { CAPACITY, ShelfBooks } from './shelf-books.ts';
-import { drawPageEdges } from './spine-label.ts';
+import { drawPageEdges, loadBinding } from './spine-label.ts';
 
 /**
  * Position and dimensions in canvas pixels, forward tilt from 0 to 1, and angles in radians.
@@ -159,7 +159,7 @@ let engine: Promise<Engine> | null = null;
 
 /** Initialize the shared engine on demand and allow retry after a load failure. */
 export function getEngine(modelUrl: string): Promise<Engine> {
-	engine ??= Promise.all([loadBookModel(modelUrl), loadWood(8)]).then(
+	engine ??= Promise.all([loadBookModel(modelUrl), loadWood(8), loadBinding()]).then(
 		([model, wood]) => new SharedEngine(model, wood)
 	);
 	engine.catch(() => {

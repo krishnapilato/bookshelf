@@ -101,6 +101,11 @@ def spine(cover, label):
     bmesh.ops.subdivide_edges(bm, edges=vertical, cuts=len(levels) - 2, use_grid_fill=True)
     for v in bm.verts:
         v.co.z = levels[round(v.co.z * (len(levels) - 1))]
+        # Compress both sides of the binding together along the head and tail.
+        if v.co.z > 0.97:
+            v.co.z -= 0.0038 * math.exp(-((v.co.x + 0.036) / 0.021) ** 2) * (v.co.z - 0.97) / 0.03
+        elif v.co.z < 0.03:
+            v.co.z += 0.0026 * math.exp(-((v.co.x - 0.05) / 0.016) ** 2) * (0.03 - v.co.z) / 0.03
         round_ = 1 - (v.co.x / half) ** 2
         if v.co.y < BOARD / 2:
             end = min(v.co.z, 1 - v.co.z)
@@ -156,24 +161,29 @@ def board(side, cover, printed):
             face.smooth = True
     # The board is rigid with a slight warp from moisture.
     outline = rounded_outline(0.063, BOOK_DEPTH, 0.0, 1.0, CORNER, 2 if SHELF else 5)
-    rows = 2 if SHELF else 10
+    rows = 3 if SHELF else 12
+    # Extra cross sections localize the impact near the exposed corners.
+    levels = (0, 0.045, 0.5, 0.955, 1) if SHELF else (0, 0.014, 0.035, 0.076, 0.25, 0.5, 0.75, 0.93, 0.97, 0.986, 1)
     def warp(y, z):
         # Warp the outer face only. The inner face stays flat against the pastedown.
         if not outer_face:
             return 0
         t = (y - 0.063) / (BOOK_DEPTH - 0.063)
-        return WARP * (t ** 2 - 0.35 * math.sin(math.pi * z) * t)
+        corner = z if side > 0 else 1 - z
+        bruise = 0.0042 * math.exp(-((1 - t) / 0.071) ** 2 - (corner / 0.042) ** 2)
+        crease = 0.0026 * math.exp(-((1 - t) / 0.115) ** 2 - ((1 - corner - 0.018) / 0.013) ** 2)
+        return bruise + crease + WARP * (t ** 2 - 0.35 * math.sin(math.pi * z) * t)
     for outer_face in (True, False):
         x0 = side * (half if outer_face else half - BOARD)
         grid = []
         for i in range(rows + 1):
             t = i / rows
             y = 0.063 + (BOOK_DEPTH - CORNER - 0.063) * t
-            grid.append([bm.verts.new((x0 - side * warp(y, z), y, z)) for z in (0, 0.25, 0.5, 0.75, 1)])
+            grid.append([bm.verts.new((x0 - side * warp(y, z), y, z)) for z in levels])
         rim = [(y, z) for y, z in outline if y >= BOOK_DEPTH - CORNER - 1e-6 and 0 < z < 1 or y > BOOK_DEPTH - CORNER]
         edge = [bm.verts.new((x0 - side * warp(y, z), y, z)) for y, z in rim]
         for a, b in zip(grid, grid[1:]):
-            for j in range(4):
+            for j in range(len(levels) - 1):
                 face = bm.faces.new((a[j], b[j], b[j + 1], a[j + 1]))
                 face.material_index = 1 if outer_face else 0
                 face.smooth = True

@@ -2,6 +2,7 @@
  * Moves a 3D book between the shelf and the viewer, then handles rotation, opening and page turns.
  * The viewer canvas fills the dialog.
  */
+import { prefersReducedMotion } from 'svelte/motion';
 import * as THREE from 'three';
 import { FIRST_SPREAD, LEAVES } from '#lib/catalog/pages.ts';
 import type { ShelfItem } from '#lib/catalog/shelf.ts';
@@ -89,10 +90,19 @@ class HeldBook implements Flight3D {
 		this.spin = createSpin(this.thickness * KG_PER_METRE);
 	}
 
-	/** Pan feedback by the book's screen position and scale it by weight. */
-	private tell(what: BookEvent, force = 1): void {
-		const x = this.pose ? (this.pose.x / window.innerWidth) * 2 - 1 : 0;
-		this.onevent(what, { x, heavy: this.heavy, force });
+	// Anchor the sound at the fold, not the center of the right board.
+	private tell(what: BookEvent, force = 1, sweep = 0): void {
+		const pose = this.pose;
+		if (!pose) return;
+		const x = pose.held ? seamX(pose) : pose.x;
+		this.onevent(what, {
+			x: (2 * x) / window.innerWidth - 1,
+			y: 1 - (2 * pose.y) / window.innerHeight,
+			near: pose.held,
+			sweep,
+			heavy: this.heavy,
+			force
+		});
 	}
 
 	get page(): number | null {
@@ -162,6 +172,14 @@ class HeldBook implements Flight3D {
 		});
 	}
 
+	/** The hand counters the moving cover. Individual sheets exert a much smaller torque. */
+	private reaction(): number {
+		if (prefersReducedMotion.current) return 0;
+		const { cover, leaves } = this.reading;
+		const speed = leaves.reduce((sum, leaf) => sum + leaf.speed * 0.24, cover.speed);
+		return Math.tanh(speed / 6) * (6 - 2 * this.heavy);
+	}
+
 	/** Redraw the held book while its rotation, cover or pages are moving. */
 	private animate(): void {
 		if (this.moving || !this.place) return;
@@ -171,7 +189,7 @@ class HeldBook implements Flight3D {
 			const ms = Math.max(0, now - this.lastFrame);
 			this.lastFrame = now;
 			if (this.coasting) this.coasting = this.spin.coast(ms);
-			const push = this.shake.step(this.spin.turn, ms);
+			const push = this.shake.step(this.spin.turn, ms, this.reaction());
 			this.reading.jolt(push);
 			const reading = this.reading.step(ms);
 			this.hearShake(push, now);
@@ -239,6 +257,7 @@ class HeldBook implements Flight3D {
 			{ from: out, to: end, motion: gesture(thickness, SWEEP_MS, easeInOutCubic, metres(out, end)) }
 		]);
 		if (this.disposed || run !== this.generation) return;
+		if (!prefersReducedMotion.current) this.shake.land(this.heavy);
 		this.tell('land');
 		this.follow(landing);
 		// Prepare the page textures during idle time before the book is opened.
@@ -304,7 +323,7 @@ class HeldBook implements Flight3D {
 		this.coasting = false;
 		this.reading.nudge = null;
 		void this.book.dressPages(true);
-		this.tell('open');
+		this.tell('open', 1, 1);
 		this.reading.openAt(FIRST_SPREAD);
 		this.changed();
 	}
@@ -326,7 +345,7 @@ class HeldBook implements Flight3D {
 	turnPage(by: 1 | -1): void {
 		clearTimeout(this.hintTimer);
 		this.reading.nudge = null;
-		if (this.reading.turn(by)) this.tell('page');
+		if (this.reading.turn(by)) this.tell('page', 1, by);
 		else if (by < 0) this.reading.shut();
 		this.changed();
 	}
@@ -412,9 +431,10 @@ class HeldBook implements Flight3D {
 		const wasClosed = this.reading.held === 'cover' && turned === 0;
 		this.reading.letGo();
 		if (wasClosed && this.reading.open) {
-			this.tell('open');
+			this.tell('open', 1, 1);
 			this.reading.openAt(FIRST_SPREAD);
-		} else if (this.reading.open && this.reading.turned !== turned) this.tell('page');
+		} else if (this.reading.open && this.reading.turned !== turned)
+			this.tell('page', 1, this.reading.turned - turned);
 		this.changed();
 	}
 

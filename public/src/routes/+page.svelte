@@ -7,7 +7,7 @@
 	import { bookParams, queryText, writeCriteria, type Criteria } from '#lib/catalog/criteria.ts';
 	import type { Filters } from '#lib/catalog/filters.ts';
 	import { TEXT } from '#lib/text.ts';
-	import type { OpenedBook } from '#lib/catalog/shelf.ts';
+	import type { OpenedBook, ShelfItem } from '#lib/catalog/shelf.ts';
 	import type { ViewFlight } from '#lib/motion/view-switch.ts';
 	import { spineFor } from '#lib/catalog/spine.ts';
 	import { CatalogController } from '#lib/catalog/controller.ts';
@@ -28,6 +28,7 @@
 
 	onMount(wakeOnTouch);
 	onMount(() => {
+		if (list) openLinked();
 		const { top: high, mid, bottom, from } = daylight();
 		const { style } = document.documentElement;
 		style.setProperty('--page-top', css(high));
@@ -56,8 +57,7 @@
 	let view:
 		| {
 				leave: () => Promise<void>;
-				openById?: (id: string) => Promise<boolean>;
-				bring?: (id: string) => Promise<OpenedBook | null>;
+				bring: (item: ShelfItem) => OpenedBook | null | Promise<OpenedBook | null>;
 		  }
 		| undefined = $state();
 	let modal: { close: () => Promise<void> } | undefined = $state();
@@ -79,9 +79,9 @@
 	const list = $derived(criteria.view === 'list');
 	const items = $derived(loaded.map((book) => ({ book, spine: spineFor(book) })));
 	const resultText = $derived.by(() => {
-		if (data.total === null) return loaded.length > 0 ? '' : TEXT.results.empty;
-		if (data.total === 0) return TEXT.results.none;
-		return TEXT.results.found(data.total, loaded.length, list);
+		if (loaded.length === 0) return null;
+		if (data.total === null) return '';
+		return TEXT.results.found(data.total);
 	});
 
 	/** Search and filters end in the URL; the server responds with the right shelf. */
@@ -217,12 +217,12 @@
 		}
 	}
 
-	/** The book opens, and the address says it: you share, and the button back closes it. */
+	/** Only the first book creates a history entry. Back always returns to the catalog. */
 	function openBook(book: OpenedBook): void {
-		if (opened) return;
+		const replace = opened !== null;
 		opened = book;
 		const id = book.book.id;
-		void goto(resolve(`/?${bookParams(criteria, id)}`), { state: { book: id }, shallow: true });
+		void goto(resolve(`/?${bookParams(criteria, id)}`), { state: { book: id }, shallow: true, replace });
 	}
 
 	// The back button removes the book from the history: the tab closes.
@@ -233,28 +233,26 @@
 		named = open;
 	});
 
+	async function openItem(item: ShelfItem): Promise<void> {
+		if (switching || opened) return;
+		const book = await view?.bring(item);
+		if (book) openBook(book);
+	}
+
 	function openLinked(): void {
 		const id = linked;
 		linked = null;
 		if (id === null) return;
-		const params = writeCriteria(criteria).toString();
-		void goto(params ? resolve(`/?${params}`) : resolve('/'), { state: {}, shallow: true, replace: true });
-		// First you see the shelf, then the book comes out.
-		setTimeout(() => void view?.openById?.(id), 2300);
+		void show(criteria, true);
+		// Let the initial entrance finish before lifting a linked book.
+		const item = items.find(({ book }) => book.id === id);
+		if (item) setTimeout(() => void openItem(item), 2300);
 	}
 
 	async function neighbour(by: 1 | -1): Promise<OpenedBook | null> {
 		const at = items.findIndex(({ book }) => book.id === opened?.book.id);
 		const next = items[at + by];
-		return (next && (await view?.bring?.(next.book.id))) ?? null;
-	}
-
-	/** Change the book in hand; in the history takes the place of the one before. */
-	function passTo(next: OpenedBook): void {
-		opened = next;
-		const id = next.book.id;
-		const address = resolve(`/?${bookParams(criteria, id)}`);
-		void goto(address, { state: { book: id }, shallow: true, replace: true });
+		return (next && (await view?.bring(next))) ?? null;
 	}
 
 	/** Redraw the returned book on the shelf as the flight canvas releases it. */
@@ -269,7 +267,7 @@
 		opened = null;
 		away = [];
 		await tick();
-		source?.focus({ preventScroll: true });
+		source?.closest('button')?.focus({ preventScroll: true });
 		// The canvas of the flight has just disappeared: redesign the shelf in the same paint, without waiting
 		// for the rAF of the MutationObserver and leave an empty frame.
 		source?.dispatchEvent(new Event('dorso:book-return', { bubbles: true }));
@@ -313,7 +311,9 @@
 				{items}
 				byLetter={data.criteria.query === ''}
 				genre={data.criteria.filters.genre}
-				locked={switching}
+				{away}
+				onopen={openItem}
+				locked={opened !== null || switching}
 				arriving={arrival !== 'none'}
 				onneedmore={() => void loadMore()}
 			/>
@@ -347,7 +347,7 @@
 		}}
 		onclosed={() => void closeBook()}
 		{neighbour}
-		onpass={passTo}
+		onpass={openBook}
 		onreturned={(id: string, source: HTMLElement) => void comeBack(id, source)}
 	/>
 {/if}

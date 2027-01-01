@@ -253,9 +253,9 @@
 		border: 0;
 		border-radius: var(--md-shape-full);
 		font-size: calc(16px * var(--ui-scale));
-		font-weight: 600;
+		font-weight: 500;
 		white-space: nowrap;
-		color: var(--md-on-surface);
+		color: var(--md-on-surface-variant);
 		background: transparent;
 		cursor: pointer;
 		transition: background-color var(--md-duration-state) var(--md-ease-effects);

@@ -7,7 +7,7 @@ import type { ShelfItem } from '#lib/catalog/shelf.ts';
 import { LEAN, TILT } from './book-model.ts';
 import type { Placement } from './engine.ts';
 import { MODEL_THICKNESS } from './measures.ts';
-import { cssColor, drawSpineLabel, SHELF_PX_PER_EM } from './spine-label.ts';
+import { drawSpineLabel, SHELF_PX_PER_EM } from './spine-label.ts';
 import { ageTint } from './wear.ts';
 
 /** How many books you can see together: more than those on a 4K screen. */
@@ -64,7 +64,7 @@ export class ShelfBooks {
 		const part = (name: Part): THREE.InstancedMesh => {
 			const material = new THREE.MeshStandardMaterial({
 				map: name === 'Pages' ? pageEdges : null,
-				roughness: name === 'Cover' || name === 'CoverPrint' ? 0.62 : 1,
+				roughness: name === 'Cover' || name === 'CoverPrint' ? 0.78 : 1,
 				vertexColors: true
 			});
 			const mesh = new THREE.InstancedMesh(geometryOf(model, name), material, CAPACITY);
@@ -94,11 +94,11 @@ export class ShelfBooks {
 	private spine(item: ShelfItem): Spine3D {
 		const known = this.spines.get(item.book.id);
 		if (known) return known;
-		const cover = new THREE.Color(cssColor(item.spine.background));
+		const cover = new THREE.Color(item.spine.background);
 		const material = new THREE.MeshStandardMaterial({
 			map: this.blank,
 			color: cover.clone().multiplyScalar(2),
-			roughness: 0.62,
+			roughness: 0.78,
 			vertexColors: true
 		});
 		const mesh = new THREE.Mesh(this.label, material);

@@ -1,5 +1,6 @@
+import { seeded } from '#lib/catalog/seeded.ts';
 import { describe, expect, it } from 'vitest';
-import { age, ageTint, seeded } from './wear.ts';
+import { age, ageTint } from './wear.ts';
 
 describe('the age of a book', () => {
 	it('grows with the years and stops at very old', () => {

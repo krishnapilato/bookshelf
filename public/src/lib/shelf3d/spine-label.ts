@@ -1,8 +1,10 @@
+import { seeded } from '#lib/catalog/seeded.ts';
 import { AUTHOR_SPACE } from '#lib/catalog/spine-author.ts';
-import type { Spine } from '#lib/catalog/spine.ts';
+import { FOIL, type Spine } from '#lib/catalog/spine.ts';
 import type { Book } from '#lib/catalog/types.ts';
 import { LIBRARY } from '#lib/text.ts';
-import { age, seeded } from './wear.ts';
+import { age } from './wear.ts';
+import atlasUrl from './binding.webp';
 
 /** Texture resolution: pixels per em of design (a back is 30em high). */
 const PX_PER_EM = 36;
@@ -25,33 +27,58 @@ interface Inks {
 /** The plasticized paper is just irregular; the ink sinks us with a breath, the foil more, and shines. */
 const PRESSED = 'rgb(100 142 0)';
 const PRESSED_FOIL = 'rgb(84 82 150)';
-const isGold = (accent: string): boolean => accent === 'var(--spine-gold)';
+const isGold = (accent: string): boolean => accent === FOIL;
 
-/** A pane of grain to be repeated, and some wide halo where the hands polished the paper. */
-function drawRelief(ctx: CanvasRenderingContext2D, across: number, along: number, seed: string): void {
-	const random = seeded(`${seed}-grana`);
-	const tile = document.createElement('canvas');
-	tile.width = tile.height = 96;
-	const dots = tile.getContext('2d');
-	if (!dots) return;
-	dots.fillStyle = 'rgb(128 152 0)';
-	dots.fillRect(0, 0, 96, 96);
-	for (let i = 0; i < 2600; i++) {
-		const height = Math.round(100 + random() * 56);
-		dots.fillStyle = `rgb(${String(height)} ${String(Math.round(144 + random() * 18))} 0)`;
-		const size = 1 + random() * 1.6;
-		dots.fillRect(random() * 96, random() * 96, size, size);
+let atlas: HTMLImageElement | undefined;
+
+/** A failed texture download should never prevent reading a book. */
+export async function loadBinding(): Promise<void> {
+	if (atlas) return;
+	const image = new Image();
+	image.src = atlasUrl;
+	try {
+		await image.decode();
+		atlas = image;
+	} catch {
+		// The ink and base stock can still be drawn without surface wear.
 	}
-	ctx.fillStyle = ctx.createPattern(tile, 'repeat') ?? 'rgb(128 152 0)';
-	ctx.fillRect(0, 0, across, along);
-	for (let i = 0; i < 7; i++) {
-		const [x, y, r] = [random() * across, random() * along, (0.12 + random() * 0.22) * along];
-		const alone = ctx.createRadialGradient(x, y, 0, x, y, r);
-		alone.addColorStop(0, 'rgb(128 112 0 / 32%)');
-		alone.addColorStop(1, 'rgb(128 112 0 / 0%)');
-		ctx.fillStyle = alone;
-		ctx.fillRect(0, 0, across, along);
+}
+
+/** See blender/binding.py for the matched print and relief samples. */
+function binding(ctx: CanvasRenderingContext2D, book: Book, look: Look, boards = false): void {
+	const { width, height } = ctx.canvas;
+	if (look === 'relief') {
+		ctx.fillStyle = 'rgb(128 174 0)';
+		ctx.fillRect(0, 0, width, height);
 	}
+	if (!atlas) return;
+	const random = seeded(book.id + '-binding');
+	const wear = 0.34 + 0.38 * random() + 0.28 * age(book.year);
+	ctx.save();
+	ctx.globalAlpha = look === 'print' ? wear * 0.72 : wear;
+	if (look === 'print') ctx.globalCompositeOperation = 'hard-light';
+	const sample = boards ? 832 : 96;
+	const left = boards ? 768 : 0;
+	// Blend two independently oriented samples. Keep their edges aligned with
+	// the binding and vary the grain scale along the spine without stretching the ends.
+	const strength = ctx.globalAlpha;
+	const mix = 0.18 + 0.32 * random();
+	const row = look === 'print' ? 0 : 640;
+	for (const weight of [1 - mix, mix]) {
+		ctx.globalAlpha = strength * weight;
+		const index = Math.floor(random() * (boards ? 2 : 8));
+		ctx.save();
+		if (random() < 0.5) {
+			ctx.translate(width, 0);
+			ctx.scale(-1, 1);
+		}
+		const x = left + index * sample;
+		const split = Math.round(height * (0.35 + 0.3 * random()));
+		ctx.drawImage(atlas, x, row, sample, 320, 0, 0, width, split);
+		ctx.drawImage(atlas, x, row + 320, sample, 320, 0, split, width, height - split);
+		ctx.restore();
+	}
+	ctx.restore();
 }
 
 /** It truncates with "..." until the text is in `maxWidth`. */
@@ -77,12 +104,6 @@ export function wrapText(text: string, maxWidth: number, maxLines: number, measu
 	return visible.map((line) => fitText(line, maxWidth, measure));
 }
 
-/** Read the resolved value of a design system color token. */
-export function cssColor(value: string): string {
-	const name = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
-	return name ? getComputedStyle(document.documentElement).getPropertyValue(name).trim() : value;
-}
-
 /**
  * Draw the book spine face with the same layout as Book.svelte: band, title (1–2 lines), capital author and
  * thread, all rotated along the book spine.
@@ -101,8 +122,8 @@ export function drawSpineLabel(
 	const ctx = canvas.getContext('2d');
 	if (!ctx) return canvas;
 
-	if (look === 'relief') drawRelief(ctx, across, along, book.id);
-	else drawCloth(ctx, across, along, spine, book.id);
+	if (look === 'relief') binding(ctx, book, look);
+	else drawCloth(ctx, across, along, spine);
 
 	// From here the x axis runs along the book spine from below up, the y axis crosses it.
 	ctx.translate(0, along);
@@ -148,18 +169,12 @@ export function drawSpineLabel(
 	setFont(600, title.size, -0.01);
 	drawLines(ctx, title.lines, titleX, middle, 1.04 * title.size);
 	ctx.setTransform(1, 0, 0, 1, 0, 0);
-	if (look === 'print') drawWear(ctx, across, along, book);
+	if (look === 'print') binding(ctx, book, look);
 	return canvas;
 }
 
-function drawCloth(
-	ctx: CanvasRenderingContext2D,
-	across: number,
-	along: number,
-	spine: Spine,
-	seed: string
-): void {
-	ctx.fillStyle = cssColor(spine.background);
+function drawCloth(ctx: CanvasRenderingContext2D, across: number, along: number, spine: Spine): void {
+	ctx.fillStyle = spine.background;
 	ctx.fillRect(0, 0, across, along);
 	const cloth = ctx.createLinearGradient(0, 0, across, 0);
 	cloth.addColorStop(0, 'rgb(0 0 0 / 12%)');
@@ -168,14 +183,13 @@ function drawCloth(
 	cloth.addColorStop(1, 'rgb(0 0 0 / 12%)');
 	ctx.fillStyle = cloth;
 	ctx.fillRect(0, 0, across, along);
-	drawFibres(ctx, across, along, seed);
 }
 
 function inksFor(spine: Spine, look: Look, foil: () => CanvasGradient): Inks {
 	if (look === 'relief') return { ink: PRESSED, accent: isGold(spine.accent) ? PRESSED_FOIL : PRESSED };
 	return {
-		ink: cssColor(spine.foreground),
-		accent: isGold(spine.accent) ? foil() : cssColor(spine.accent)
+		ink: spine.foreground,
+		accent: isGold(spine.accent) ? foil() : spine.accent
 	};
 }
 
@@ -214,50 +228,11 @@ function fitTitle(
 	return { lines, size };
 }
 
-/** The fibers of the cardboard: wide and soft spots, which can only be seen closely. */
-function drawFibres(ctx: CanvasRenderingContext2D, across: number, along: number, seed: string): void {
-	const random = seeded(seed);
-	for (let i = 0; i < 260; i++) {
-		ctx.fillStyle = random() < 0.5 ? 'rgb(255 255 255 / 2.2%)' : 'rgb(0 0 0 / 2.2%)';
-		const size = 2 + random() * 10;
-		ctx.fillRect(random() * across, random() * along, size * 0.4, size * 2.4);
-	}
-}
-
-/** Age the spine with worn endcaps, scuffed edges and scratches. */
-function drawWear(ctx: CanvasRenderingContext2D, across: number, along: number, { id, year }: Book): void {
-	const random = seeded(`${id}-usura`);
-	const amount = 0.15 + 0.85 * age(year);
-	for (const [from, to] of [
-		[0, 0.022 * along],
-		[along, along - 0.022 * along]
-	] as const) {
-		const rub = ctx.createLinearGradient(0, from, 0, to);
-		rub.addColorStop(0, `rgb(255 250 240 / ${String(26 * amount)}%)`);
-		rub.addColorStop(1, 'rgb(255 250 240 / 0%)');
-		ctx.fillStyle = rub;
-		ctx.fillRect(0, Math.min(from, to), across, Math.abs(to - from));
-	}
-	const scratches = Math.round(14 * amount * random());
-	ctx.lineCap = 'round';
-	for (let i = 0; i < scratches; i++) {
-		// Only near the edges: in the middle they would disturb the title.
-		const edge = random() < 0.5 ? random() * 0.12 : 1 - random() * 0.12;
-		const y = random() * along;
-		ctx.strokeStyle = `rgb(255 250 240 / ${String(5 + 13 * random() * amount)}%)`;
-		ctx.lineWidth = 0.6 + random();
-		ctx.beginPath();
-		ctx.moveTo(edge * across, y);
-		ctx.lineTo(edge * across + (random() - 0.5) * 10, y + 14 + random() * 70);
-		ctx.stroke();
-	}
-}
-
 /** Gold striped and threaded foil: a gradient that light makes look metal. */
 function goldFoil(ctx: CanvasRenderingContext2D, across: number): CanvasGradient {
 	const foil = ctx.createLinearGradient(0, 0, 0, across);
 	foil.addColorStop(0, '#a88443');
-	foil.addColorStop(0.45, cssColor('var(--spine-gold)'));
+	foil.addColorStop(0.45, FOIL);
 	foil.addColorStop(0.55, '#e3c98d');
 	foil.addColorStop(1, '#a88443');
 	return foil;
@@ -270,12 +245,12 @@ export function drawPageEdges(): HTMLCanvasElement {
 	canvas.height = 64;
 	const ctx = canvas.getContext('2d');
 	if (!ctx) return canvas;
-	const random = seeded('fogli');
+	const random = seeded('page edges');
 	for (let x = 0; x < canvas.width; x++) {
 		const signature = Math.abs(((x / canvas.width) * 12) % 1);
 		const gap = x % 5 === 0 ? 13 : 0;
 		const seam = Math.min(signature, 1 - signature) < 0.045 ? 12 : 0;
-		const shade = 96 - gap - seam - random() * 8;
+		const shade = 94 - gap - seam - random() * 9;
 		ctx.fillStyle = `oklch(${String(shade)}% 0.028 84deg)`;
 		ctx.fillRect(x, 0, 1, canvas.height);
 		// A sheet is never a perfect line: some lighter or darker stretches along the cut.
@@ -284,49 +259,12 @@ export function drawPageEdges(): HTMLCanvasElement {
 			ctx.fillRect(x, random() * 64, 1, 4 + random() * 22);
 		}
 	}
+	// Dust accumulates near the binding and between signatures.
+	for (let i = 0; i < 1200; i++) {
+		ctx.fillStyle = i % 3 ? 'rgb(82 52 24 / 25%)' : 'rgb(247 229 194 / 43%)';
+		ctx.fillRect(random() * canvas.width, random() ** 1.7 * canvas.height, 0.6 + random() * 2, random() * 2);
+	}
 	return canvas;
-}
-
-function drawBoard(
-	ctx: CanvasRenderingContext2D,
-	{ width, height }: HTMLCanvasElement,
-	spine: Spine,
-	look: Look,
-	seed: string
-): void {
-	if (look === 'relief') {
-		drawRelief(ctx, width, height, seed);
-		return;
-	}
-	ctx.fillStyle = cssColor(spine.background);
-	ctx.fillRect(0, 0, width, height);
-	drawFibres(ctx, width, height, seed);
-	// Blade and warp under the press.
-	for (let i = 0; i < width; i += 3) {
-		ctx.fillStyle = 'rgb(255 240 204 / 5%)';
-		ctx.fillRect(i, 0, 1, height);
-		ctx.fillStyle = 'rgb(24 9 2 / 8%)';
-		ctx.fillRect(0, i, width, 1);
-	}
-}
-
-/** Angles and sharp edges from use, as on the book spine. */
-function drawWornCorners(ctx: CanvasRenderingContext2D, year: number | null): void {
-	const worn = 0.1 + 0.6 * age(year);
-	for (const [x, y] of [
-		[256, 0],
-		[512, 0],
-		[256, 384],
-		[512, 384],
-		[0, 0],
-		[0, 384]
-	] as const) {
-		const corner = ctx.createRadialGradient(x, y, 0, x, y, 26);
-		corner.addColorStop(0, `rgb(255 250 240 / ${String(34 * worn)}%)`);
-		corner.addColorStop(1, 'rgb(255 250 240 / 0%)');
-		ctx.fillStyle = corner;
-		ctx.fillRect(x - 26, y - 26, 52, 52);
-	}
 }
 
 /** Two plates in an atlas: the back on the left, the cover on the right (with the back on its left, as you read). */
@@ -336,7 +274,11 @@ export function drawCoverPrint(book: Book, spine: Spine, scale = 4, look: Look =
 	canvas.height = 384 * scale;
 	const ctx = canvas.getContext('2d');
 	if (!ctx) return canvas;
-	drawBoard(ctx, canvas, spine, look, book.id);
+	if (look === 'relief') binding(ctx, book, look, true);
+	else {
+		ctx.fillStyle = spine.background;
+		ctx.fillRect(0, 0, canvas.width, canvas.height);
+	}
 	// It draws to a quarter of the size and enlarges: the characters remain sharp even close.
 	ctx.scale(scale, scale);
 	const { ink, accent } = inksFor(spine, look, () => goldFoil(ctx, 256));
@@ -376,7 +318,8 @@ export function drawCoverPrint(book: Book, spine: Spine, scale = 4, look: Look =
 	ctx.fillStyle = accent;
 	ctx.fillRect(114, 213, 28, 1);
 	if (book.year !== null) ctx.fillText(String(book.year), 128, 324);
-	if (look === 'print') drawWornCorners(ctx, book.year);
+	ctx.resetTransform();
+	if (look === 'print') binding(ctx, book, look, true);
 	return canvas;
 }
 

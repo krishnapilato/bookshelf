@@ -1,3 +1,4 @@
+import { watch } from 'runed';
 import type { Spine } from './spine.ts';
 import type { Book } from './types.ts';
 
@@ -23,4 +24,19 @@ export interface OpenedBook {
 	shelf3d: boolean;
 	/** At the click the book was already bent (hover or focus). */
 	tilted: boolean;
+}
+
+/** Preserve scroll position when a new page extends the current results. */
+export function watchBooks(
+	items: () => ShelfItem[],
+	changed: (previous: number | null, appended: boolean) => void
+): void {
+	watch(
+		() => items().map(({ book }) => book.id),
+		(ids, previous) => {
+			const appended =
+				previous !== undefined && previous.length > 0 && previous.every((id, i) => ids[i] === id);
+			changed(previous?.length ?? null, appended);
+		}
+	);
 }

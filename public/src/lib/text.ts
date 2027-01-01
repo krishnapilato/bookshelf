@@ -32,16 +32,16 @@ export const TEXT = {
 	showShelf: 'Mostra lo scaffale',
 	showList: 'Mostra come elenco',
 	search: {
-		label: 'Cerca per titolo o autore'
+		label: 'Cerca per titolo o autore',
+		placeholder: 'Titolo o autore',
+		submit: 'Cerca'
 	},
 	results: {
 		heading: 'Risultati',
-		empty: 'Lo scaffale si sta riempiendo: torna presto.',
-		none: 'Nessun libro trovato. Chiedi al banco: lo cerchiamo per te.',
-		found(total: number, shown: number, list: boolean): string {
+		none: 'Nessun libro trovato.',
+		found(total: number): string {
 			if (total === 1) return '1 libro trovato.';
-			const scroll = list ? 'scorri' : 'scorri lo scaffale';
-			return `${count.format(total)} libri trovati${shown < total ? ` — ${scroll} per vederli tutti.` : '.'}`;
+			return count.format(total) + ' libri trovati.';
 		}
 	},
 	filters: {

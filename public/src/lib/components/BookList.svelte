@@ -1,10 +1,12 @@
 <!-- The same books of the shelf in a card index: under each letter the spine, title and author, year to right. -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { useEventListener, watch } from 'runed';
+	import { watchBooks } from '#lib/catalog/shelf.ts';
+	import { useEventListener } from 'runed';
 	import { ALL } from '#lib/catalog/filters.ts';
 	import { sectionsOf } from '#lib/catalog/format.ts';
-	import type { ShelfItem } from '#lib/catalog/shelf.ts';
+	import { spineOf } from '#lib/motion/shelf-dom.ts';
+	import type { OpenedBook, ShelfItem } from '#lib/catalog/shelf.ts';
 	import { leaveInTurn, visibleIn } from '#lib/motion/leave.ts';
 	import { restOnRows, smoothScroll } from '#lib/motion/smooth-scroll.ts';
 	import { StandingBooks } from '#lib/motion/standing-books.ts';
@@ -24,11 +26,15 @@
 		locked: boolean;
 		/** The list is almost finished: it is time to upload other books. */
 		onneedmore: () => void;
+		away: string[];
+		onopen: (item: ShelfItem) => Promise<void>;
 	}
 
-	let { items, byLetter, genre, arriving, locked, onneedmore }: Props = $props();
+	let { items, byLetter, genre, arriving, locked, away, onopen, onneedmore }: Props = $props();
 
-	const sections = $derived(byLetter ? sectionsOf(items) : [{ letter: '', start: 0, items }]);
+	const sections = $derived(
+		byLetter || !items.length ? sectionsOf(items) : [{ letter: '', start: 0, items }]
+	);
 
 	let scroller: HTMLElement | undefined = $state();
 	const standing = $derived(scroller && new StandingBooks(scroller));
@@ -44,6 +50,20 @@
 		const book = row.querySelector<HTMLElement>('[data-spine]');
 		return book ? standing?.stand(row, book, width) : undefined;
 	};
+
+	// The miniature is the flight origin. Its enclosing button receives focus on return.
+	export function bring(item: ShelfItem): OpenedBook | null {
+		const source = spineOf(item.book.id);
+		if (!source) return null;
+		source.closest('button')?.scrollIntoView({ block: 'nearest' });
+		return {
+			...item,
+			source,
+			shelfFontSize: parseFloat(getComputedStyle(source).fontSize),
+			shelf3d: true,
+			tilted: false
+		};
+	}
 
 	const LOAD_AHEAD_PX = 600;
 	const ENTERING = 12;
@@ -74,12 +94,10 @@
 		if (remaining < LOAD_AHEAD_PX) onneedmore();
 	}
 
-	watch(
-		() => items.map((item) => item.book.id),
-		(ids, previous) => {
-			const appended =
-				previous !== undefined && previous.length > 0 && previous.every((id, i) => ids[i] === id);
-			if (previous !== undefined && !appended) scroller?.scrollTo({ top: 0 });
+	watchBooks(
+		() => items,
+		(previous, appended) => {
+			if (previous !== null && !appended) scroller?.scrollTo({ top: 0 });
 			loadMoreIfNearEnd();
 		}
 	);
@@ -88,7 +106,7 @@
 </script>
 
 <section class="list" aria-label={TEXT.list}>
-	<!-- Without anything to press inside, it is the same list that you reach and it flows from keyboard. -->
+	<!-- Keep the scroll region keyboard-accessible independently of its rows. -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
 		class="scroller"
@@ -111,17 +129,19 @@
 							<li
 								data-part="row"
 								class={{ enter: !landed && start + at < ENTERING }}
-								style:--i={start + at < ENTERING ? start + at : undefined}
+								style:--i={start + at}
 								{@attach stand(item.spine.width)}
 							>
-								<span class="place" aria-hidden="true">
-									<Book book={item.book} spine={item.spine} class="mini" data-spine={item.book.id} />
-								</span>
-								<span class="text">
-									<span class="title">{item.book.title}</span>
-									<span class="author">{item.book.author}</span>
-								</span>
-								{#if item.book.year}<span class="year">{item.book.year}</span>{/if}
+								<button type="button" aria-haspopup="dialog" onclick={() => void onopen(item)}>
+									<span class={['place', { away: away.includes(item.book.id) }]} aria-hidden="true">
+										<Book book={item.book} spine={item.spine} class="mini" data-spine={item.book.id} />
+									</span>
+									<span class="text">
+										<span class="title">{item.book.title}</span>
+										<span class="author">{item.book.author}</span>
+									</span>
+									{#if item.book.year}<span class="year">{item.book.year}</span>{/if}
+								</button>
 							</li>
 						{/each}
 					</ul>
@@ -130,7 +150,12 @@
 		</div>
 	</div>
 	<!-- Only one, still on the strip at the top: the letters change beside it. -->
-	<div class={['signature', { arriving }]} data-part="heading"><Footer /></div>
+	{#if items.length}
+		<div class={['signature', { arriving }]} data-part="heading"><Footer /></div>
+	{:else}
+		<!-- The search live region already announces the result. -->
+		<p class="empty" aria-hidden="true">{TEXT.results.none}</p>
+	{/if}
 </section>
 
 <style>
@@ -160,6 +185,29 @@
 			0 0 2px rgb(36 22 10 / 40%),
 			calc(var(--cast-x) * 24) calc(var(--cast-y) * 16) 36px -8px rgb(36 22 10 / 42%);
 		animation: appear 900ms ease-out;
+	}
+
+	.empty {
+		position: absolute;
+		inset: 0 var(--side);
+		display: grid;
+		place-content: center;
+		justify-items: center;
+		gap: 12px;
+		margin: 0;
+		color: #57442f;
+		font: 400 20px/1.3 var(--title-font);
+		pointer-events: none;
+		animation: appear 360ms ease-out;
+	}
+
+	.empty::before {
+		content: '';
+		width: 52px;
+		height: 52px;
+		background: currentcolor;
+		opacity: 0.72;
+		mask: url('./icons/search-off-rounded.svg?no-inline') center / contain no-repeat;
 	}
 
 	.scroller {
@@ -284,7 +332,15 @@
 		font: 500 calc(15px * var(--ui-scale)) / 1.3 var(--md-font);
 	}
 
-	li {
+	button {
+		width: 100%;
+		cursor: pointer;
+		text-align: left;
+		border: 0;
+		background: transparent;
+		transition: background-color 180ms;
+		outline-offset: -3px;
+		scroll-margin-top: 46px;
 		display: flex;
 		gap: 24px;
 		align-items: center;
@@ -327,6 +383,7 @@
 		transition: opacity 400ms;
 	}
 
+	.place.away,
 	.arriving .place::before {
 		opacity: 0;
 	}
@@ -336,6 +393,7 @@
 	 * paper from the other, first sharp and then soft.
 	 */
 	.place :global(.mini) {
+		translate: 0 calc(-4px * var(--lift, 0));
 		overflow: hidden;
 		border-radius: 1px;
 		box-shadow:
@@ -353,6 +411,15 @@
 				transparent 45%,
 				rgb(0 0 0 / 46%)
 			);
+	}
+
+	/* The edge catches the window as the spine lifts off the paper. */
+	.place :global(.mini)::after {
+		position: absolute;
+		inset: 0;
+		content: '';
+		opacity: calc(0.35 * var(--lift, 0));
+		background: linear-gradient(105deg, transparent 20%, #fff5da 46%, transparent 65%);
 	}
 
 	.arriving .place :global(.mini) {
@@ -400,7 +467,7 @@
 			--side: 8px;
 		}
 
-		li {
+		button {
 			gap: 16px;
 			padding-right: 16px;
 		}
@@ -418,13 +485,28 @@
 		overflow-wrap: anywhere;
 	}
 
-	@media (hover: hover) {
-		li {
-			transition: background-color 170ms;
+	@media (width <= 440px) {
+		.list {
+			flex-direction: column;
 		}
 
-		li:hover {
-			background: rgb(120 95 62 / 7%);
+		h2 {
+			padding-inline: 48px 16px;
+		}
+
+		.signature {
+			position: relative;
+			inset: auto;
+		}
+	}
+
+	button:is(:focus-visible, :active) {
+		background-color: rgb(120 95 62 / 9%);
+	}
+
+	@media (hover: hover) {
+		button:hover {
+			background-color: rgb(120 95 62 / 6%);
 		}
 	}
 </style>

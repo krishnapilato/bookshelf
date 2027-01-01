@@ -71,18 +71,20 @@ test('the list stops on whole rows, and the last one has room below', async ({ p
 	expect(Math.abs(room - 20)).toBeLessThan(2);
 });
 
-test('a row says title and author, and only that: nothing opens', async ({ page }) => {
-	await page.goto(`/?q=${encodeURIComponent('Il giardino di Putignano')}&vista=elenco`);
-	const row = rows(page).first();
-	await expect(row).toContainText('Il giardino di Putignano');
-	await expect(row).toContainText('Vitalico Annunziata');
-	await expect(rows(page).getByRole('button')).toHaveCount(0);
-	await expect(rows(page).getByRole('link')).toHaveCount(0);
-	// Also on the ready page: the change of animated view only answers then.
-	await page.waitForTimeout(1500);
-	await row.click();
-	await page.waitForTimeout(500);
+test('a list row opens the book and keeps the search and focus on return', async ({ page }) => {
+	await page.goto('/?q=Il+giardino+di+Putignano&vista=elenco');
+	const button = rows(page).first().getByRole('button');
+	await expect(button).toContainText('Il giardino di Putignano');
+	await expect(button).toContainText('Vitalico Annunziata');
+	await expect(async () => {
+		await button.click();
+		await expect(page.getByRole('dialog')).toBeVisible({ timeout: 1500 });
+	}).toPass();
+	await expect(page).toHaveURL(/vista=elenco&libro=/);
+	await page.goBack();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(button).toBeFocused();
+	await expect(page).toHaveURL(/vista=elenco$/);
 });
 
 test('the list scrolls from the keyboard', async ({ page }) => {

@@ -1,14 +1,16 @@
-<!-- The Google Pill Search Bar, with the filter in right and the count of the results below. -->
+<!-- The leading search icon doubles as the submit button. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { on } from 'svelte/events';
+
 	import { TEXT } from '#lib/text.ts';
+	import Enter from '~icons/material-symbols/keyboard-return-rounded';
 	import Search from '~icons/material-symbols/search-rounded';
 
 	interface Props {
 		value: string;
-		resultText: string;
-		/** Enter, or the cross that empties the field: typing alone searches nothing. */
+		/** A null count announces an empty search only to screen readers. */
+		resultText: string | null;
+		/** Only form submission applies the current query. */
 		onsearch: () => void;
 		/** The filter menu, shown right inside the field. */
 		filter?: Snippet;
@@ -22,9 +24,6 @@
 <div class="search enter">
 	<!-- The text stops before the filter menu, whatever its width (change with active filters). -->
 	<div class="field" style:--side-space={sideWidth > 0 ? `${sideWidth + 20}px` : undefined}>
-		<span class="icon" aria-hidden="true">
-			<Search />
-		</span>
 		<form
 			role="search"
 			onsubmit={(event) => {
@@ -33,19 +32,26 @@
 			}}
 		>
 			<input
-				type="search"
+				type="text"
+				role="searchbox"
+				enterkeyhint="search"
 				name="q"
 				bind:value
-				{@attach (input: HTMLInputElement) =>
-					on(input, 'search', () => {
-						if (input.value === '') onsearch();
-					})}
 				aria-label={TEXT.search.label}
-				placeholder={TEXT.search.label}
+				placeholder={TEXT.search.placeholder}
 				autocomplete="off"
 				spellcheck="false"
 				maxlength="80"
 			/>
+			<button
+				type="submit"
+				class="submit icon-btn"
+				aria-label={TEXT.search.submit}
+				title={TEXT.search.submit}
+			>
+				<Search class="magnifier" aria-hidden="true" />
+				<Enter class="return" aria-hidden="true" />
+			</button>
 		</form>
 		{#if filter}
 			<span class="side" bind:clientWidth={sideWidth}>
@@ -54,9 +60,7 @@
 			</span>
 		{/if}
 	</div>
-	<p class={resultText ? 'result' : 'sr-only'} aria-live="polite">
-		{#key resultText}<span>{resultText}</span>{/key}
-	</p>
+	<p class="sr-only" aria-live="polite">{resultText ?? TEXT.results.none}</p>
 </div>
 
 <style>
@@ -79,32 +83,12 @@
 		width: 100%;
 	}
 
-	.icon {
-		transition:
-			scale 250ms ease-out,
-			rotate 250ms ease-out,
-			color 160ms;
-		position: absolute;
-		top: 50%;
-		left: 24px;
-		z-index: 1;
-		display: flex;
-		color: var(--md-on-surface-variant);
-		transform: translateY(-50%);
-		pointer-events: none;
-	}
-
-	.icon :global(svg) {
-		width: 24px;
-		height: 24px;
-	}
-
 	/* Material's tonal container, just transparent; the focus becomes white and rises, as in Google. */
 	input {
 		box-sizing: border-box;
 		width: 100%;
 		height: 64px;
-		padding: 0 var(--side-space, min(200px, 34%)) 0 64px;
+		padding: 0 var(--side-space, 0) 0 60px;
 		border: 0;
 		border-radius: var(--md-shape-full);
 		font-size: calc(18px * var(--ui-scale));
@@ -135,10 +119,6 @@
 		color: var(--md-on-surface-variant);
 	}
 
-	input::-webkit-search-cancel-button {
-		cursor: pointer;
-	}
-
 	.side {
 		position: absolute;
 		top: 50%;
@@ -155,13 +135,36 @@
 		background: var(--md-outline-variant);
 	}
 
-	.result {
-		margin: 16px 0 0;
-		min-height: 1.5em;
-		text-align: center;
-		text-wrap: balance;
-		font-size: calc(16px * var(--ui-scale));
-		color: var(--md-on-surface-variant);
+	form {
+		position: relative;
+	}
+
+	.submit {
+		position: absolute;
+		left: 8px;
+		top: 50%;
+		translate: 0 -50%;
+	}
+
+	.submit :global(svg) {
+		grid-area: 1/1;
+		width: 24px;
+		height: 24px;
+		transition:
+			opacity 160ms,
+			transform 200ms var(--md-ease-effects);
+	}
+
+	.submit :global(.return),
+	form:focus-within .submit :global(.magnifier) {
+		opacity: 0;
+		transform: scale(0.7);
+	}
+
+	form:focus-within .submit :global(.return) {
+		opacity: 1;
+		transform: none;
+		color: var(--md-primary);
 	}
 
 	/*
@@ -173,15 +176,14 @@
 			padding: 0 16px;
 		}
 
-		.icon {
-			top: 28px;
-			left: 20px;
-		}
-
 		input {
 			height: 56px;
 			padding: 0 20px 0 56px;
 			font-size: 16px;
+		}
+
+		.submit {
+			left: 4px;
 		}
 
 		.side {
@@ -195,10 +197,6 @@
 		.divider {
 			display: none;
 		}
-
-		.result {
-			margin-top: 8px;
-		}
 	}
 
 	@media (height <= 500px) {
@@ -208,45 +206,12 @@
 
 		input {
 			height: 48px;
+			padding-left: 50px;
 			font-size: 16px;
 		}
 
-		/* It remains for those who listen to the page; in view of the space it serves the books. */
-		.result {
-			position: absolute;
-			width: 1px;
-			height: 1px;
-			margin: 0;
-			overflow: hidden;
-			clip-path: inset(50%);
-		}
-	}
-
-	.field:focus-within .icon {
-		color: var(--md-primary);
-		scale: 1.1;
-		rotate: -6deg;
-	}
-
-	.result span {
-		display: inline-block;
-		animation: result-in 230ms ease-out;
-	}
-
-	@keyframes result-in {
-		from {
-			opacity: 0;
-			translate: 0 4px;
-		}
-	}
-
-	@media (width <= 480px) and (height <= 500px) {
-		input {
-			padding-left: 12px;
-		}
-
-		.icon {
-			display: none;
+		.submit {
+			left: 0;
 		}
 	}
 </style>

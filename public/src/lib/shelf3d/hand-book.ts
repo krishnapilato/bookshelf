@@ -14,7 +14,7 @@ import { drawCard, drawEndpaper, drawHalfTitle, drawTitlePage } from './page-pri
 import type { Reading } from './reading.ts';
 import { Ribbon } from './ribbon.ts';
 import { roomLight } from './room-light.ts';
-import { cssColor, drawBoardGrain, drawCoverPrint, drawPageEdges, drawSpineLabel } from './spine-label.ts';
+import { drawBoardGrain, drawCoverPrint, drawPageEdges, drawSpineLabel } from './spine-label.ts';
 import { ageTint } from './wear.ts';
 
 /** The printed cover, compared to the design: on a phone it is enough less, and it loads first. */
@@ -99,10 +99,10 @@ export class HandBook {
 			new THREE.MeshPhysicalMaterial({
 				bumpMap: grain,
 				bumpScale: 0.35,
-				roughness: 0.62,
+				roughness: 0.78,
 				vertexColors: true,
-				clearcoat: 0.07,
-				clearcoatRoughness: 0.7
+				clearcoat: 0.065,
+				clearcoatRoughness: 0.39
 			});
 		this.materials = {
 			Label: board(),
@@ -127,9 +127,11 @@ export class HandBook {
 			relief.colorSpace = THREE.NoColorSpace;
 			material.bumpMap = material.roughnessMap = material.metalnessMap = relief;
 			material.roughness = material.metalness = 1;
-			material.bumpScale = 2.6;
+			material.bumpScale = 1.65;
 		}
 		this.scene.environment = kit.room;
+		const [x, , z] = daylight().from;
+		this.scene.environmentRotation.y = Math.atan2(x, z);
 		this.materials.Label.color.setRGB(2, 2, 2);
 		this.materials.CoverPrint.color.setRGB(2, 2, 2);
 		const byName: Record<string, THREE.Material> = this.materials;
@@ -163,7 +165,7 @@ export class HandBook {
 		this.pagesReady = false;
 		const { book, spine } = item;
 		const { Label, CoverPrint, Cover } = this.materials;
-		Cover.color.set(cssColor(spine.background)).multiplyScalar(1.84);
+		Cover.color.set(spine.background).multiplyScalar(1.84);
 		this.paper.copy(ageTint(book.year)).multiplyScalar(2);
 		this.ribbon.dress(ribbonColor(Cover.color));
 		const small = coverScale() < 4;

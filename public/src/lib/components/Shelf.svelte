@@ -2,7 +2,8 @@
 	import { tick, untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import type Lenis from 'lenis';
-	import { useEventListener, watch } from 'runed';
+	import { watchBooks } from '#lib/catalog/shelf.ts';
+	import { useEventListener } from 'runed';
 	import type { CaptionOf, OpenedBook, ShelfItem } from '#lib/catalog/shelf.ts';
 	import type { Book as BookData } from '#lib/catalog/types.ts';
 	import { leaveInTurn, visibleIn } from '#lib/motion/leave.ts';
@@ -95,7 +96,7 @@
 	async function fall(): Promise<void> {
 		waiting = false;
 		await tick();
-		// In 3D cadono loro.
+		// The 3D renderer handles its own drop animation.
 		if (rendered3d || !scroller || prefersReducedMotion.current) return;
 		scroller.dispatchEvent(new Event('dorso:moving', { bubbles: true }));
 		await dropIn(
@@ -144,21 +145,19 @@
 		if (remaining < LOAD_AHEAD_PX) onneedmore();
 	}
 
-	watch(
-		() => items.map((item) => item.book.id),
-		(ids, previous) => {
-			const appended =
-				previous !== undefined && previous.length > 0 && previous.every((id, i) => ids[i] === id);
-			if (previous !== undefined && !appended) {
+	watchBooks(
+		() => items,
+		(previous, appended) => {
+			if (previous !== null && !appended) {
 				glide?.reset();
 				pauseCaption();
 				scroller?.scrollTo({ left: 0 });
 			}
-			if (previous === undefined && landing) {
+			if (previous === null && landing) {
 				loadMoreIfNearEnd();
 				return;
 			}
-			void showBooks(previous?.length ?? null, appended).then(() => {
+			void showBooks(previous, appended).then(() => {
 				loadMoreIfNearEnd();
 			});
 		}
@@ -210,10 +209,9 @@
 	}
 
 	/** Scroll a linked or neighboring book into view before picking it up. */
-	export async function bring(id: string): Promise<OpenedBook | null> {
-		const item = items.find(({ book }) => book.id === id);
-		const button = buttons[id];
-		if (!item || !button || !scroller) return null;
+	export async function bring(item: ShelfItem): Promise<OpenedBook | null> {
+		const button = buttons[item.book.id];
+		if (!button || !scroller) return null;
 		const view = scroller.getBoundingClientRect();
 		const rect = button.getBoundingClientRect();
 		if (rect.left < view.left + rect.width || rect.right > view.right - rect.width) {
@@ -222,13 +220,6 @@
 			await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
 		}
 		return opening(item);
-	}
-
-	/** Open a book by catalog ID. */
-	export async function openById(id: string): Promise<boolean> {
-		const opened = await bring(id);
-		if (opened) onopen(opened);
-		return opened !== null;
 	}
 
 	/** Show a caption only after books stop scrolling past the pointer. */

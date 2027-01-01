@@ -44,6 +44,12 @@ export type BookEvent = 'lift' | 'land' | 'open' | 'shut' | 'page' | 'riffle' | 
 /** Where and how you feel: `x` from -1 (left) to 1, `heavy` from 0 (thin) to 1, `force` as strong. */
 export interface Felt {
 	x?: number;
+	/** Positive above the listener. */
+	y?: number;
+	/** 0 on the shelf, 1 in hand. */
+	near?: number;
+	/** Positive when paper travels right to left. */
+	sweep?: number;
 	heavy?: number;
 	force?: number;
 }

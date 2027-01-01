@@ -439,7 +439,10 @@
 		position: absolute;
 		inset: 62% 3% -34%;
 		pointer-events: none;
-		background: radial-gradient(closest-side, rgb(28 39 51 / 26%), rgb(28 39 51 / 0%));
+		translate: calc(var(--cast-x) * 28) 0;
+		background:
+			radial-gradient(closest-side, rgb(50 34 21 / 24%), transparent 65%),
+			radial-gradient(closest-side, rgb(24 31 39 / 17%), transparent);
 	}
 
 	.slot :global(.flyer) {

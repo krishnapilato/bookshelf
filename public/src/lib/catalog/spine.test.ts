@@ -1,19 +1,9 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { searchCatalog } from '#lib/server/catalog.ts';
 import { noFilters } from './filters.ts';
 import { spineFor } from './spine.ts';
 
 const { books } = await searchCatalog({ query: '', filters: noFilters() }, 0, 100);
-const tokens = readFileSync(new URL('../styles/material.css', import.meta.url), 'utf8');
-
-function resolveColor(cssValue: string): string {
-	const name = /^var\((--[\w-]+)\)$/.exec(cssValue)?.[1];
-	const hex = name ? new RegExp(`${name}:\\s*(#[0-9a-f]{6})`, 'i').exec(tokens)?.[1] : undefined;
-	if (!hex) throw new Error(`Could not resolve color: ${cssValue}`);
-	return hex;
-}
-
 function luminance(hex: string): number {
 	const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => {
 		const c = parseInt(hex.slice(i, i + 2), 16) / 255;
@@ -63,17 +53,17 @@ describe('spineFor', () => {
 		}
 	});
 
-	it('prints titles with WCAG AA contrast (4.5:1) on every palette a spine can get', () => {
+	it('prints titles with WCAG AA contrast (4.5:1) across a sample of generated bindings', () => {
 		const anyBook = (i: number) => ({ id: `id-${i.toString()}`, title: 'Titolo', author: 'Autore' });
 		const palettes = new Set(
 			Array.from({ length: 2000 }, (_, i) => spineFor(anyBook(i))).map(
 				(s) => `${s.foreground}|${s.background}|${s.accent}|${s.ribbon}`
 			)
 		);
-		expect(palettes.size).toBe(10);
+		expect(palettes.size).toBeGreaterThan(1500);
 		for (const palette of palettes) {
 			const [foreground = '', background = ''] = palette.split('|');
-			const ratio = contrast(resolveColor(foreground), resolveColor(background));
+			const ratio = contrast(foreground, background);
 			expect(ratio, `${foreground} su ${background}`).toBeGreaterThanOrEqual(4.5);
 		}
 	});
@@ -87,7 +77,7 @@ describe('spine cloths', () => {
 		);
 		for (const pair of pairs) {
 			const [accent = '', background = ''] = pair.split('|');
-			const ratio = contrast(resolveColor(accent), resolveColor(background));
+			const ratio = contrast(accent, background);
 			expect(ratio, `${accent} su ${background}`).toBeGreaterThanOrEqual(3);
 		}
 	});

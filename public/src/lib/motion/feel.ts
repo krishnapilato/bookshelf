@@ -25,7 +25,7 @@ const VARIANTS = 3;
 const WEIGHTS = [0, 1] as const;
 const RATE = 48_000;
 /** How much room is heard around the sound. */
-const WET = 0.2;
+const WET = 0.15;
 /** More hits than that at the same time are just one noise. */
 const MAX_THUDS_PER_100MS = 4;
 /** The smooth of the scroll: pixels per second to which everything feels, and how strong. */
@@ -93,8 +93,9 @@ class Sound {
 		return false;
 	}
 
-	play(what: BookEvent, { x = 0, heavy = 0.4, force = 1 }: Felt): void {
+	play(what: BookEvent, felt: Felt): void {
 		const { context, out } = this;
+		const { heavy = 0.4, force = 1 } = felt;
 		const variant = Math.floor(Math.random() * VARIANTS);
 		const buffer = this.buffers.get(keyOf(what, Math.round(heavy), variant));
 		if (!context || !out || !buffer) return;
@@ -106,17 +107,38 @@ class Sound {
 		source.playbackRate.value = 0.94 + Math.random() * 0.12;
 		const gain = context.createGain();
 		gain.gain.value = LOUD[what] * force * (0.85 + Math.random() * 0.3);
-		source.connect(gain).connect(this.place(context, x)).connect(out);
+		source
+			.connect(gain)
+			.connect(this.place(context, felt, buffer.duration / source.playbackRate.value))
+			.connect(out);
 		source.start();
 	}
 
-	/** In front of the listener, on the left or right as the book on the screen. */
-	private place(context: AudioContext, x: number): PannerNode {
+	/** Move the paper through a short arc in front of the listener. */
+	private place(
+		context: AudioContext,
+		{ x = 0, y = 0, near = 0, sweep = 0 }: Felt,
+		duration: number
+	): PannerNode {
 		const place = context.createPanner();
 		place.panningModel = 'HRTF';
-		place.refDistance = 1;
-		place.positionX.value = x * 1.25;
-		place.positionZ.value = -0.9;
+		place.refDistance = 0.8;
+		place.rolloffFactor = 0.55;
+		const center = x * 1.1;
+		const depth = -1.24 + near * 0.55;
+		place.positionX.value = center;
+		place.positionY.value = y * 0.56 - 0.18;
+		place.positionZ.value = depth;
+		if (sweep) {
+			const now = context.currentTime;
+			const end = now + duration * 0.85;
+			const edge = sweep * 0.32;
+			place.positionX.setValueAtTime(center + edge, now).linearRampToValueAtTime(center - edge, end);
+			place.positionZ
+				.setValueAtTime(depth, now)
+				.linearRampToValueAtTime(depth + 0.12, (now + end) / 2)
+				.linearRampToValueAtTime(depth, end);
+		}
 		return place;
 	}
 

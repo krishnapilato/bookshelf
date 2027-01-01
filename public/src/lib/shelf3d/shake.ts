@@ -22,10 +22,14 @@ const DAMPING = 0.4;
 
 const clamp = (n: number, limit: number): number => Math.min(limit, Math.max(-limit, n));
 
-/** A spring chasing his hand. */
+/** Damped response to a change in grip. */
 class Follower {
 	at = 0;
 	private speed = 0;
+
+	impulse(speed: number): void {
+		this.speed += speed;
+	}
 
 	step(goal: number, dt: number): void {
 		const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
@@ -49,6 +53,11 @@ export class Shake {
 	private last: Turn | null = null;
 	private rate: Turn = { yaw: 0, pitch: 0 };
 
+	/** The grip yields briefly as the book lands in the palm. */
+	land(weight: number): void {
+		this.down.impulse(80 + 90 * weight);
+	}
+
 	/** Moving in pixels, and how much you tilt. */
 	get x(): number {
 		return this.across.at;
@@ -66,7 +75,7 @@ export class Shake {
 	 * One step: `turn` is how the hand holds it now. Returns the push to the cover, rad/s: positive opens it,
 	 * negative rebutta.
 	 */
-	step(turn: Turn, ms: number): number {
+	step(turn: Turn, ms: number, reaction = 0): number {
 		const dt = Math.min(0.05, ms / 1000);
 		const before = this.last ?? turn;
 		this.last = turn;
@@ -77,9 +86,9 @@ export class Shake {
 		const jerk = (yaw - this.rate.yaw) / dt;
 		const nod = Math.abs(pitch - this.rate.pitch) / dt;
 		this.rate = { yaw, pitch };
-		this.across.step(clamp(yaw * DRIFT_PX, MAX_DRIFT_PX), dt);
+		this.across.step(clamp(yaw * DRIFT_PX + reaction, MAX_DRIFT_PX), dt);
 		this.down.step(clamp(pitch * DRIFT_PX, MAX_DRIFT_PX), dt);
-		this.tilt.step(clamp(yaw * ROLL, MAX_ROLL), dt);
+		this.tilt.step(clamp(yaw * ROLL - reaction * 0.006, MAX_ROLL), dt);
 		const felt = Math.max(0, Math.abs(jerk) + nod * 0.4 - CALM) * dt * TAKES;
 		return jerk >= 0 ? felt : -felt * BACK;
 	}

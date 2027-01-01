@@ -1,3 +1,4 @@
+import { seeded } from './seeded.ts';
 import { spineAuthor, type SpineAuthor } from './spine-author.ts';
 import type { Book } from './types.ts';
 
@@ -19,22 +20,33 @@ export interface Spine {
 	author: SpineAuthor;
 }
 
-/**
- * Ten canvases, like on the real shelves: [label, title, filet, bookmark]. Ivory titles on the dark canvases and
- * ink on the clear ones; gold threads, or blue night and brick on the light canvases.
- */
-const PALETTES = [
-	['--spine-navy', '--spine-light-ink', '--spine-gold', '--spine-brick'],
-	['--spine-bottle', '--spine-light-ink', '--spine-gold', '--spine-gold'],
-	['--spine-burgundy', '--spine-light-ink', '--spine-gold', '--spine-gold'],
-	['--spine-brick', '--spine-light-ink', '--spine-ivory', '--spine-navy'],
-	['--spine-slate', '--spine-light-ink', '--spine-ivory', '--spine-brick'],
-	['--spine-charcoal', '--spine-light-ink', '--spine-gold', '--spine-brick'],
-	['--spine-mustard', '--spine-ink', '--spine-navy', '--spine-navy'],
-	['--spine-sage', '--spine-ink', '--spine-bottle', '--spine-brick'],
-	['--spine-paper', '--spine-ink', '--spine-navy', '--spine-brick'],
-	['--spine-ivory', '--spine-ink', '--spine-brick', '--spine-navy']
-] as const;
+// Original pigments, grouped by the ink they can carry. Mixing within a group
+// preserves legibility even at the lightest and darkest ends of the range.
+const DARK = [0x164b79, 0x14604f, 0x8e2643, 0xac4426, 0x435985, 0x352e40];
+const LIGHT = [0xe1a63e, 0xacbf8e, 0x9dced2, 0xefe1be];
+export const FOIL = '#deb469';
+
+function dye(index: number, random: () => number) {
+	const dark = index < DARK.length;
+	const pigments = dark ? DARK : LIGHT;
+	const base = dark ? index : index - DARK.length;
+	const second = (base + 1 + Math.floor(random() * (pigments.length - 1))) % pigments.length;
+	const weight = random() * 0.45;
+	const depth = dark ? 1 - random() * 0.13 : 1 + random() * 0.06;
+	const channel = (shift: number) => {
+		const a = ((pigments[base] ?? 0) >> shift) & 255;
+		const b = ((pigments[second] ?? 0) >> shift) & 255;
+		return Math.min(255, Math.round((a + (b - a) * weight) * depth))
+			.toString(16)
+			.padStart(2, '0');
+	};
+	return {
+		background: '#' + channel(16) + channel(8) + channel(0),
+		foreground: dark ? '#f3eee2' : '#1f1f1f',
+		accent: dark ? (random() < 0.62 ? FOIL : '#efe1be') : random() < 0.5 ? '#164b79' : '#352e40',
+		ribbon: index === 2 || index === 3 ? FOIL : '#ac4426'
+	};
+}
 
 /** Height of each back, em: the size of the shelf. */
 export const SPINE_HEIGHT = 30;
@@ -44,33 +56,11 @@ const TITLE_CHAR_WIDTH = 0.644;
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
-const cssVar = (name: string) => `var(${name})`;
-
-/** FNV-1a: transforms the book id into a stable seed. */
-function hash(text: string): number {
-	let h = 0x811c9dc5;
-	for (const char of text) {
-		h = Math.imul(h ^ char.charCodeAt(0), 0x01000193);
-	}
-	return h >>> 0;
-}
-
-/** mulberry32: generatore pseudo-casuale piccolo e deterministico. */
-function seededRandom(seed: number): () => number {
-	let state = seed;
-	return () => {
-		state = (state + 0x6d2b79f5) | 0;
-		let t = Math.imul(state ^ (state >>> 15), 1 | state);
-		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-	};
-}
 
 /** The appearance depends only on the book: add or remove other books does not change it. */
 export function spineFor({ id, title, author }: Pick<Book, 'id' | 'title' | 'author'>): Spine {
-	const random = seededRandom(hash(id));
-	const [background, foreground, accent, ribbon] =
-		PALETTES[Math.floor(random() * PALETTES.length)] ?? PALETTES[0];
+	const random = seeded(id);
+	const pigment = Math.floor(random() * (DARK.length + LIGHT.length));
 	const width = round2(2.9 + random() * 1.4 + (Math.min(title.length, 34) / 34) * 1.3);
 	const variant = Math.floor(random() * 3);
 	const hasBand = variant === 1;
@@ -91,11 +81,8 @@ export function spineFor({ id, title, author }: Pick<Book, 'id' | 'title' | 'aut
 		titleLines,
 		titleSize,
 		titleIndent: hasBand ? 0 : 1.3,
-		background: cssVar(background),
-		foreground: cssVar(foreground),
-		accent: cssVar(accent),
-		ribbon: cssVar(ribbon),
-		bandWidth: hasBand ? 2.6 : 0,
+		...dye(pigment, random),
+		bandWidth: hasBand ? round2(0.55 + random() * 2.05) : 0,
 		showRule: variant === 2,
 		author: printed
 	};

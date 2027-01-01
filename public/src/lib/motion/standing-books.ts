@@ -45,19 +45,34 @@ export class StandingBooks {
 	/** A row with its book; returns how to forget it. */
 	stand(row: HTMLElement, book: HTMLElement, width: number): () => void {
 		const standing: Standing = { book, angle: 0, speed: 0, goal: 0, give: AVERAGE / width };
-		const tip = (goal: number) => (event: PointerEvent) => {
-			if (event.pointerType !== 'mouse') return;
+		const aim = (goal: number) => {
 			standing.goal = goal;
 			this.wake();
 		};
-		const [enter, leave] = [tip(TIPPED), tip(0)];
-		row.addEventListener('pointerenter', enter);
-		row.addEventListener('pointerleave', leave);
+		const enter = (event: PointerEvent) => {
+			if (event.pointerType === 'mouse') aim(TIPPED);
+		};
+		const leave = () => {
+			aim(0);
+		};
+		const focus = () => {
+			if (row.querySelector(':focus-visible')) aim(TIPPED);
+		};
+		const returned = () => {
+			standing.speed = -1.1;
+			this.wake();
+		};
+		const events = new AbortController();
+		const options = { signal: events.signal };
+		row.addEventListener('pointerenter', enter, options);
+		row.addEventListener('pointerleave', leave, options);
+		row.addEventListener('focusin', focus, options);
+		row.addEventListener('focusout', leave, options);
+		row.addEventListener('dorso:book-return', returned, options);
 		this.rows.set(row, standing);
 		this.sight.observe(row);
 		return () => {
-			row.removeEventListener('pointerenter', enter);
-			row.removeEventListener('pointerleave', leave);
+			events.abort();
 			this.sight.unobserve(row);
 			this.rows.delete(row);
 			this.leaveSight(standing);
@@ -107,7 +122,8 @@ export class StandingBooks {
 	};
 
 	/** A positive angle hangs on the left, and the foot is the corner on that side. */
-	private pose({ book }: Standing, angle: number): void {
+	private pose({ book, angle: leanAngle }: Standing, angle: number): void {
+		book.style.setProperty('--lift', leanAngle === 0 ? '' : String(Math.abs(leanAngle) / TIPPED));
 		book.style.rotate = angle === 0 ? '' : `${String(-angle)}rad`;
 		book.style.transformOrigin = angle === 0 ? '' : `${angle > 0 ? '0' : '100%'} 100%`;
 	}

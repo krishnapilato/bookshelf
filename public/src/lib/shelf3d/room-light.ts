@@ -27,9 +27,9 @@ export function roomLight(renderer: THREE.WebGLRenderer): THREE.Texture {
 	room.background = new THREE.Color(0x8d9096);
 	room.add(
 		panel(0xf4f8ff, 9, [5, 7], [-7, 3.5, 4]),
-		panel(0xf4f8ff, 5, [1.6, 7], [-3, 3.5, 8]),
+		panel(0xf4f8ff, 12, [0.85, 7], [-3, 3.5, 8]),
 		panel(0xffffff, 2.4, [14, 14], [0, 8, 0]),
-		panel(0xffffff, 2.6, [9, 4], [1.5, 1.5, 9]),
+		panel(0xffffff, 2, [9, 4], [1.5, 1.5, 9]),
 		panel(0xffdcae, 5, [1.8, 1.8], [7, 2.5, 5]),
 		panel(0x5a4a38, 0.8, [16, 16], [0, -7, 0])
 	);
